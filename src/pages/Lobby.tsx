@@ -247,10 +247,10 @@ export default function Lobby() {
 
     // Verwijder eventueel bestaand spel voor deze lobby en maak een nieuw spel aan.
     // (UPDATE faalde soms met "Failed to fetch"; DELETE+INSERT is robuuster.)
-    const { error: deleteError } = await supabase
-      .from('games')
-      .delete()
-      .eq('lobby_id', lobby.id);
+    // Via de server: spelers mogen de tabel games niet meer direct lezen.
+    const { error: deleteError } = await supabase.rpc('delete_lobby_games', {
+      _lobby_id: lobby.id,
+    });
 
     if (deleteError) {
       console.error('Game delete error:', deleteError);
@@ -395,7 +395,7 @@ export default function Lobby() {
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'games', filter: `lobby_id=eq.${lobbyId}` },
+        { event: '*', schema: 'public', table: 'game_sync', filter: `lobby_id=eq.${lobbyId}` },
         (payload) => {
           console.log('🎲 Game row change detected:', payload);
           if ((payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') && payload.new.status === 'active') {
@@ -424,10 +424,11 @@ export default function Lobby() {
         .eq('id', lobbyId)
           .single(),
         supabase
-          .from('games')
-          .select('id,status')
+          .from('game_sync')
+          .select('game_id,status')
           .eq('lobby_id', lobbyId)
           .eq('status', 'active')
+          .limit(1)
           .maybeSingle()
       ]);
         

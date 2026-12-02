@@ -199,19 +199,19 @@ export const useSyncedDominoGameState = (gameId: string, userId: string, ignorin
     console.log('Loading game state for gameId:', gameId, 'userId:', userId);
     
     try {
-      // Get game data
-      const { data: gameData, error: gameError } = await supabase
-        .from('games')
-        .select('*')
-        .eq('lobby_id', gameId)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      // Get game data via de server: alleen je eigen hand (en die van bots)
+      // is zichtbaar, andere handen en de boneyard zijn omgedraaide stenen.
+      // Moderators/admins die niet meespelen krijgen de scheidsrechter-weergave.
+      const { data: gameView, error: gameError } = await supabase.rpc('get_game_view', {
+        _lobby_id: gameId,
+      });
 
       if (gameError) {
         console.error('Game error:', gameError);
         throw gameError;
       }
+
+      const gameData = (gameView ?? null) as unknown as Tables<'games'> | null;
 
       console.log('Game data:', gameData);
 
@@ -425,9 +425,11 @@ export const useSyncedDominoGameState = (gameId: string, userId: string, ignorin
           resetCounter: getResetCounter(syncState.gameData?.game_state) + 1,
           resetReason: 'wega_new_game',
         } as PersistedGameState;
+        // De server schudt zelf opnieuw; laad direct de echte (verborgen) stand.
         await updateGameState(wegaState, 0);
+        await loadGameState(true);
         setTimeout(() => loadGameState(true), 1300);
-        return wegaState;
+        return undefined;
       }
 
       // === Classic modus: zoals voorheen ===
@@ -537,14 +539,17 @@ export const useSyncedDominoGameState = (gameId: string, userId: string, ignorin
       });
   
       await updateGameState(newGameState, starterPlayerIndex);
-      
+
+      // De server deelt de stenen zelf opnieuw (deze lokale verdeling wordt
+      // genegeerd), dus laad meteen de echte stand met alleen je eigen hand.
+      await loadGameState(true);
+
       // FORCE herlaad van de game state na het opslaan (na suppressie-venster)
       setTimeout(() => {
         loadGameState(true);
       }, 1300);
 
-      // Geef de nieuwe state terug zodat de UI direct kan updaten
-      return newGameState;
+      return undefined;
     } finally {
       startLockRef.current = false;
     }
@@ -561,10 +566,12 @@ export const useSyncedDominoGameState = (gameId: string, userId: string, ignorin
       .channel(`game-${gameId}`)
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'games', filter: `lobby_id=eq.${gameId}` },
+        // game_sync is een openbare kopie van de spelstand zonder geheime
+        // informatie (alle handen en de boneyard zijn omgedraaid).
+        { event: 'UPDATE', schema: 'public', table: 'game_sync', filter: `lobby_id=eq.${gameId}` },
         (payload) => {
           const currentSyncState = syncStateRef.current;
-          const newGameState = asPersistedGameState(payload.new?.game_state as Json);
+          const newGameState = asPersistedGameState(payload.new?.public_state as Json);
           const newCurrentPlayer = payload.new?.current_player_turn;
           const hardSlamProfile = newGameState?.hardSlamAnimationProfile as ShakeAnimationProfile | undefined;
           const hardSlamEventId = hardSlamProfile?.eventId;
@@ -596,11 +603,24 @@ export const useSyncedDominoGameState = (gameId: string, userId: string, ignorin
 
             const localRealtimeGameState = buildLocalGameState(newGameState, currentSyncState.playerPosition);
             if (localRealtimeGameState) {
-              setSyncState((prevState) => ({
-                ...prevState,
-                gameState: localRealtimeGameState,
-                currentPlayer: typeof newCurrentPlayer === 'number' ? newCurrentPlayer : prevState.currentPlayer,
-              }));
+              setSyncState((prevState) => {
+                // De realtime-kopie bevat geen echte handen: behoud de handen en
+                // boneyard die we al kenden tot de volledige herlaadactie hieronder.
+                const prevGs = prevState.gameState;
+                const merged = prevGs
+                  ? {
+                      ...localRealtimeGameState,
+                      playerHand: prevGs.playerHand,
+                      playerHands: prevGs.playerHands,
+                      boneyard: prevGs.boneyard,
+                    }
+                  : localRealtimeGameState;
+                return {
+                  ...prevState,
+                  gameState: merged,
+                  currentPlayer: typeof newCurrentPlayer === 'number' ? newCurrentPlayer : prevState.currentPlayer,
+                };
+              });
             }
 
             // Follow-up reload to keep full state consistency.
