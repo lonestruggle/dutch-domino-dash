@@ -436,12 +436,7 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
 
   const canInspectBotHands = isAdmin || isDev;
   const showDevLockstepInfo = canInspectBotHands && devConsoleVisible;
-  // Alleen open tonen als de server de echte boneyard meestuurt (scheidsrechter);
-  // anders zijn het omgedraaide stenen zonder waarde.
-  const boneyardIsRevealed = (gameState?.boneyard || []).some(
-    (d: { value1?: number } | null) => !!d && typeof d.value1 === 'number' && d.value1 >= 0
-  );
-  const adminBoneyardFaceUp = isAdmin && boneyardIsRevealed && Boolean(getSetting('admin_boneyard_face_up', false));
+  const adminBoneyardFaceUp = isAdmin && Boolean(getSetting('admin_boneyard_face_up', false));
   const visibleBotHandPlayer = visibleBotHandPosition !== null
     ? syncState?.allPlayers?.find((p: any) => p.position === visibleBotHandPosition)
     : null;
