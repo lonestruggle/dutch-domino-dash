@@ -347,6 +347,48 @@ export type Database = {
           },
         ]
       }
+      game_sync: {
+        Row: {
+          created_at: string | null
+          current_player_turn: number | null
+          game_id: string
+          lobby_id: string
+          public_state: Json | null
+          status: string | null
+          updated_at: string
+          winner_position: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          current_player_turn?: number | null
+          game_id: string
+          lobby_id: string
+          public_state?: Json | null
+          status?: string | null
+          updated_at?: string
+          winner_position?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          current_player_turn?: number | null
+          game_id?: string
+          lobby_id?: string
+          public_state?: Json | null
+          status?: string | null
+          updated_at?: string
+          winner_position?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_sync_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: true
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       games: {
         Row: {
           background_choice: string | null
@@ -970,11 +1012,20 @@ export type Database = {
       }
     }
     Functions: {
+      _sec_board_keys: { Args: { _dominoes: Json }; Returns: string[] }
+      _sec_caller_position: { Args: { _lobby_id: string }; Returns: number }
+      _sec_classic_deal: {
+        Args: { _gs: Json; _lobby_id: string }
+        Returns: Json
+      }
       _sec_fresh_wega_state: {
         Args: { _gs: Json; _lobby_id: string }
         Returns: Json
       }
+      _sec_hand_pips: { Args: { _hand: Json }; Returns: number }
+      _sec_is_fresh_classic_state: { Args: { _gs: Json }; Returns: boolean }
       _sec_is_fresh_wega_state: { Args: { _gs: Json }; Returns: boolean }
+      _sec_is_lobby_creator: { Args: { _lobby_id: string }; Returns: boolean }
       _sec_lobby_settings: {
         Args: { _lobby_id: string }
         Returns: {
@@ -984,10 +1035,28 @@ export type Database = {
           wega_stake: number
         }[]
       }
+      _sec_mask_state: {
+        Args: { _gs: Json; _reveal: boolean; _visible: number[] }
+        Returns: Json
+      }
+      _sec_ms_contains: {
+        Args: { _a: string[]; _b: string[] }
+        Returns: boolean
+      }
+      _sec_ms_equal: { Args: { _a: string[]; _b: string[] }; Returns: boolean }
+      _sec_ms_minus: { Args: { _a: string[]; _b: string[] }; Returns: string[] }
+      _sec_open_end_hits: {
+        Args: { _a: number; _b: number; _gs: Json }
+        Returns: number
+      }
+      _sec_open_values: { Args: { _gs: Json }; Returns: number[] }
       _sec_restore_keys: {
         Args: { _keys: string[]; _new: Json; _old: Json }
         Returns: Json
       }
+      _sec_tile_key: { Args: { _t: Json }; Returns: string }
+      _sec_tile_keys: { Args: { _arr: Json }; Returns: string[] }
+      _sec_visible_positions: { Args: { _lobby_id: string }; Returns: number[] }
       _wega_build_claim_sequence: { Args: { _hands: Json }; Returns: Json }
       _wega_finalize_game: {
         Args: {
@@ -1052,6 +1121,10 @@ export type Database = {
       }
       can_moderate: { Args: { _user_id: string }; Returns: boolean }
       claim_daily_bonus: { Args: Record<PropertyKey, never>; Returns: number }
+      classic_draw_tile: {
+        Args: { _index?: number; _lobby_id: string; _position: number }
+        Returns: Json
+      }
       cleanup_expired_invitations: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -1060,6 +1133,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      delete_lobby_games: { Args: { _lobby_id: string }; Returns: undefined }
       get_active_season_id: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -1072,6 +1146,10 @@ export type Database = {
         }[]
       }
       get_email_by_username: { Args: { _username: string }; Returns: string }
+      get_game_view: {
+        Args: { _lobby_id: string; _referee?: boolean }
+        Returns: Json
+      }
       get_lobby_co_players: {
         Args: { p_lobby_id: string }
         Returns: {
