@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "12.2.3 (519615d)"
+    PostgrestVersion: "12.2.3"
   }
   public: {
     Tables: {
@@ -24,6 +24,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_data?: Json | null
@@ -50,15 +51,16 @@ export type Database = {
           description: string | null
           id: string
           setting_key: string
-          setting_value: Json
+          setting_value: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
           id?: string
           setting_key: string
-          setting_value: Json
+          setting_value: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -66,7 +68,7 @@ export type Database = {
           description?: string | null
           id?: string
           setting_key?: string
-          setting_value?: Json
+          setting_value?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -80,6 +82,7 @@ export type Database = {
           ip_address: unknown
           success: boolean | null
         }
+        ComputedFields: never
         Insert: {
           attempt_type: string
           created_at?: string | null
@@ -107,6 +110,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           background_id: string
           can_use?: boolean
@@ -145,6 +149,7 @@ export type Database = {
           updated_at: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -181,6 +186,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -209,7 +215,7 @@ export type Database = {
         Row: {
           created_at: string
           current_turn: number | null
-          event_data: Json
+          event_data: NonNullable<Json>
           event_type: string
           game_id: string
           id: string
@@ -219,10 +225,11 @@ export type Database = {
           username: string | null
           wega_phase: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_turn?: number | null
-          event_data?: Json
+          event_data?: NonNullable<Json>
           event_type: string
           game_id: string
           id?: string
@@ -235,7 +242,7 @@ export type Database = {
         Update: {
           created_at?: string
           current_turn?: number | null
-          event_data?: Json
+          event_data?: NonNullable<Json>
           event_type?: string
           game_id?: string
           id?: string
@@ -262,6 +269,7 @@ export type Database = {
           won: boolean
           won_by_changa: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           game_id: string
@@ -310,6 +318,7 @@ export type Database = {
           season_id: string | null
           winner_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           game_id: string
           id?: string
@@ -345,7 +354,7 @@ export type Database = {
           current_player_turn: number
           domino_skin_css: string | null
           domino_skin_url: string | null
-          game_state: Json
+          game_state: NonNullable<Json>
           id: string
           lobby_id: string
           status: string
@@ -353,13 +362,14 @@ export type Database = {
           updated_at: string
           winner_position: number | null
         }
+        ComputedFields: never
         Insert: {
           background_choice?: string | null
           created_at?: string
           current_player_turn?: number
           domino_skin_css?: string | null
           domino_skin_url?: string | null
-          game_state: Json
+          game_state: NonNullable<Json>
           id?: string
           lobby_id: string
           status?: string
@@ -373,7 +383,7 @@ export type Database = {
           current_player_turn?: number
           domino_skin_css?: string | null
           domino_skin_url?: string | null
-          game_state?: Json
+          game_state?: NonNullable<Json>
           id?: string
           lobby_id?: string
           status?: string
@@ -405,6 +415,7 @@ export type Database = {
           overlay_scale: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -445,6 +456,7 @@ export type Database = {
           invited_email: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
@@ -487,6 +499,7 @@ export type Database = {
           updated_at: string
           wega_stake: number
         }
+        ComputedFields: never
         Insert: {
           coin_reward?: number
           created_at?: string
@@ -543,6 +556,7 @@ export type Database = {
           user_id: string | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           bot_name?: string | null
           hard_slam_uses_remaining?: number | null
@@ -586,6 +600,7 @@ export type Database = {
           reason: string | null
           target_user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string | null
@@ -627,6 +642,7 @@ export type Database = {
           username: string
           win_streak: number
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -680,6 +696,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           allowed?: boolean
           permission_key: string
@@ -703,6 +720,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -731,6 +749,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           background_url: string
           created_at?: string
@@ -761,6 +780,7 @@ export type Database = {
           reason: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           banned_by: string
           created_at?: string | null
@@ -789,6 +809,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           background_id: string
           created_at?: string
@@ -813,6 +834,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           background_url?: string | null
           created_at?: string
@@ -839,6 +861,7 @@ export type Database = {
           source: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -879,6 +902,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           can_chat?: boolean
           can_create_lobby?: boolean
@@ -911,6 +935,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           assigned_by?: string | null
@@ -940,6 +965,7 @@ export type Database = {
           username: string | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -1007,10 +1033,19 @@ export type Database = {
         Returns: undefined
       }
       can_moderate: { Args: { _user_id: string }; Returns: boolean }
-      claim_daily_bonus: { Args: never; Returns: number }
-      cleanup_expired_invitations: { Args: never; Returns: number }
-      cleanup_expired_lobbies: { Args: never; Returns: number }
-      get_active_season_id: { Args: never; Returns: string }
+      claim_daily_bonus: { Args: Record<PropertyKey, never>; Returns: number }
+      cleanup_expired_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cleanup_expired_lobbies: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      get_active_season_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_co_player_glove_skins: {
         Args: { p_user_ids: string[] }
         Returns: {
@@ -1031,7 +1066,7 @@ export type Database = {
         }[]
       }
       get_my_permissions: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           allowed: boolean
           permission_key: string
@@ -1042,7 +1077,7 @@ export type Database = {
         Returns: Database["public"]["Enums"]["app_role"]
       }
       get_users_without_display_name: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           user_id: string
           username: string
