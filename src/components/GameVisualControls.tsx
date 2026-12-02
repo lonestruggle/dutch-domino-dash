@@ -18,8 +18,8 @@ import { DeviceType } from '@/hooks/useDeviceType';
 import { useToast } from '@/hooks/use-toast';
 import { useUserRoles } from '@/hooks/useUserRoles';
 import { cn } from '@/lib/utils';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useAppSettings } from '@/hooks/useAppSettings';
+import { useTranslation } from 'react-i18next';
 
 
 const deviceIcons = {
@@ -33,12 +33,12 @@ const deviceLabels = {
   tablet: 'Tablet', 
   mobile: 'Mobile',
 };
-
 const DEFAULT_GLOVE_IMAGE = '/glove-hand.svg';
 
 export const GameVisualControls: React.FC = () => {
-  const { user } = useAuth();
+  const { t } = useTranslation();
   const { isAdmin, loading } = useUserRoles();
+  const { getSetting, updateSetting } = useAppSettings();
   const canAccessVisualControls = isAdmin;
   const [isOpen, setIsOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -47,7 +47,6 @@ export const GameVisualControls: React.FC = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const dialogRef = useRef<HTMLDivElement>(null);
-  const gloveUploadInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { 
     currentDeviceType, 
@@ -64,8 +63,6 @@ export const GameVisualControls: React.FC = () => {
     updateDominoThickness,
     updateGloveScale,
     updateHardSlamGloveScale,
-    updateGloveImageUrl,
-    updateGloveAlwaysVisible,
     updateGlovePosition,
     applyLiveUpdate,
     resetToDefaults,
@@ -230,82 +227,19 @@ export const GameVisualControls: React.FC = () => {
     updateHardSlamGloveScale(currentSettings.hardSlamGloveScale + delta, device);
   };
 
-  const handleGloveUpload = (event: React.ChangeEvent<HTMLInputElement>, device: DeviceType) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  const globalGloveSkinUrl = String(getSetting('global_glove_skin_url', DEFAULT_GLOVE_IMAGE) || DEFAULT_GLOVE_IMAGE);
+  const globalGloveAlwaysVisible = Boolean(getSetting('global_glove_always_visible', true));
 
-    if (!file.type.startsWith('image/')) {
+  const handleGlobalGloveVisibilityChange = async (checked: boolean) => {
+    const result = await updateSetting('global_glove_always_visible', checked);
+    if (!result.success) {
       toast({
-        title: 'Ongeldig bestand',
-        description: 'Upload een afbeeldingsbestand voor de handschoen.',
+        title: 'Opslaan mislukt',
+        description: 'Kon globale handschoen-zichtbaarheid niet opslaan.',
         variant: 'destructive',
       });
-      event.target.value = '';
-      return;
     }
-
-    // Keep data URL small enough for localStorage reliability.
-    const maxBytes = 1_200_000;
-    if (file.size > maxBytes) {
-      toast({
-        title: 'Afbeelding te groot',
-        description: 'Gebruik een bestand kleiner dan ~1.2MB.',
-        variant: 'destructive',
-      });
-      event.target.value = '';
-      return;
-    }
-
-    const uploadToSupabaseOrLocal = async () => {
-      try {
-        const fileExt = file.name.split('.').pop() || 'png';
-        const owner = user?.id || 'anonymous';
-        const fileName = `gloves/${owner}/${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from('table-backgrounds')
-          .upload(fileName, file, { upsert: false });
-
-        if (uploadError) throw uploadError;
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('table-backgrounds')
-          .getPublicUrl(fileName);
-
-        updateGloveImageUrl(publicUrl, device);
-        toast({
-          title: 'Handschoen geupload',
-          description: 'Opgeslagen in Supabase Storage (table-backgrounds).',
-        });
-        return;
-      } catch (storageError) {
-        console.warn('Glove upload to Supabase failed, falling back to localStorage:', storageError);
-      }
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = typeof reader.result === 'string' ? reader.result : '';
-        if (!result) return;
-        updateGloveImageUrl(result, device);
-        toast({
-          title: 'Handschoen lokaal opgeslagen',
-          description: 'Supabase upload lukte niet; opgeslagen in localStorage op dit device/browser.',
-        });
-      };
-      reader.onerror = () => {
-        toast({
-          title: 'Upload mislukt',
-          description: 'Kon de afbeelding niet lezen.',
-          variant: 'destructive',
-        });
-      };
-      reader.readAsDataURL(file);
-    };
-
-    void uploadToSupabaseOrLocal();
-    event.target.value = '';
   };
-
 
   const renderDeviceControls = (device: DeviceType) => {
     const deviceSettings = getSettingsForDevice(device);
@@ -544,46 +478,19 @@ export const GameVisualControls: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <div className="text-xs font-medium">Handschoen afbeelding URL/pad</div>
-              <Input
-                value={deviceSettings.gloveImageUrl}
-                onChange={(event) => updateGloveImageUrl(event.target.value, device)}
-                placeholder="/glove-hand.svg of https://..."
-              />
-              <div className="flex items-center justify-between gap-2">
-                <Input
-                  ref={gloveUploadInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(event) => handleGloveUpload(event, device)}
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => gloveUploadInputRef.current?.click()}
-                >
-                  Upload handschoen
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => updateGloveImageUrl(DEFAULT_GLOVE_IMAGE, device)}
-                >
-                  Reset handschoen
-                </Button>
-              </div>
+              <div className="text-xs font-medium">{t('glove.globalSkin')}</div>
+              <Input value={globalGloveSkinUrl} readOnly />
               <p className="text-[11px] text-muted-foreground">
-                Uploads worden lokaal opgeslagen in je browser (localStorage), niet in Supabase.
+                {t('glove.skinViaAdmin')}
               </p>
             </div>
 
             <div className="space-y-2 rounded border border-border/60 p-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium">Handschoen altijd zichtbaar</span>
+                <span className="text-xs font-medium">{t('glove.alwaysVisible')}</span>
                 <Switch
-                  checked={Boolean(deviceSettings.gloveAlwaysVisible)}
-                  onCheckedChange={(checked) => updateGloveAlwaysVisible(checked, device)}
+                  checked={globalGloveAlwaysVisible}
+                  onCheckedChange={handleGlobalGloveVisibilityChange}
                 />
               </div>
               <div className="flex items-center gap-2">

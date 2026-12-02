@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "12.2.3 (519615d)"
+    PostgrestVersion: "12.2.3"
   }
   public: {
     Tables: {
@@ -24,6 +24,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_data?: Json | null
@@ -50,15 +51,16 @@ export type Database = {
           description: string | null
           id: string
           setting_key: string
-          setting_value: Json
+          setting_value: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
           id?: string
           setting_key: string
-          setting_value: Json
+          setting_value: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -66,7 +68,7 @@ export type Database = {
           description?: string | null
           id?: string
           setting_key?: string
-          setting_value?: Json
+          setting_value?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -80,6 +82,7 @@ export type Database = {
           ip_address: unknown
           success: boolean | null
         }
+        ComputedFields: never
         Insert: {
           attempt_type: string
           created_at?: string | null
@@ -107,6 +110,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           background_id: string
           can_use?: boolean
@@ -145,6 +149,7 @@ export type Database = {
           updated_at: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -169,6 +174,86 @@ export type Database = {
         }
         Relationships: []
       }
+      domino_skins: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          css_background: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          is_builtin: boolean
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          css_background?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_builtin?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          css_background?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_builtin?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      game_logs: {
+        Row: {
+          created_at: string
+          current_turn: number | null
+          event_data: NonNullable<Json>
+          event_type: string
+          game_id: string
+          id: string
+          lobby_id: string | null
+          player_position: number | null
+          user_id: string | null
+          username: string | null
+          wega_phase: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          current_turn?: number | null
+          event_data?: NonNullable<Json>
+          event_type: string
+          game_id: string
+          id?: string
+          lobby_id?: string | null
+          player_position?: number | null
+          user_id?: string | null
+          username?: string | null
+          wega_phase?: string | null
+        }
+        Update: {
+          created_at?: string
+          current_turn?: number | null
+          event_data?: NonNullable<Json>
+          event_type?: string
+          game_id?: string
+          id?: string
+          lobby_id?: string | null
+          player_position?: number | null
+          user_id?: string | null
+          username?: string | null
+          wega_phase?: string | null
+        }
+        Relationships: []
+      }
       game_player_stats: {
         Row: {
           created_at: string
@@ -184,6 +269,7 @@ export type Database = {
           won: boolean
           won_by_changa: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           game_id: string
@@ -232,6 +318,7 @@ export type Database = {
           season_id: string | null
           winner_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           game_id: string
           id?: string
@@ -265,7 +352,9 @@ export type Database = {
           background_choice: string | null
           created_at: string
           current_player_turn: number
-          game_state: Json
+          domino_skin_css: string | null
+          domino_skin_url: string | null
+          game_state: NonNullable<Json>
           id: string
           lobby_id: string
           status: string
@@ -273,11 +362,14 @@ export type Database = {
           updated_at: string
           winner_position: number | null
         }
+        ComputedFields: never
         Insert: {
           background_choice?: string | null
           created_at?: string
           current_player_turn?: number
-          game_state: Json
+          domino_skin_css?: string | null
+          domino_skin_url?: string | null
+          game_state: NonNullable<Json>
           id?: string
           lobby_id: string
           status?: string
@@ -289,7 +381,9 @@ export type Database = {
           background_choice?: string | null
           created_at?: string
           current_player_turn?: number
-          game_state?: Json
+          domino_skin_css?: string | null
+          domino_skin_url?: string | null
+          game_state?: NonNullable<Json>
           id?: string
           lobby_id?: string
           status?: string
@@ -307,6 +401,49 @@ export type Database = {
           },
         ]
       }
+      glove_skins: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          image_url: string
+          is_active: boolean
+          name: string
+          overlay_offset_x: number
+          overlay_offset_y: number
+          overlay_rotation: number
+          overlay_scale: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean
+          name: string
+          overlay_offset_x?: number
+          overlay_offset_y?: number
+          overlay_rotation?: number
+          overlay_scale?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          name?: string
+          overlay_offset_x?: number
+          overlay_offset_y?: number
+          overlay_rotation?: number
+          overlay_scale?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       invitations: {
         Row: {
           accepted_at: string | null
@@ -319,6 +456,7 @@ export type Database = {
           invited_email: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
@@ -345,9 +483,12 @@ export type Database = {
       }
       lobbies: {
         Row: {
+          coin_reward: number
           created_at: string
           created_by: string
           created_by_username: string | null
+          domino_skin_id: string | null
+          game_mode: string
           hard_slam_enabled: boolean | null
           hard_slam_uses_per_player: number | null
           id: string
@@ -356,11 +497,16 @@ export type Database = {
           player_count: number
           status: string
           updated_at: string
+          wega_stake: number
         }
+        ComputedFields: never
         Insert: {
+          coin_reward?: number
           created_at?: string
           created_by: string
           created_by_username?: string | null
+          domino_skin_id?: string | null
+          game_mode?: string
           hard_slam_enabled?: boolean | null
           hard_slam_uses_per_player?: number | null
           id?: string
@@ -369,11 +515,15 @@ export type Database = {
           player_count?: number
           status?: string
           updated_at?: string
+          wega_stake?: number
         }
         Update: {
+          coin_reward?: number
           created_at?: string
           created_by?: string
           created_by_username?: string | null
+          domino_skin_id?: string | null
+          game_mode?: string
           hard_slam_enabled?: boolean | null
           hard_slam_uses_per_player?: number | null
           id?: string
@@ -382,8 +532,17 @@ export type Database = {
           player_count?: number
           status?: string
           updated_at?: string
+          wega_stake?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "lobbies_domino_skin_id_fkey"
+            columns: ["domino_skin_id"]
+            isOneToOne: false
+            referencedRelation: "domino_skins"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lobby_players: {
         Row: {
@@ -397,6 +556,7 @@ export type Database = {
           user_id: string | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           bot_name?: string | null
           hard_slam_uses_remaining?: number | null
@@ -440,6 +600,7 @@ export type Database = {
           reason: string | null
           target_user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string | null
@@ -466,44 +627,87 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string | null
+          coins: number
           created_at: string | null
           games_played: number | null
           games_won: number | null
           id: string
           invitation_code: string | null
           invited_by: string | null
+          last_daily_bonus: string | null
+          selected_glove_skin_id: string | null
           status: string | null
           updated_at: string | null
           user_id: string
           username: string
+          win_streak: number
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          coins?: number
           created_at?: string | null
           games_played?: number | null
           games_won?: number | null
           id?: string
           invitation_code?: string | null
           invited_by?: string | null
+          last_daily_bonus?: string | null
+          selected_glove_skin_id?: string | null
           status?: string | null
           updated_at?: string | null
           user_id: string
           username: string
+          win_streak?: number
         }
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          coins?: number
           created_at?: string | null
           games_played?: number | null
           games_won?: number | null
           id?: string
           invitation_code?: string | null
           invited_by?: string | null
+          last_daily_bonus?: string | null
+          selected_glove_skin_id?: string | null
           status?: string | null
           updated_at?: string | null
           user_id?: string
           username?: string
+          win_streak?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_selected_glove_skin_id_fkey"
+            columns: ["selected_glove_skin_id"]
+            isOneToOne: false
+            referencedRelation: "glove_skins"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      role_permissions: {
+        Row: {
+          allowed: boolean
+          permission_key: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowed?: boolean
+          permission_key: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+        }
+        Update: {
+          allowed?: boolean
+          permission_key?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
         }
         Relationships: []
       }
@@ -516,6 +720,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -544,6 +749,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           background_url: string
           created_at?: string
@@ -574,6 +780,7 @@ export type Database = {
           reason: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           banned_by: string
           created_at?: string | null
@@ -602,6 +809,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           background_id: string
           created_at?: string
@@ -626,6 +834,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           background_url?: string | null
           created_at?: string
@@ -642,6 +851,45 @@ export type Database = {
         }
         Relationships: []
       }
+      user_glove_skins: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_enabled: boolean
+          skin_id: string
+          source: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_enabled?: boolean
+          skin_id: string
+          source?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_enabled?: boolean
+          skin_id?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_glove_skins_skin_id_fkey"
+            columns: ["skin_id"]
+            isOneToOne: false
+            referencedRelation: "glove_skins"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_permissions: {
         Row: {
           can_chat: boolean
@@ -654,6 +902,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           can_chat?: boolean
           can_create_lobby?: boolean
@@ -686,6 +935,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           assigned_by?: string | null
@@ -715,21 +965,127 @@ export type Database = {
           username: string | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
+      _wega_build_claim_sequence: { Args: { _hands: Json }; Returns: Json }
+      _wega_finalize_game: {
+        Args: {
+          _game_id: string
+          _lobby_id: string
+          _multiplier: number
+          _reason: string
+          _state: Json
+          _winner_pos: number
+        }
+        Returns: Json
+      }
+      _wega_open_ends: {
+        Args: { _board: Json }
+        Returns: {
+          ovalue: number
+          ox: number
+          oy: number
+          src_x: number
+          src_y: number
+        }[]
+      }
+      _wega_resolve_actor: {
+        Args: { _actor_override: number; _lobby_id: string }
+        Returns: {
+          actor_is_bot: boolean
+          actor_pos: number
+          actor_uid: string
+        }[]
+      }
+      _wega_tail_values: {
+        Args: { _board: Json }
+        Returns: {
+          tvalue: number
+          tx: number
+          ty: number
+        }[]
+      }
+      admin_adjust_coins: {
+        Args: { _amount: number; _mode: string; _target_user: string }
+        Returns: number
+      }
+      admin_assign_glove_skin: {
+        Args: { _skin_id: string; _target_user: string }
+        Returns: undefined
+      }
+      admin_set_glove_skin_active: {
+        Args: { _active: boolean; _skin_id: string }
+        Returns: undefined
+      }
+      admin_set_user_glove_assignment: {
+        Args: { _assignment_id: string; _enabled: boolean }
+        Returns: undefined
+      }
+      admin_set_user_role: {
+        Args: {
+          _enabled: boolean
+          _role: Database["public"]["Enums"]["app_role"]
+          _target_user: string
+        }
+        Returns: undefined
+      }
       can_moderate: { Args: { _user_id: string }; Returns: boolean }
-      cleanup_expired_invitations: { Args: never; Returns: number }
-      cleanup_expired_lobbies: { Args: never; Returns: number }
-      get_active_season_id: { Args: never; Returns: string }
+      claim_daily_bonus: { Args: Record<PropertyKey, never>; Returns: number }
+      cleanup_expired_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cleanup_expired_lobbies: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      get_active_season_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_co_player_glove_skins: {
+        Args: { p_user_ids: string[] }
+        Returns: {
+          selected_glove_skin_id: string
+          user_id: string
+        }[]
+      }
       get_email_by_username: { Args: { _username: string }; Returns: string }
+      get_lobby_co_players: {
+        Args: { p_lobby_id: string }
+        Returns: {
+          avatar_url: string
+          coins: number
+          selected_glove_skin_id: string
+          status: string
+          user_id: string
+          username: string
+        }[]
+      }
+      get_my_permissions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          allowed: boolean
+          permission_key: string
+        }[]
+      }
+      get_user_top_role: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
       get_users_without_display_name: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           user_id: string
           username: string
         }[]
+      }
+      has_permission: {
+        Args: { _key: string; _user_id: string }
+        Returns: boolean
       }
       has_role: {
         Args: {
@@ -739,7 +1095,20 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_dev: { Args: { _user_id: string }; Returns: boolean }
       is_moderator: { Args: { _user_id: string }; Returns: boolean }
+      log_game_event: {
+        Args: {
+          _current_turn?: number
+          _event_data?: Json
+          _event_type: string
+          _game_id: string
+          _lobby_id: string
+          _player_position?: number
+          _wega_phase?: string
+        }
+        Returns: string
+      }
       recalc_lobby_player_count: {
         Args: { _lobby_id: string }
         Returns: undefined
@@ -759,7 +1128,23 @@ export type Database = {
         Returns: boolean
       }
       reset_season_stats: { Args: { _season_id: string }; Returns: number }
+      set_selected_glove_skin: {
+        Args: { _skin_id: string }
+        Returns: undefined
+      }
       start_new_season: { Args: { _name: string }; Returns: string }
+      transfer_coins: {
+        Args: { _amount: number; _from_user: string; _to_user: string }
+        Returns: undefined
+      }
+      update_game_state_for_lobby: {
+        Args: {
+          _current_player_turn: number
+          _game_state: Json
+          _lobby_id: string
+        }
+        Returns: undefined
+      }
       user_in_lobby: { Args: { _lobby_id: string }; Returns: boolean }
       validate_game_move: {
         Args: { _game_id: string; _move_data: Json; _player_position: number }
@@ -769,9 +1154,52 @@ export type Database = {
         Args: { _code: string; _email?: string }
         Returns: Json
       }
+      wega_advance_claim: { Args: { _lobby_id: string }; Returns: Json }
+      wega_claim_boneyard_tile: {
+        Args: {
+          _actor_position?: number
+          _lobby_id: string
+          _tile_index: number
+        }
+        Returns: Json
+      }
+      wega_claim_current: {
+        Args: { _actor_position?: number; _lobby_id: string }
+        Returns: Json
+      }
+      wega_claim_starter:
+        | { Args: { _hand_index: number; _lobby_id: string }; Returns: Json }
+        | {
+            Args: {
+              _actor_position?: number
+              _hand_index: number
+              _lobby_id: string
+            }
+            Returns: Json
+          }
+      wega_pass: {
+        Args: { _actor_position?: number; _lobby_id: string }
+        Returns: Json
+      }
+      wega_settle: {
+        Args: { _lobby_id: string; _payload: Json }
+        Returns: undefined
+      }
+      wega_submit_move: {
+        Args: {
+          _actor_position?: number
+          _flipped: boolean
+          _hand_index: number
+          _lobby_id: string
+          _orientation: string
+          _x: number
+          _y: number
+        }
+        Returns: Json
+      }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user"
+      app_role: "admin" | "moderator" | "user" | "dev"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -787,12 +1215,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -816,11 +1244,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -841,11 +1269,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -866,11 +1294,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -883,11 +1311,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -899,7 +1327,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user"],
+      app_role: ["admin", "moderator", "user", "dev"],
     },
   },
 } as const

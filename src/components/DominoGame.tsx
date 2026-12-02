@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { GameBoard } from '@/components/GameBoard';
 import { PlayerHand } from '@/components/PlayerHand';
 import { Card } from '@/components/ui/card';
@@ -9,25 +10,30 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Switch } from '@/components/ui/switch';
 import { DominoTile } from '@/components/DominoTile';
+import { BoneyardTile } from '@/components/BoneyardTile';
+import { BoneyardScatter } from '@/components/BoneyardScatter';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Trophy, PartyPopper, Star, Eye, ArrowLeft, Grid3X3, Menu, X } from 'lucide-react';
+import { Trophy, PartyPopper, Star, Eye, ArrowLeft, Grid3X3, Menu, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useGameVisualSettings } from '@/hooks/useGameVisualSettings';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useUserRoles } from '@/hooks/useUserRoles';
+import { useAppSettings } from '@/hooks/useAppSettings';
 import { cn } from '@/lib/utils';
-import type { DominoData, ShakeAnimationProfile } from '@/types/domino';
+import type { DominoData, DominoState, OpenEnd, ShakeAnimationProfile } from '@/types/domino';
 
 interface DominoGameProps {
   gameHook: any;
 }
 
 export const DominoGame = ({ gameHook }: DominoGameProps) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { startShakeAnimation, isAnimating: isVisualAnimating } = useGameVisualSettings();
   const { canHardSlam } = useUserPermissions();
-  const { isAdmin } = useUserRoles();
+  const { isAdmin, isDev } = useUserRoles();
+  const { getSetting } = useAppSettings();
   
   const {
     gameState,
@@ -41,6 +47,19 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
     syncState,
     gameData
   } = gameHook;
+  // Strikte legal-move check (mét pip-match). In Wega di sen is `findLegalMoves`
+  // permissief (alle open ends), maar de pas-knop en geblokkeerd-detectie moeten
+  // de klassieke regels gebruiken zodat een speler alleen kan/moet passen wanneer
+  // er écht geen matchende steen is.
+  const findLegalMovesStrict = gameHook.findLegalMovesStrict || findLegalMoves;
+  const playerUserIds = useMemo(
+    () => (syncState?.allPlayers || []).map((player: any) => player.user_id).filter(Boolean),
+    [syncState?.allPlayers]
+  );
+  const currentTurnUserId = useMemo(
+    () => (syncState?.allPlayers || []).find((p: any) => p.position === syncState?.currentPlayer)?.user_id || null,
+    [syncState?.allPlayers, syncState?.currentPlayer]
+  );
 
   // Hard Slam logic - separate local button state from global effect
   const canUseHardSlam = canHardSlam && !gameState?.isGameOver;
@@ -53,12 +72,23 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
   const [boneyardViewEnabled, setBoneyardViewEnabled] = useState(false);
   const [previewDomino, setPreviewDomino] = useState<{ domino: DominoData; index: number } | null>(null);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [headerOpen, setHeaderOpen] = useState(false);
+  const [visibleBotHandPosition, setVisibleBotHandPosition] = useState<number | null>(null);
   const [fixShapeIndex, setFixShapeIndex] = useState(0);
   const [isFixingTable, setIsFixingTable] = useState(false);
+  const [moveCooldownNowMs, setMoveCooldownNowMs] = useState(() => Date.now());
   const previewTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [startingNewGame, setStartingNewGame] = useState(false);
   const [confirmNewGameOpen, setConfirmNewGameOpen] = useState(false);
+  const [devConsoleVisible, setDevConsoleVisible] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.localStorage.getItem('devConsoleVisible') === 'true';
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem('devConsoleVisible', String(devConsoleVisible));
+  }, [devConsoleVisible]);
   const { toast } = useToast();
 
   const actuallyStartNewGame = async () => {
@@ -73,7 +103,7 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
 
   const handleStartNewGame = async () => {
     if (!syncState?.isHost) {
-      toast({ title: 'Alleen host', description: 'Alleen de host kan een nieuw spel starten.', variant: 'destructive' });
+      toast({ title: t('game.onlyHost'), description: t('game.onlyHostNewGame'), variant: 'destructive' });
       return;
     }
     if (startingNewGame) return;
@@ -161,6 +191,21 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
     };
   }, []);
 
+  useEffect(() => {
+    const lockUntil = Number(gameState?.moveCooldownUntilMs || 0);
+    const now = Date.now();
+    if (lockUntil <= now) {
+      setMoveCooldownNowMs(now);
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      setMoveCooldownNowMs(Date.now());
+    }, Math.max(10, lockUntil - now + 15));
+
+    return () => clearTimeout(timeout);
+  }, [gameState?.moveCooldownUntilMs]);
+
   // Show dialog when game becomes over - but prevent multiple triggers
   useEffect(() => {
     if (gameState?.isGameOver && !hasShownDialog) {
@@ -178,10 +223,60 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
     console.warn('passMove function not available');
   });
 
+  const blockedDebug = useMemo(() => {
+    if (!gameState) return null;
+
+    const boardDominoes = Object.values(gameState.dominoes || {}) as DominoState[];
+    const openEnds = (gameState.openEnds || []) as OpenEnd[];
+    const openValues = openEnds.map((end) => end.value);
+    const requiredValues = Array.from(new Set<number>(openValues));
+    const singleRequiredValue = requiredValues.length === 1 ? requiredValues[0] : null;
+    const boardTilesWithSingleValue = singleRequiredValue === null
+      ? 0
+      : boardDominoes.filter(
+          (domino) => domino.data.value1 === singleRequiredValue || domino.data.value2 === singleRequiredValue
+        ).length;
+
+    const resolvedPlayerCount = syncState?.allPlayers?.length || gameState.playerHands?.length || 1;
+    const allHands = Array.from({ length: resolvedPlayerCount }, (_, index) => {
+      const remoteHand = gameState.playerHands?.[index];
+      if (Array.isArray(remoteHand)) return remoteHand;
+      if (index === syncState?.playerPosition) return gameState.playerHand || [];
+      return [];
+    });
+    const handPlayableTileCounts = allHands.map((hand) =>
+      hand.reduce((count, domino) => count + (findLegalMovesStrict(domino).length > 0 ? 1 : 0), 0)
+    );
+    const anyHandPlayable = handPlayableTileCounts.some((count) => count > 0);
+    const boneyardPlayableTileCount = (gameState.boneyard || []).reduce(
+      (count, domino) => count + (domino && findLegalMovesStrict(domino).length > 0 ? 1 : 0),
+      0
+    );
+    const allHandsNonEmpty = allHands.every((hand) => hand.length > 0);
+    const sevenXRuleTriggered = singleRequiredValue !== null && openEnds.length >= 2 && boardTilesWithSingleValue >= 7;
+    const blockedWouldTriggerNow =
+      Object.keys(gameState.board || {}).length > 0 &&
+      allHandsNonEmpty &&
+      (sevenXRuleTriggered || (!anyHandPlayable && boneyardPlayableTileCount === 0));
+
+    return {
+      openEndsCount: openEnds.length,
+      openValues,
+      requiredValues,
+      singleRequiredValue,
+      boardTilesWithSingleValue,
+      handPlayableTileCounts,
+      boneyardPlayableTileCount,
+      boneyardSize: gameState.boneyard?.length || 0,
+      sevenXRuleTriggered,
+      blockedWouldTriggerNow,
+    };
+  }, [findLegalMovesStrict, gameState, syncState?.allPlayers?.length, syncState?.playerPosition]);
+
 
   if (syncState?.isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-transparent flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-lg">Loading game...</p>
@@ -191,7 +286,8 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
   }
 
   const isMyTurn = syncState?.currentPlayer === syncState?.playerPosition;
-  const isMoveLockedByAnimation = isVisualAnimating;
+  const isMoveLockedByAnimation =
+    isVisualAnimating || moveCooldownNowMs < Number(gameState?.moveCooldownUntilMs || 0);
   const currentPlayerName = syncState?.allPlayers?.find((p: any) => p.position === syncState?.currentPlayer)?.username || 'Unknown';
   
 
@@ -248,7 +344,7 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
     
     // Check if any domino in hand has legal moves
     for (const domino of gameState.playerHand) {
-      const moves = findLegalMoves(domino);
+      const moves = findLegalMovesStrict(domino);
       console.log(`🔍 Domino ${domino.value1}|${domino.value2}: ${moves.length} moves`);
       if (moves.length > 0) {
         hasAnyLegalMoves = true;
@@ -280,7 +376,7 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
 
   const handleFixTable = async () => {
     if (!gameHook.fixTableStones) {
-      toast({ title: 'Niet beschikbaar', description: 'Fix stenen is nog niet gekoppeld.', variant: 'destructive' });
+      toast({ title: t('game.notAvailable'), description: t('game.fixNotConnected'), variant: 'destructive' });
       return;
     }
 
@@ -321,7 +417,7 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
   // Handle boneyard stone pick
   const handleBoneyardPick = (index: number) => {
     if (gameState?.boneyard && gameState.boneyard[index]) {
-      gameHook.drawSpecificFromBoneyard(index);
+      gameHook.drawSpecificFromBoneyard(index, syncState?.currentPlayer);
       setShowBoneyardDialog(false);
       setPreviewDomino(null);
       if (previewTimeoutRef.current) {
@@ -338,72 +434,109 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
     }
   };
 
-  const showDevLockstepInfo = isAdmin;
+  const canInspectBotHands = isAdmin || isDev;
+  const showDevLockstepInfo = canInspectBotHands && devConsoleVisible;
+  const adminBoneyardFaceUp = isAdmin && Boolean(getSetting('admin_boneyard_face_up', false));
+  const visibleBotHandPlayer = visibleBotHandPosition !== null
+    ? syncState?.allPlayers?.find((p: any) => p.position === visibleBotHandPosition)
+    : null;
+  const visibleBotHand = visibleBotHandPosition !== null
+    ? (gameState?.playerHands?.[visibleBotHandPosition] || [])
+    : [];
   const activeHardSlamProfile = gameState?.hardSlamAnimationProfile as ShakeAnimationProfile | undefined;
   const hardSlamPhaseMs = activeHardSlamProfile ? Math.max(0, Date.now() - activeHardSlamProfile.startedAtMs) : 0;
 
   return (
-    <div className="min-h-screen bg-background p-2 md:p-4">
+    <div className="min-h-screen bg-transparent p-2 md:p-4">
       <div className="max-w-6xl mx-auto space-y-3 md:space-y-6">
-        {/* Top Navigation - Always visible */}
-        <Card className="p-3 md:p-4">
-          <div className="flex items-center justify-between flex-wrap gap-2">
+        {/* Top Navigation - inklapbaar, standaard dicht */}
+        <Card className="p-2 md:p-3">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center space-x-2 md:space-x-4">
-              <h2 className={`font-bold ${isMobile ? "text-lg" : "text-2xl"}`}>Domino Game</h2>
+              <h2 className={`font-bold ${isMobile ? "text-lg" : "text-2xl"}`}>{t('home.title')}</h2>
               <Badge variant={isMyTurn ? "default" : "secondary"} className={isMobile ? "text-xs" : ""}>
-                {isMyTurn ? "Your Turn" : `${currentPlayerName}'s Turn`}
+                {isMyTurn ? t('game.yourTurn') : t('game.turnOf', { name: currentPlayerName })}
               </Badge>
             </div>
-            <div className="flex items-center space-x-2">
-              <Button 
-                onClick={() => navigate('/lobbies')}
-                variant="outline"
-                size={isMobile ? "sm" : "default"}
-                className="flex items-center space-x-1 md:space-x-2"
-              >
-                <ArrowLeft className={`${isMobile ? "h-3 w-3" : "h-4 w-4"}`} />
-                <span className={isMobile ? "text-xs" : ""}>
-                  {isMobile ? "Lobby" : "Back to Lobby"}
-                </span>
-              </Button>
-              <Button 
-                onClick={handleStartNewGame}
-                disabled={!syncState?.isHost || startingNewGame}
-                variant="default"
-                size={isMobile ? "sm" : "default"}
-                className={isMobile ? "text-xs" : ""}
-              >
-                {isMobile ? "Nieuw Spel" : startingNewGame ? "Starten..." : "Start New Game"}
-              </Button>
-              {!isMobile && (
+            <Button
+              variant="outline"
+              size={isMobile ? "sm" : "default"}
+              onClick={() => setHeaderOpen(v => !v)}
+              className="flex items-center gap-1"
+              aria-expanded={headerOpen}
+            >
+              <Menu className={`${isMobile ? "h-3 w-3" : "h-4 w-4"}`} />
+              <span className={isMobile ? "text-xs" : ""}>{t('game.menu')}</span>
+              {headerOpen
+                ? <ChevronUp className={`${isMobile ? "h-3 w-3" : "h-4 w-4"}`} />
+                : <ChevronDown className={`${isMobile ? "h-3 w-3" : "h-4 w-4"}`} />}
+            </Button>
+          </div>
+
+          {headerOpen && (
+            <div className="animate-accordion-down">
+              <div className="flex items-center justify-end flex-wrap gap-2 mt-3 pt-3 border-t">
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowMobileMenu(!showMobileMenu)}
-                  className="p-2"
+                  onClick={() => navigate('/lobbies')}
+                  variant="outline"
+                  size={isMobile ? "sm" : "default"}
+                  className="flex items-center space-x-1 md:space-x-2"
                 >
-                  {showMobileMenu ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                  <ArrowLeft className={`${isMobile ? "h-3 w-3" : "h-4 w-4"}`} />
+                  <span className={isMobile ? "text-xs" : ""}>
+                    {isMobile ? t('game.lobby') : t('game.backToLobby')}
+                  </span>
                 </Button>
-              )}
+                <Button
+                  onClick={handleStartNewGame}
+                  disabled={!syncState?.isHost || startingNewGame}
+                  variant="default"
+                  size={isMobile ? "sm" : "default"}
+                  className={isMobile ? "text-xs" : ""}
+                >
+                  {startingNewGame ? t('game.starting') : t('game.startNew')}
+                </Button>
+                {canInspectBotHands && (
+                  <Button
+                    variant={devConsoleVisible ? "default" : "outline"}
+                    size={isMobile ? "sm" : "default"}
+                    onClick={() => setDevConsoleVisible(v => !v)}
+                    title={devConsoleVisible ? "Debug console verbergen" : "Debug console tonen"}
+                    className="p-2"
+                  >
+                    <Eye className={`${isMobile ? "h-3 w-3" : "h-4 w-4"}`} />
+                  </Button>
+                )}
+                {!isMobile && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowMobileMenu(!showMobileMenu)}
+                    className="p-2"
+                  >
+                    {showMobileMenu ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                  </Button>
+                )}
+              </div>
+
+              {/* Game Info Row */}
+              <div className="flex items-center justify-between mt-3 pt-3 border-t">
+                <span className={`text-muted-foreground ${isMobile ? "text-xs" : "text-sm"}`}>
+                   {t('game.boneyard')}: {gameState?.boneyard?.length || 0} {isMobile ? "" : t('game.tiles')}
+                </span>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={boneyardViewEnabled}
+                    onCheckedChange={setBoneyardViewEnabled}
+                    id="boneyard-view"
+                  />
+                  <label htmlFor="boneyard-view" className={`text-muted-foreground ${isMobile ? "text-xs" : "text-sm"}`}>
+                     {t('game.boneyardView')}
+                  </label>
+                </div>
+              </div>
             </div>
-          </div>
-          
-          {/* Game Info Row */}
-          <div className="flex items-center justify-between mt-3 pt-3 border-t">
-            <span className={`text-muted-foreground ${isMobile ? "text-xs" : "text-sm"}`}>
-              Boneyard: {gameState?.boneyard?.length || 0} {isMobile ? "" : "tiles"}
-            </span>
-            <div className="flex items-center space-x-2">
-              <Switch 
-                checked={boneyardViewEnabled}
-                onCheckedChange={setBoneyardViewEnabled}
-                id="boneyard-view"
-              />
-              <label htmlFor="boneyard-view" className={`text-muted-foreground ${isMobile ? "text-xs" : "text-sm"}`}>
-                Boneyard view
-              </label>
-            </div>
-          </div>
+          )}
         </Card>
 
         {showDevLockstepInfo && (
@@ -437,48 +570,78 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                 <div><strong>Updated:</strong> {botDebugInfo?.updatedAt ? new Date(botDebugInfo.updatedAt).toLocaleTimeString() : '-'}</div>
               </div>
             </div>
+            <div className="mt-2 rounded border border-amber-300 bg-amber-100/70 p-2">
+              <div className="mb-1 text-[11px] font-semibold text-amber-900">Blocked debug</div>
+              {blockedDebug ? (
+                <div className="grid gap-1 text-[11px] text-amber-900/90 md:grid-cols-2">
+                  <div><strong>Open ends:</strong> {blockedDebug.openEndsCount}</div>
+                  <div><strong>Open values:</strong> {blockedDebug.openValues.length ? blockedDebug.openValues.join(', ') : '-'}</div>
+                  <div><strong>Unique open values:</strong> {blockedDebug.requiredValues.length ? blockedDebug.requiredValues.join(', ') : '-'}</div>
+                  <div><strong>Single X value:</strong> {blockedDebug.singleRequiredValue ?? '-'}</div>
+                  <div><strong>X-tiles on board:</strong> {blockedDebug.singleRequiredValue !== null ? `${blockedDebug.boardTilesWithSingleValue}/7` : '-'}</div>
+                  <div><strong>Playable in boneyard:</strong> {blockedDebug.boneyardPlayableTileCount}/{blockedDebug.boneyardSize}</div>
+                  <div><strong>Playable tiles per hand:</strong> {blockedDebug.handPlayableTileCounts.map((count, index) => `P${index}:${count}`).join(' | ') || '-'}</div>
+                  <div><strong>7x-X rule:</strong> {blockedDebug.sevenXRuleTriggered ? 'YES' : 'NO'}</div>
+                  <div><strong>Would block now:</strong> {blockedDebug.blockedWouldTriggerNow ? 'YES' : 'NO'}</div>
+                </div>
+              ) : (
+                <div className="text-[11px] text-amber-900/80">Geen blocked debug data.</div>
+              )}
+            </div>
           </Card>
         )}
 
         {/* Players List */}
-        <Card className={isMobile ? "p-3" : "p-4"}>
-          <h3 className={`font-semibold mb-3 ${isMobile ? "text-sm" : ""}`}>Players</h3>
-          <div className="flex flex-wrap gap-2">
+        <Card className={isMobile ? "p-2" : "p-4"}>
+          <h3 className={`font-semibold leading-none ${isMobile ? "mb-2 text-xs" : "mb-3 text-sm"}`}>{t('lobby.players')}</h3>
+          <div className="flex flex-wrap gap-1.5">
             {syncState?.allPlayers?.map((player: any) => {
               const isCurrentPlayer = player.position === syncState?.currentPlayer;
               const isMyTurn = syncState?.currentPlayer === syncState?.playerPosition && player.position === syncState?.playerPosition;
+              const canOpenBotHand = canInspectBotHands && player.is_bot;
               return (
                 <Badge 
                   key={player.position} 
                   variant={isCurrentPlayer ? "default" : "outline"}
+                  role={canOpenBotHand ? 'button' : undefined}
+                  tabIndex={canOpenBotHand ? 0 : undefined}
+                  onClick={canOpenBotHand ? () => setVisibleBotHandPosition(player.position) : undefined}
+                  onKeyDown={canOpenBotHand ? (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setVisibleBotHandPosition(player.position);
+                    }
+                  } : undefined}
                   className={cn(
-                    "flex items-center space-x-1 transition-all duration-300",
-                    isMobile ? "text-xs" : "",
-                    isCurrentPlayer && "ring-2 ring-primary ring-offset-2 bg-primary text-primary-foreground",
+                    "flex items-center space-x-1 px-2 py-0.5 transition-all duration-300",
+                    isMobile ? "text-[11px]" : "text-xs",
+                    canOpenBotHand && "cursor-pointer hover:bg-accent hover:text-accent-foreground",
+                    isCurrentPlayer && "ring-2 ring-primary ring-offset-1 bg-primary text-primary-foreground",
                     isMyTurn && "animate-pulse shadow-lg"
                   )}
                 >
                   <span>{player.username}</span>
-                  <span className="text-xs opacity-75">
+                  <span className="text-[10px] opacity-75">
                     ({gameState?.playerHands?.[player.position]?.length || 0})
                   </span>
-                  {isCurrentPlayer && <span className="text-xs ml-1">🎯</span>}
+                  {canOpenBotHand && <Eye className="ml-1 h-3 w-3" />}
+                  {isCurrentPlayer && <span className="text-[10px] ml-1">🎯</span>}
                 </Badge>
               );
             })}
           </div>
           {/* Turn indicator */}
-          <div className="mt-3 pt-2 border-t">
+          <div className={isMobile ? "mt-2 pt-1.5 border-t" : "mt-3 pt-2 border-t"}>
             <div className={cn(
-              "text-center font-medium transition-all duration-300",
-              isMobile ? "text-sm" : "text-base",
+              "text-center font-medium leading-tight transition-all duration-300",
+              isMobile ? "text-xs" : "text-base",
               syncState?.currentPlayer === syncState?.playerPosition 
                 ? "text-primary animate-pulse" 
                 : "text-muted-foreground"
             )}>
               {syncState?.currentPlayer === syncState?.playerPosition 
-                ? "🎯 Jouw beurt!" 
-                : `Beurt van ${syncState?.allPlayers?.find(p => p.position === syncState?.currentPlayer)?.username || 'Speler'}`
+                ? `🎯 ${t('game.yourTurn')}!`
+                : t('game.turnOf', { name: syncState?.allPlayers?.find(p => p.position === syncState?.currentPlayer)?.username || t('game.player') })
               }
             </div>
           </div>
@@ -488,6 +651,8 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
         <GameBoard 
           gameState={gameState}
           legalMoves={legalMovesWithIndex}
+          playerUserIds={playerUserIds}
+          currentTurnUserId={currentTurnUserId}
           onMoveExecute={(move) => {
             if (isMoveLockedByAnimation) return;
             // Pass local hard slam state to the move execution
@@ -514,20 +679,44 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
           selectedIndex={gameState?.selectedHandIndex}
           onDominoSelect={selectHandDomino}
           isMyTurn={isMyTurn}
+          flippedTiles={gameHook?.wegaFlipMap}
+          onTileDoubleClick={gameHook?.flipWegaTile}
         />
 
+        {canInspectBotHands && (
+          <Dialog open={visibleBotHandPosition !== null} onOpenChange={(open) => !open && setVisibleBotHandPosition(null)}>
+            <DialogContent className="max-w-sm">
+              <DialogHeader>
+                <DialogTitle>{visibleBotHandPlayer?.username || 'Bot'} — hand</DialogTitle>
+              </DialogHeader>
+              <div className="flex flex-wrap justify-center gap-2 py-2">
+                {visibleBotHand.length > 0 ? visibleBotHand.map((domino: DominoData, index: number) => (
+                  <DominoTile
+                    key={`${domino.value1}-${domino.value2}-${index}`}
+                    data={domino}
+                    orientation={domino.value1 === domino.value2 ? 'vertical' : 'horizontal'}
+                  />
+                )) : (
+                  <p className="text-sm text-muted-foreground">{t('game.noTilesInHand')}</p>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
+
         {/* Game Actions */}
-        <Card className={isMobile ? "p-3" : "p-4"}>
+        <Card className={isMobile ? "p-2" : "p-4"}>
+          <div id="playerhand-toolbar-slot" className="flex flex-wrap items-center gap-1 mb-2 empty:hidden" />
           {isMobile ? (
             /* Mobile Actions - Compact Layout */
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
                 <Button 
                   onClick={boneyardViewEnabled ? () => setShowBoneyardDialog(true) : drawFromBoneyard}
                   disabled={!gameState?.boneyard?.length || !isMyTurn}
                   variant="outline"
                   size="sm"
-                  className="text-xs"
+                  className="text-[11px] h-8 px-2"
                 >
                   Boneyard ({gameState?.boneyard?.length || 0})
                 </Button>
@@ -536,29 +725,29 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                   disabled={!shouldEnablePassButton}
                   variant={shouldEnablePassButton ? "destructive" : "outline"}
                   size="sm"
-                  className={`text-xs ${shouldEnablePassButton ? "bg-orange-500 hover:bg-orange-600 text-white" : ""}`}
+                  className={`text-[11px] h-8 px-2 ${shouldEnablePassButton ? "bg-orange-500 hover:bg-orange-600 text-white" : ""}`}
                 >
-                  Pas
+                  {t('game.pass')}
                 </Button>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-1.5">
                 <Button
                   onClick={handleFixTable}
                   disabled={!canFixTable}
                   variant="outline"
                   size="sm"
-                  className="text-xs"
+                  className="text-[11px] h-8 px-2"
                 >
-                  {isFixingTable ? 'Fixen...' : `Fix stenen (${activeFixLayout.label})`}
+                  {isFixingTable ? t('game.fixing') : t('game.fixTiles')}
                 </Button>
                 <Button 
                   onClick={() => gameHook.manualBlockedCheck?.()}
                   disabled={!isMyTurn}
                   variant="outline"
                   size="sm"
-                  className="text-xs bg-slate-100 hover:bg-slate-200"
+                  className="text-[11px] h-8 px-2 bg-slate-100 hover:bg-slate-200"
                 >
-                  🔧 Check Blocked
+                  🔧 {t('game.checkBlocked')}
                 </Button>
 {canHardSlam && (
                   <Button
@@ -568,7 +757,7 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                     disabled={!canUseHardSlam || hardSlamActive || !isMyTurn}
                     size="sm"
                     className={cn(
-                      "text-xs transition-all duration-300",
+                      "text-[11px] h-8 px-2 transition-all duration-300",
                       hardSlamActive 
                         ? "bg-gradient-to-r from-orange-500 to-red-500 text-white animate-pulse shadow-lg shadow-orange-500/50" 
                         : canUseHardSlam 
@@ -576,22 +765,22 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                           : "bg-gray-300 text-gray-500 cursor-not-allowed"
                     )}
                   >
-                    {hardSlamActive ? "Hard Slam Ready! 🔥" : "Hard Slam! 💥"}
+                    {hardSlamActive ? `${t('game.hardSlamReady')} 🔥` : `${t('game.hardSlam')} 💥`}
                   </Button>
                 )}
               </div>
               {gameState?.isGameOver && (
                 <div className="text-center">
-                  <span className="text-sm font-semibold text-green-600 block mb-2">Game Over!</span>
+                  <span className="text-xs font-semibold text-green-600 block mb-1">{t('game.gameOver')}!</span>
                   {!showGameOverDialog && (
                     <Button 
                       size="sm" 
                       variant="outline"
                       onClick={() => setShowGameOverDialog(true)}
-                      className="text-xs"
+                      className="text-[11px] h-7 px-2"
                     >
                       <Trophy className="h-3 w-3 mr-1" />
-                      Resultaat tonen
+                      {t('game.showResult')}
                     </Button>
                   )}
                 </div>
@@ -608,7 +797,7 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                   className="flex items-center space-x-2"
                 >
                   {boneyardViewEnabled && <Grid3X3 className="h-4 w-4" />}
-                  <span>Draw from Boneyard ({gameState?.boneyard?.length || 0})</span>
+                  <span>{t('game.drawFromBoneyard')} ({gameState?.boneyard?.length || 0})</span>
                 </Button>
                 <Button 
                   onClick={passMove}
@@ -616,14 +805,14 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                   variant={shouldEnablePassButton ? "destructive" : "outline"}
                   className={shouldEnablePassButton ? "bg-orange-500 hover:bg-orange-600 text-white" : ""}
                 >
-                  Pas
+                  {t('game.pass')}
                 </Button>
                 <Button
                   onClick={handleFixTable}
                   disabled={!canFixTable}
                   variant="outline"
                 >
-                  {isFixingTable ? 'Fixen...' : `Fix stenen (${activeFixLayout.label})`}
+                  {isFixingTable ? t('game.fixing') : t('game.fixTiles')}
                 </Button>
                 <Button 
                   onClick={() => gameHook.manualBlockedCheck?.()}
@@ -631,7 +820,7 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                   variant="outline"
                   className="bg-slate-100 hover:bg-slate-200"
                 >
-                  🔧 Check Blocked
+                  🔧 {t('game.checkBlocked')}
                 </Button>
                 {canHardSlam && (
                   <Button
@@ -648,14 +837,14 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                           : "bg-gray-300 text-gray-500 cursor-not-allowed"
                     )}
                   >
-                    {hardSlamActive ? "Hard Slam Ready! 🔥" : "Hard Slam! 💥"}
+                    {hardSlamActive ? `${t('game.hardSlamReady')} 🔥` : `${t('game.hardSlam')} 💥`}
                   </Button>
                 )}
               </div>
               <div className="text-sm text-muted-foreground flex items-center">
                 {gameState?.isGameOver ? (
                   <>
-                    <span className="font-semibold text-green-600 mr-2">Game Over!</span>
+                    <span className="font-semibold text-green-600 mr-2">{t('game.gameOver')}!</span>
                     {!showGameOverDialog && (
                       <Button 
                         size="sm" 
@@ -664,12 +853,12 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                         className="text-xs py-1 h-7"
                       >
                         <Trophy className="h-3 w-3 mr-1" />
-                        Resultaat tonen
+                        {t('game.showResult')}
                       </Button>
                     )}
                   </>
                 ) : (
-                  <span>Game in progress...</span>
+                  <span>{t('game.inProgress')}</span>
                 )}
               </div>
             </div>
@@ -686,55 +875,42 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
           <DialogContent className={isMobile ? "max-w-[95vw] max-h-[85vh]" : "sm:max-w-2xl"}>
             <DialogHeader>
               <DialogTitle className={`text-center ${isMobile ? "text-base" : ""}`}>
-                Kies een steen uit de boneyard
+                {t('game.chooseBoneyardTile')}
               </DialogTitle>
             </DialogHeader>
-            <div className={`grid ${isMobile ? "grid-cols-4" : "grid-cols-6"} gap-3 p-4 bg-green-100 rounded-lg ${isMobile ? "min-h-[250px]" : "min-h-[300px]"} relative overflow-auto`}>
-              {gameState?.boneyard?.map((domino, index) => {
-                // Random positioning within grid cell
-                const randomX = Math.random() * 20 - 10; // -10 to 10
-                const randomY = Math.random() * 20 - 10; // -10 to 10
-                const randomRotation = Math.random() * 30 - 15; // -15 to 15 degrees
-                
-                return (
-                  <div
+            {adminBoneyardFaceUp ? (
+              <div
+                className={`grid ${isMobile ? "grid-cols-5" : "grid-cols-7"} gap-4 p-6 rounded-xl ${isMobile ? "min-h-[260px]" : "min-h-[320px]"} relative overflow-auto`}
+                style={{
+                  background:
+                    "radial-gradient(ellipse at center, hsl(155 45% 28%) 0%, hsl(155 55% 18%) 100%)",
+                  boxShadow:
+                    "inset 0 2px 12px rgba(0,0,0,0.45), inset 0 -2px 6px rgba(255,255,255,0.05)",
+                  border: "1px solid hsl(40 35% 35% / 0.5)",
+                }}
+              >
+                {gameState?.boneyard?.map((domino: any, index: number) => (
+                  <button
                     key={index}
-                    className="relative cursor-pointer hover:scale-105 transition-transform"
-                    style={{
-                      transform: `translate(${randomX}px, ${randomY}px) rotate(${randomRotation}deg)`,
-                    }}
-                     onClick={() => handleStonePreview(domino, index)}
-                   >
-                     <DominoTile
-                       data={{ value1: 0, value2: 0 }} // Face down - show blank
-                       orientation="horizontal"
-                       flipped={false}
-                       className="w-12 h-6 bg-gray-800 border-2 border-gray-600"
-                     />
-                   </div>
-                );
-              })}
-              
-              {/* Preview domino in center */}
-              {previewDomino && (
-                <div 
-                  className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-lg cursor-pointer z-10"
-                  onClick={handlePreviewClick}
-                >
-                    <div className="bg-white rounded-lg p-4 shadow-2xl border-4 border-gray-300">
-                      <DominoTile
-                        data={previewDomino.domino}
-                        orientation="horizontal"
-                        flipped={false}
-                        className={isMobile ? "w-24 h-12" : "w-48 h-24"} // Smaller on mobile
-                       />
-                      <div className="text-center mt-2 text-sm text-gray-600">
-                        Klik om deze steen te nemen
-                      </div>
-                    </div>
-                </div>
-              )}
-            </div>
+                    type="button"
+                    onClick={() => handleBoneyardPick(index)}
+                    className="relative cursor-pointer hover:scale-110 transition-all"
+                    aria-label={t('game.drawTileAria')}
+                  >
+                    <DominoTile data={domino} orientation="horizontal" flipped={false} />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <BoneyardScatter
+                slotCount={gameState?.boneyard?.length || 0}
+                skin={{
+                  image_url: gameData?.domino_skin_url ?? null,
+                  css_background: gameData?.domino_skin_css ?? null,
+                }}
+                onPick={handleBoneyardPick}
+              />
+            )}
           </DialogContent>
         </Dialog>
 
@@ -756,12 +932,12 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                 {didIWin ? (
                   <>
                     <Trophy className="w-8 h-8 text-yellow-500 animate-bounce" />
-                    Gefeliciteerd!
+                    {t('game.congratulations')}
                     <Trophy className="w-8 h-8 text-yellow-500 animate-bounce" />
                   </>
                 ) : (
                   <>
-                    😔 Helaas! 😔
+                    😔 {t('game.unfortunately')} 😔
                   </>
                 )}
               </DialogTitle>
@@ -780,14 +956,14 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                    {/* Winner Message */}
                    <div className="bg-white/70 rounded-lg p-4 border border-yellow-200">
                      <h3 className="text-xl font-semibold text-gray-800 mb-2">
-                       🎉 Je hebt gewonnen! 🎉
+                        🎉 {t('game.youWin')} 🎉
                      </h3>
                      <p className="text-gray-600">
                        {(gameState as any)?.gameEndReason === 'changa'
-                         ? "CHANGA! Je hebt gewonnen met CHANGA!"
+                          ? t('game.winChanga')
                          : isBlockedGame 
-                           ? "Spel geblokkeerd! Je hebt gewonnen met de minste punten!" 
-                           : "Je hebt alle dominostenen succesvol gespeeld!"
+                            ? t('game.winBlocked')
+                            : t('game.winAllPlayed')
                        }
                      </p>
                    </div>
@@ -811,18 +987,18 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                    {/* Loser Message */}
                    <div className="bg-white/70 rounded-lg p-4 border border-red-200">
                      <h3 className="text-xl font-semibold text-gray-800 mb-2">
-                       Je hebt verloren!
+                        {t('game.youLose')}
                      </h3>
                      <p className="text-gray-600">
                        {(gameState as any)?.gameEndReason === 'changa'
-                         ? "CHANGA! Een andere speler won met CHANGA."
+                          ? t('game.loseChanga')
                          : isBlockedGame 
-                           ? "Spel geblokkeerd! Een andere speler had minder punten." 
-                           : "Een andere speler heeft alle stenen als eerste gespeeld."
+                            ? t('game.loseBlocked')
+                            : t('game.loseAllPlayed')
                        }
                      </p>
                      <p className="text-sm text-gray-500 mt-2">
-                       Veel succes volgende keer! 🍀
+                        {t('game.goodLuck')} 🍀
                      </p>
                    </div>
                   
@@ -843,7 +1019,7 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                   className="font-medium py-3 text-base flex items-center justify-center shadow hover:shadow-md transition-all"
                 >
                   <Eye className="h-4 w-4 mr-2" />
-                  Spel bekijken
+                  {t('game.viewGame')}
                 </Button>
                 
                 <Button 
@@ -855,7 +1031,7 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
                       : 'bg-gradient-to-r from-blue-400 to-blue-600 hover:from-blue-500 hover:to-blue-700 text-white'
                   }`}
                 >
-                  🎮 {startingNewGame ? 'Starten...' : 'Nieuw Spel'}
+                  🎮 {startingNewGame ? t('game.starting') : t('game.startNew')}
                 </Button>
               </div>
             </div>
@@ -866,15 +1042,15 @@ export const DominoGame = ({ gameHook }: DominoGameProps) => {
         <AlertDialog open={confirmNewGameOpen} onOpenChange={setConfirmNewGameOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Nieuw spel starten?</AlertDialogTitle>
+              <AlertDialogTitle>{t('game.newGameTitle')}</AlertDialogTitle>
               <AlertDialogDescription>
-                Dit reset het huidige spel voor alle spelers en wist het bord. Weet je het zeker?
+                {t('game.newGameBody')}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <div className="flex justify-end gap-2">
-              <AlertDialogCancel>Annuleren</AlertDialogCancel>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
               <AlertDialogAction onClick={actuallyStartNewGame} disabled={startingNewGame}>
-                {startingNewGame ? 'Starten...' : 'Start nieuw spel'}
+                {startingNewGame ? t('game.starting') : t('game.startNew')}
               </AlertDialogAction>
             </div>
           </AlertDialogContent>

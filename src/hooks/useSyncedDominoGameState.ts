@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { GameState, DominoData, ShakeAnimationProfile } from '@/types/domino';
 import { Json, Tables } from '@/integrations/supabase/types';
+import { useTranslation } from 'react-i18next';
 
 export type PersistedGameState = GameState & Record<string, unknown>;
 
@@ -35,6 +36,12 @@ const toDominoArray = (value: unknown): DominoData[] =>
 const toDominoHands = (value: unknown): DominoData[][] =>
   Array.isArray(value) ? value.map((hand) => toDominoArray(hand)) : [];
 
+/** Like toDominoArray, maar behoudt null-slots (gebruikt door Wega boneyard scatter zodat posities stabiel blijven). */
+const toDominoArrayPreserveNulls = (value: unknown): Array<DominoData | null> =>
+  Array.isArray(value)
+    ? value.map((v) => (isDominoData(v) ? (v as DominoData) : null))
+    : [];
+
 const asPersistedGameState = (value: Json | null | undefined): PersistedGameState | null => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return null;
@@ -57,6 +64,7 @@ const parseServerTimestampMs = (payload: { commit_timestamp?: string; new?: { up
 };
 
 export const useSyncedDominoGameState = (gameId: string, userId: string, ignoringSync = false) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [syncState, setSyncState] = useState<SyncedGameState>({
     isLoading: true,
@@ -102,13 +110,34 @@ export const useSyncedDominoGameState = (gameId: string, userId: string, ignorin
     const persistedHands = toDominoHands(persistedGameState.playerHands);
     const playerHand = persistedHands[playerPosition] || [];
 
+    // Deterministic random rotation per domino id (so it stays stable across re-syncs)
+    const rotFromId = (id: string): number => {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < id.length; i++) {
+        h ^= id.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      const norm = (h % 100000) / 100000; // 0..1
+      return (norm - 0.5) * 30; // -15..+15 graden
+    };
+    const rawDominoes = persistedGameState.dominoes || {};
+    const dominoesWithRotation: typeof rawDominoes = {};
+    for (const id in rawDominoes) {
+      const d = rawDominoes[id] as any;
+      if (d && (d.rotation === undefined || d.rotation === null)) {
+        dominoesWithRotation[id] = { ...d, rotation: rotFromId(id) };
+      } else {
+        dominoesWithRotation[id] = d;
+      }
+    }
+
     const localGameState: PersistedGameState = {
       ...persistedGameState,
-      dominoes: persistedGameState.dominoes || {},
+      dominoes: dominoesWithRotation,
       board: persistedGameState.board || {},
       playerHand: [...playerHand],
       playerHands: persistedHands,
-      boneyard: toDominoArray(persistedGameState.boneyard),
+      boneyard: toDominoArrayPreserveNulls(persistedGameState.boneyard) as unknown as DominoData[],
       openEnds: persistedGameState.openEnds || [],
       forbiddens: persistedGameState.forbiddens || {},
       nextDominoId: persistedGameState.nextDominoId || 0,
@@ -120,6 +149,12 @@ export const useSyncedDominoGameState = (gameId: string, userId: string, ignorin
       hardSlamDominoId: persistedGameState.hardSlamDominoId,
       triggerHardSlamAnimation: persistedGameState.triggerHardSlamAnimation || false,
       hardSlamAnimationProfile: persistedGameState.hardSlamAnimationProfile,
+      hardSlamActorUserId: typeof persistedGameState.hardSlamActorUserId === 'string' ? persistedGameState.hardSlamActorUserId : null,
+      lastMoveActorUserId: typeof persistedGameState.lastMoveActorUserId === 'string' ? persistedGameState.lastMoveActorUserId : null,
+      moveCooldownUntilMs:
+        typeof persistedGameState.moveCooldownUntilMs === 'number'
+          ? persistedGameState.moveCooldownUntilMs
+          : 0,
     };
 
     // Defensive fix: remove any tiles from hands/boneyard that already appear on the table
@@ -134,7 +169,9 @@ export const useSyncedDominoGameState = (gameId: string, userId: string, ignorin
       );
       localGameState.playerHands = sanitizedHands;
       localGameState.playerHand = sanitizedHands[playerPosition] || [];
-      localGameState.boneyard = (localGameState.boneyard || []).filter((d) => !placedKeys.has(keyOf(d)));
+      localGameState.boneyard = (localGameState.boneyard || []).map((d) =>
+        d && placedKeys.has(keyOf(d)) ? (null as unknown as DominoData) : d
+      );
     }
 
     return applyServerHardSlamStart(localGameState);
@@ -282,29 +319,35 @@ export const useSyncedDominoGameState = (gameId: string, userId: string, ignorin
         timestamp: new Date().toISOString()
       });
 
-      const { error } = await supabase
-        .from('games')
-        .update({
-          game_state: newGameState as Json,
-          current_player_turn: nextPlayerTurn, // ALWAYS advance turn
-          updated_at: new Date().toISOString()
-        })
-        .eq('lobby_id', gameId);
+      const { error } = await supabase.rpc('update_game_state_for_lobby', {
+        _lobby_id: gameId,
+        _game_state: newGameState as unknown as Json,
+        _current_player_turn: nextPlayerTurn,
+      });
 
       if (error) {
         console.error('Error updating game state:', error);
-        toast({
-          title: "Error",
-          description: "Failed to update game state",
-          variant: "destructive"
-        });
+        const msg = (error as any)?.message || '';
+        if (msg.includes('Game not found')) {
+          toast({
+            title: t('game.notFound'),
+            description: t('game.notFoundDesc'),
+            variant: "destructive"
+          });
+        } else {
+          toast({
+            title: t('common.error'),
+            description: t('game.updateFailed', { message: msg ? `: ${msg}` : '' }),
+            variant: "destructive"
+          });
+        }
       } else {
         console.log('✅ DATABASE UPDATE SUCCESS with turn advanced to:', nextPlayerTurn);
       }
     } catch (error) {
       console.error('Error updating game state:', error);
     }
-  }, [gameId, syncState.currentPlayer, toast]);
+  }, [gameId, syncState.currentPlayer, t, toast]);
 
   // Validate game move using server-side function
   const validateGameMove = useCallback(async (gameId: string, playerPosition: number, moveData: Json) => {
@@ -337,6 +380,57 @@ export const useSyncedDominoGameState = (gameId: string, userId: string, ignorin
     startLockRef.current = true;
 
     try {
+      // Lees lobby modus
+      const { data: lobbyData } = await supabase
+        .from('lobbies')
+        .select('game_mode, wega_stake')
+        .eq('id', gameId)
+        .maybeSingle();
+      const gameMode = (lobbyData?.game_mode as string) || 'classic';
+      const wegaStake = (lobbyData?.wega_stake as number) || 10;
+
+      // === Wega di sen modus: 26 stenen, geen uitdeling, drawing phase ===
+      if (gameMode === 'wega_di_sen') {
+        const fullSet: DominoData[] = [];
+        for (let i = 0; i <= 6; i++) {
+          for (let j = i; j <= 6; j++) {
+            if (i === j && (i === 0 || i === 6)) continue; // skip 0-0 en 6-6
+            fullSet.push({ value1: i, value2: j });
+          }
+        }
+        for (let i = fullSet.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [fullSet[i], fullSet[j]] = [fullSet[j], fullSet[i]];
+        }
+        const emptyHands: DominoData[][] = syncState.allPlayers.map(() => []);
+        const myName = syncState.allPlayers.find(p => p.position === syncState.playerPosition)?.username || 'Unknown';
+        const wegaState: PersistedGameState = {
+          dominoes: {},
+          board: {},
+          playerHands: emptyHands,
+          boneyard: fullSet,
+          openEnds: [],
+          forbiddens: {},
+          nextDominoId: 0,
+          spinnerId: null,
+          isGameOver: false,
+          selectedHandIndex: null,
+          playerHand: [],
+          gameMode,
+          wegaStake,
+          wegaPhase: 'drawing',
+          lastResetById: userId,
+          lastResetByName: myName,
+          lastResetAt: new Date().toISOString(),
+          resetCounter: getResetCounter(syncState.gameData?.game_state) + 1,
+          resetReason: 'wega_new_game',
+        } as PersistedGameState;
+        await updateGameState(wegaState, 0);
+        setTimeout(() => loadGameState(true), 1300);
+        return wegaState;
+      }
+
+      // === Classic modus: zoals voorheen ===
       // Create full domino set and shuffle
       const fullSet = [] as Array<{ value1: number; value2: number }>;
       for (let i = 0; i <= 6; i++) {

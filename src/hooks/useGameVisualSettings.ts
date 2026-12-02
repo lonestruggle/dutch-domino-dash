@@ -3,6 +3,7 @@ import { useDeviceType, DeviceType } from './useDeviceType';
 import { useAuth } from './useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type { ShakeAnimationProfile } from '@/types/domino';
+import i18n from '@/i18n';
 
 // Personal settings (per user)
 export interface PersonalSettings {
@@ -78,7 +79,7 @@ const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   rotateY: 9.8,
   rotateZ: 65.5,
   rotationSpeed: 5,
-  shakeIntensity: 0.6,
+  shakeIntensity: 0.5,
   shakeDuration: 0.6,
   dominoWidth: 64,
   dominoHeight: 32,
@@ -162,6 +163,38 @@ const DEFAULT_DEVICE_SETTINGS: DeviceSpecificSettings = {
   mobile: { ...DEFAULT_DEVICE_PERSONAL_SETTINGS.mobile, ...DEFAULT_DEVICE_GLOBAL_SETTINGS.mobile, ...DEFAULT_TRULY_GLOBAL_SETTINGS },
 };
 
+const clampNumber = (value: unknown, min: number, max: number, fallback: number): number => {
+  const raw = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(raw)) return fallback;
+  return Math.max(min, Math.min(max, raw));
+};
+
+const normalizePersonalSettings = (input?: Partial<DeviceSpecificPersonalSettings> | null): DeviceSpecificPersonalSettings => {
+  const normalizeDevice = (device: DeviceType): PersonalSettings => {
+    const fallback = DEFAULT_DEVICE_PERSONAL_SETTINGS[device];
+    const source = (input?.[device] || {}) as Partial<PersonalSettings>;
+    return {
+      dominoScale: clampNumber(source.dominoScale, 0.5, 2.0, fallback.dominoScale),
+      handDominoScale: clampNumber(source.handDominoScale, 0.35, 1.2, fallback.handDominoScale),
+    };
+  };
+
+  return {
+    desktop: normalizeDevice('desktop'),
+    tablet: normalizeDevice('tablet'),
+    mobile: normalizeDevice('mobile'),
+  };
+};
+
+const normalizeGlobalSettings = (input?: Partial<DeviceSpecificGlobalSettings> | null): DeviceSpecificGlobalSettings => {
+  const merged: DeviceSpecificGlobalSettings = {
+    desktop: { ...DEFAULT_DEVICE_GLOBAL_SETTINGS.desktop, ...(input?.desktop || {}) },
+    tablet: { ...DEFAULT_DEVICE_GLOBAL_SETTINGS.tablet, ...(input?.tablet || {}) },
+    mobile: { ...DEFAULT_DEVICE_GLOBAL_SETTINGS.mobile, ...(input?.mobile || {}) },
+  };
+  return normalizeGlobalAnimationSettings(normalizeSharedGloveImageUrl(merged));
+};
+
 const useGameVisualSettingsState = () => {
   const deviceType = useDeviceType();
   const { user } = useAuth();
@@ -187,19 +220,19 @@ const useGameVisualSettingsState = () => {
       const stored = localStorage.getItem(storageKey);
       if (stored) {
         const parsed = JSON.parse(stored);
-        const merged = {
+        const merged = normalizePersonalSettings({
           desktop: { ...DEFAULT_DEVICE_PERSONAL_SETTINGS.desktop, ...parsed.desktop },
           tablet: { ...DEFAULT_DEVICE_PERSONAL_SETTINGS.tablet, ...parsed.tablet },
           mobile: { ...DEFAULT_DEVICE_PERSONAL_SETTINGS.mobile, ...parsed.mobile },
-        };
+        });
         console.log('🔧 Loaded personal settings:', merged);
         return merged;
       }
       console.log('🔧 No personal settings found, using defaults');
-      return DEFAULT_DEVICE_PERSONAL_SETTINGS;
+      return normalizePersonalSettings(DEFAULT_DEVICE_PERSONAL_SETTINGS);
     } catch {
       console.log('🔧 Error loading personal settings, using defaults');
-      return DEFAULT_DEVICE_PERSONAL_SETTINGS;
+      return normalizePersonalSettings(DEFAULT_DEVICE_PERSONAL_SETTINGS);
     }
   };
   
@@ -210,19 +243,19 @@ const useGameVisualSettingsState = () => {
       const stored = localStorage.getItem(storageKey);
       if (stored) {
         const parsed = JSON.parse(stored);
-        const merged = normalizeSharedGloveImageUrl(normalizeGlobalAnimationSettings({
+        const merged = normalizeGlobalSettings({
           desktop: { ...DEFAULT_DEVICE_GLOBAL_SETTINGS.desktop, ...parsed.desktop },
           tablet: { ...DEFAULT_DEVICE_GLOBAL_SETTINGS.tablet, ...parsed.tablet },
           mobile: { ...DEFAULT_DEVICE_GLOBAL_SETTINGS.mobile, ...parsed.mobile },
-        }));
+        });
         console.log('🌍 Loaded GLOBAL settings:', merged);
         return merged;
       }
       console.log('🌍 No global settings found, using defaults');
-      return normalizeSharedGloveImageUrl(normalizeGlobalAnimationSettings(DEFAULT_DEVICE_GLOBAL_SETTINGS));
+      return normalizeGlobalSettings(DEFAULT_DEVICE_GLOBAL_SETTINGS);
     } catch {
       console.log('🌍 Error loading global settings, using defaults');
-      return normalizeSharedGloveImageUrl(normalizeGlobalAnimationSettings(DEFAULT_DEVICE_GLOBAL_SETTINGS));
+      return normalizeGlobalSettings(DEFAULT_DEVICE_GLOBAL_SETTINGS);
     }
   };
 
@@ -377,7 +410,7 @@ const useGameVisualSettingsState = () => {
   };
 
   const updateHandDominoScale = (scale: number, targetDevice?: DeviceType) => {
-    const clampedScale = Math.max(0.5, Math.min(2.0, scale));
+    const clampedScale = Math.max(0.35, Math.min(1.2, scale));
     const device = targetDevice || deviceType;
     setPersonalSettings(prev => ({
       ...prev,
@@ -389,15 +422,18 @@ const useGameVisualSettingsState = () => {
     if (targetDevice) {
       setPersonalSettings(prev => ({
         ...prev,
-        [targetDevice]: DEFAULT_DEVICE_PERSONAL_SETTINGS[targetDevice]
+        [targetDevice]: normalizePersonalSettings({
+          ...prev,
+          [targetDevice]: DEFAULT_DEVICE_PERSONAL_SETTINGS[targetDevice],
+        })[targetDevice]
       }));
       setGlobalSettings(prev => normalizeGlobalAnimationSettings({
         ...prev,
         [targetDevice]: DEFAULT_DEVICE_GLOBAL_SETTINGS[targetDevice]
-      }));
+      }) as DeviceSpecificGlobalSettings);
     } else {
-      setPersonalSettings(DEFAULT_DEVICE_PERSONAL_SETTINGS);
-      setGlobalSettings(normalizeGlobalAnimationSettings(DEFAULT_DEVICE_GLOBAL_SETTINGS));
+      setPersonalSettings(normalizePersonalSettings(DEFAULT_DEVICE_PERSONAL_SETTINGS));
+      setGlobalSettings(normalizeGlobalSettings(DEFAULT_DEVICE_GLOBAL_SETTINGS));
       setTrulyGlobalSettings(DEFAULT_TRULY_GLOBAL_SETTINGS);
     }
   };
@@ -410,7 +446,28 @@ const useGameVisualSettingsState = () => {
   };
 
   const getSettingsForDevice = (device: DeviceType) => {
-    return allSettings[device] || DEFAULT_DEVICE_SETTINGS[device];
+    const raw = allSettings[device] || DEFAULT_DEVICE_SETTINGS[device];
+    const normalizedPersonal = normalizePersonalSettings({
+      [device]: {
+        dominoScale: raw.dominoScale,
+        handDominoScale: raw.handDominoScale,
+      },
+    } as Partial<DeviceSpecificPersonalSettings>)[device];
+    const normalizedGlobal = normalizeGlobalSettings({
+      [device]: raw as GlobalSettings,
+    } as Partial<DeviceSpecificGlobalSettings>)[device];
+    return { ...raw, ...normalizedPersonal, ...normalizedGlobal };
+  };
+
+  const emitHardSlamShakeFrame = (detail: {
+    env: number;
+    intensity: number;
+    progress: number;
+    elapsedTime: number;
+    done?: boolean;
+  }) => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(new CustomEvent('dominoHardSlamShakeFrame', { detail }));
   };
 
   // Animation functions met exacte logica uit DominoTileDemo
@@ -438,6 +495,7 @@ const useGameVisualSettingsState = () => {
     randomSeedsRef.current = [];
 
     restoreBoardDominoTransforms();
+    emitHardSlamShakeFrame({ env: 0, intensity: 0, progress: 1, elapsedTime: 0, done: true });
     
     console.log('🎬 ✅ Animation force stopped and cleaned up');
   };
@@ -480,7 +538,7 @@ const useGameVisualSettingsState = () => {
       const htmlDomino = domino as HTMLElement;
       const originalRotationZ = parseFloat(htmlDomino.dataset.originalRotation || '0');
       const currentTransform = htmlDomino.style.transform || '';
-      const baseTransform = currentTransform.replace(/translate3d\([^)]*\)|rotateX\([^)]*\)|rotateY\([^)]*\)|rotateZ\([^)]*\)/g, '').trim();
+      const baseTransform = currentTransform.replace(/translate3d\([^)]*\)|rotateX\([^)]*\)|rotateY\([^)]*\)|rotateZ\([^)]*\)|scale\([^)]*\)/g, '').trim();
       htmlDomino.style.transform = `${baseTransform} rotateX(0deg) rotateY(0deg) rotateZ(${originalRotationZ}deg)`.trim();
     });
   };
@@ -517,7 +575,7 @@ const useGameVisualSettingsState = () => {
           .maybeSingle();
 
         if (permissions && !permissions.can_hard_slam) {
-          return { success: false, message: "Je hebt geen toestemming om te schudden. Neem contact op met een beheerder." };
+          return { success: false, message: i18n.t('visuals.noShakePermission') };
         }
       } catch (error) {
         console.error('Error checking permissions:', error);
@@ -536,13 +594,14 @@ const useGameVisualSettingsState = () => {
 
     const boardDominoes = getBoardDominoElements();
     if (boardDominoes.length === 0) {
-      return { success: false, message: "Geen domino's op het bord gevonden om te schudden." };
+      return { success: false, message: i18n.t('visuals.noTilesToShake') };
     }
 
     forceStopAnimation();
 
     setTimeout(() => {
       const allBoardDominoes = getBoardDominoElements();
+      const boardUsesCanvasDemoPhysics = Boolean(document.querySelector('[data-hard-slam-renderer="physics-wrapper"]'));
       const randomSource = profile ? createSeededRandom(profile.seed) : Math.random;
       randomSeedsRef.current = Array.from({ length: allBoardDominoes.length }, () => randomSource() * 10000);
 
@@ -564,43 +623,50 @@ const useGameVisualSettingsState = () => {
         const progress = elapsedTime / durationInMs;
 
         if (progress < 1) {
-          const decayFactor = Math.pow(1 - progress, 1.5);
+          // Envelope à la CanvasDemo: snelle attack, exponentiële decay.
+          const tSeconds = elapsedTime / 1000;
+          const attack = Math.min(1, tSeconds * 4.5);
+          const decay = Math.exp(-tSeconds * 3.8);
+          const env = attack * decay;
+          const intensity = Math.max(0.3, shakeSettings.intensity);
           const animatedDominoes = getBoardDominoElements();
 
-          animatedDominoes.forEach((domino: Element, index: number) => {
-            const htmlDomino = domino as HTMLElement;
-            const seed = randomSeedsRef.current[index] || (index * 1000);
-            const phaseX = Math.sin(seed * 0.001) * 2 * Math.PI;
-            const phaseY = Math.cos(seed * 0.001) * 2 * Math.PI;
-            const phaseZ = Math.sin(seed * 0.002) * 2 * Math.PI;
-
-            const waveX = Math.cos(elapsedTime * speedMultiplier * Math.PI / 1000 + phaseX);
-            const waveY = Math.cos(elapsedTime * speedMultiplier * Math.PI / 1000 + phaseY);
-            const waveZ = Math.cos(elapsedTime * speedMultiplier * Math.PI / 1000 + phaseZ);
-
-            const amplitudeMultX = 0.5 + Math.sin(seed * 0.003);
-            const amplitudeMultY = 0.5 + Math.cos(seed * 0.003);
-            const amplitudeMultZ = 0.5 + Math.sin(seed * 0.004);
-
-            const originalRotationZ = parseFloat(htmlDomino.dataset.originalRotation || '0');
-
-            const rotateX = shakeSettings.rotationAmplitudeX * waveX * decayFactor * amplitudeMultX * shakeSettings.intensity;
-            const rotateY = shakeSettings.rotationAmplitudeY * waveY * decayFactor * amplitudeMultY * shakeSettings.intensity;
-            const rotateZ = originalRotationZ + (shakeSettings.rotationAmplitudeZ * waveZ * decayFactor * amplitudeMultZ * shakeSettings.intensity);
-
-            const jitterX = (shakeSettings.intensity * 2.5) * Math.sin(elapsedTime * speedMultiplier * 0.015 + phaseX);
-            const jitterY = (shakeSettings.intensity * 2.5) * Math.cos(elapsedTime * speedMultiplier * 0.015 + phaseY);
-
-            const currentTransform = htmlDomino.style.transform || '';
-            const baseTransform = currentTransform.replace(/translate3d\([^)]*\)|rotateX\([^)]*\)|rotateY\([^)]*\)|rotateZ\([^)]*\)/g, '').trim();
-            htmlDomino.style.transform = `${baseTransform} translate3d(${jitterX}px, ${jitterY}px, 0) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg)`.trim();
+          // Beta board gebruikt physics-wrappers; dit event laat die wrappers
+          // dezelfde CanvasDemo-achtige x/y jump, pop-scale en rotatie renderen.
+          emitHardSlamShakeFrame({
+            env,
+            intensity,
+            progress,
+            elapsedTime,
           });
+
+          if (!boardUsesCanvasDemoPhysics) {
+            animatedDominoes.forEach((domino: Element) => {
+              const htmlDomino = domino as HTMLElement;
+              const originalRotationZ = parseFloat(htmlDomino.dataset.originalRotation || '0');
+
+              // Per-frame random translate + kleine 2D-rotatie + pop-scale
+              // (zelfde recept als CanvasDemo shakeX/Y/A/lift).
+              const shakeX = (Math.random() - 0.5) * 15 * env * intensity;
+              const shakeY = (Math.random() - 0.5) * 15 * env * intensity;
+              const shakeADeg = (Math.random() - 0.5) * 5.7 * env * intensity;
+              const popScale = 1 + env * intensity * 0.12;
+
+              const currentTransform = htmlDomino.style.transform || '';
+              const baseTransform = currentTransform
+                .replace(/translate3d\([^)]*\)|rotateX\([^)]*\)|rotateY\([^)]*\)|rotateZ\([^)]*\)|scale\([^)]*\)/g, '')
+                .trim();
+              htmlDomino.style.transform =
+                `${baseTransform} translate3d(${shakeX}px, ${shakeY}px, 0) rotateZ(${originalRotationZ + shakeADeg}deg) scale(${popScale})`.trim();
+            });
+          }
 
           animationRef.current.current = requestAnimationFrame(animate);
           return;
         }
 
         restoreBoardDominoTransforms();
+        emitHardSlamShakeFrame({ env: 0, intensity: 0, progress: 1, elapsedTime, done: true });
         setIsAnimating(false);
         setAnimationMode(null);
       };
@@ -608,6 +674,7 @@ const useGameVisualSettingsState = () => {
       animationRef.current.stopFunction = () => {
         shouldContinue = false;
         restoreBoardDominoTransforms();
+        emitHardSlamShakeFrame({ env: 0, intensity: 0, progress: 1, elapsedTime: 0, done: true });
         setIsAnimating(false);
         setAnimationMode(null);
       };
@@ -615,14 +682,14 @@ const useGameVisualSettingsState = () => {
       animationRef.current.current = requestAnimationFrame(animate);
     }, 50);
 
-    return { success: true, message: "De dominostenen schudden..." };
+    return { success: true, message: i18n.t('visuals.shaking') };
   };
 
   const startContinuousRotate = () => {
     // ✅ FIX: Use getSettingsForDevice() for consistent settings retrieval  
     const currentSettings = getSettingsForDevice(deviceType);
     if (currentSettings.rotationAmplitudeX === 0 && currentSettings.rotationAmplitudeY === 0 && currentSettings.rotationAmplitudeZ === 0) {
-      return { success: false, message: "De rotatie-amplitude voor alle assen is 0°. Stel een waarde in om de steen te laten bewegen." };
+      return { success: false, message: i18n.t('visuals.zeroRotationAmplitude') };
     }
     
     console.log('🎬 Starting continuous rotate with settings:', currentSettings);

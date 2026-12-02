@@ -8,6 +8,20 @@ const CELL_SIZE = 48;
 
 const isDouble = (data: DominoData) => data?.value1 === data?.value2;
 
+// Bepaal bij een geblokkeerd spel de winnaar: laagste totale pips in hand.
+const getLowestPipWinner = (hands: DominoData[][]): number => {
+  let winner = 0;
+  let minPips = Infinity;
+  hands.forEach((hand, index) => {
+    const totalPips = (hand || []).reduce((sum, d) => sum + d.value1 + d.value2, 0);
+    if (totalPips < minPips) {
+      minPips = totalPips;
+      winner = index;
+    }
+  });
+  return winner;
+};
+
 const shuffleArray = <T>(array: T[]): void => {
   for (let i = array.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -15,7 +29,7 @@ const shuffleArray = <T>(array: T[]): void => {
   }
 };
 
-export const useDominoGame = (localPlayerPosition?: number) => {
+export const useDominoGame = (localPlayerPosition?: number, totalPlayers?: number) => {
   const { settings } = useGameVisualSettings();
   const { toast } = useToast();
   const [gameState, setGameState] = useState<GameState>({
@@ -160,91 +174,7 @@ export const useDominoGame = (localPlayerPosition?: number) => {
     console.log('🔍 All board cells:', Object.entries(state.board).map(([coord, cell]) => `${coord}: dominoId=${cell.dominoId} value=${cell.value}`));
     
     const openEnds: OpenEnd[] = [];
-    const boardCoords = Object.keys(state.board);
-    const dominoCount = Object.keys(state.dominoes).length;
-    
-    // Special case: first domino — ensure 3 forced open ends per side for a non-double start
-    if (dominoCount === 1) {
-      const coord = boardCoords[0];
-      const cell = state.board[coord];
-      const domino = state.dominoes[cell.dominoId];
 
-      console.log(`🔍 Single domino case: ${domino.data.value1}|${domino.data.value2}`);
-
-      if (!isDouble(domino.data)) {
-        const d = domino.data;
-        const [v1, v2] = domino.flipped ? [d.value2, d.value1] : [d.value1, d.value2];
-        const delta = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] } as const;
-        const existing = new Set(openEnds.map((e) => `${e.x},${e.y},${e.fromDir}`));
-
-        if (domino.orientation === 'horizontal') {
-          // Left side (value = v1)
-          const anchorLx = domino.x; // occupied left cell
-          const anchorLy = domino.y;
-          const leftDirs: Array<'N' | 'S' | 'E' | 'W'> = ['W', 'N', 'S'];
-          for (const dir of leftDirs) {
-            const [dx, dy] = delta[dir];
-            const tx = anchorLx + dx;
-            const ty = anchorLy + dy;
-            const key = `${tx},${ty},${dir}`;
-            if (!state.board[`${tx},${ty}`] && !existing.has(key)) {
-              openEnds.push({ x: tx, y: ty, value: v1, fromDir: dir, forced: true, anchorX: anchorLx, anchorY: anchorLy });
-              existing.add(key);
-            }
-          }
-
-          // Right side (value = v2)
-          const anchorRx = domino.x + 1; // occupied right cell
-          const anchorRy = domino.y;
-          const rightDirs: Array<'N' | 'S' | 'E' | 'W'> = ['E', 'N', 'S'];
-          for (const dir of rightDirs) {
-            const [dx, dy] = delta[dir];
-            const tx = anchorRx + dx;
-            const ty = anchorRy + dy;
-            const key = `${tx},${ty},${dir}`;
-            if (!state.board[`${tx},${ty}`] && !existing.has(key)) {
-              openEnds.push({ x: tx, y: ty, value: v2, fromDir: dir, forced: true, anchorX: anchorRx, anchorY: anchorRy });
-              existing.add(key);
-            }
-          }
-        } else {
-          // Vertical orientation
-          // Top side (value = v1)
-          const anchorTx = domino.x; // occupied top cell
-          const anchorTy = domino.y;
-          const topDirs: Array<'N' | 'S' | 'E' | 'W'> = ['N', 'W', 'E'];
-          for (const dir of topDirs) {
-            const [dx, dy] = delta[dir];
-            const tx = anchorTx + dx;
-            const ty = anchorTy + dy;
-            const key = `${tx},${ty},${dir}`;
-            if (!state.board[`${tx},${ty}`] && !existing.has(key)) {
-              openEnds.push({ x: tx, y: ty, value: v1, fromDir: dir, forced: true, anchorX: anchorTx, anchorY: anchorTy });
-              existing.add(key);
-            }
-          }
-
-          // Bottom side (value = v2)
-          const anchorBx = domino.x; // occupied bottom cell (x,y+1)
-          const anchorBy = domino.y + 1;
-          const bottomDirs: Array<'N' | 'S' | 'E' | 'W'> = ['S', 'W', 'E'];
-          for (const dir of bottomDirs) {
-            const [dx, dy] = delta[dir];
-            const tx = anchorBx + dx;
-            const ty = anchorBy + dy;
-            const key = `${tx},${ty},${dir}`;
-            if (!state.board[`${tx},${ty}`] && !existing.has(key)) {
-              openEnds.push({ x: tx, y: ty, value: v2, fromDir: dir, forced: true, anchorX: anchorBx, anchorY: anchorBy });
-              existing.add(key);
-            }
-          }
-        }
-
-        console.log('🔍 Single domino FORCED open ends (6 expected):', openEnds.map(e => `(${e.x},${e.y}) v:${e.value} from:${e.fromDir} anchor:${(e as any).anchorX},${(e as any).anchorY}`));
-        return openEnds;
-      }
-    }
-    
     // Find true chain ends - only cells that can actually have dominoes placed
     for (const coord in state.board) {
       const [x, y] = coord.split(',').map(Number);
@@ -291,11 +221,12 @@ export const useDominoGame = (localPlayerPosition?: number) => {
           continue;
         }
 
-        // Check double domino connection rules
+        // Classic rule: a placed double only opens perpendicular to its own orientation.
+        // This keeps spinner/double targets from appearing above/below when the old
+        // classic logic would only allow left/right, and vice versa.
         if (isDouble(domino.data)) {
           const isVertical = domino.orientation === 'vertical';
-          
-          // Non-spinner doubles only connect perpendicular to their orientation
+
           if (
             (isVertical && (dir === 'N' || dir === 'S')) ||
             (!isVertical && (dir === 'W' || dir === 'E'))
@@ -304,66 +235,41 @@ export const useDominoGame = (localPlayerPosition?: number) => {
           }
         }
 
-        // FIX: Correct edge value and allow OUTWARD + perpendiculars only at true chain ends
+        // Correct edge value and allow OUTWARD + perpendiculars only at true chain ends.
         let edgeValue = cell.value;
+        const dominoData = domino.data;
+        const isHorizontal = domino.orientation === 'horizontal';
+        const isFlipped = domino.flipped;
+        const [value1, value2] = isFlipped ? [dominoData.value2, dominoData.value1] : [dominoData.value1, dominoData.value2];
         
-        // For doubles, the edge value is always the same (both sides are identical)
         if (isDouble(domino.data)) {
-          edgeValue = domino.data.value1; // or value2, they're the same for doubles
+          edgeValue = domino.data.value1;
+        } else if (isHorizontal) {
+          const isLeftCell = coord === `${domino.x},${domino.y}`;
+          const isRightCell = coord === `${domino.x + 1},${domino.y}`;
+          if (!isLeftCell && !isRightCell) continue;
+          
+          const outwardDir: 'W' | 'E' = isLeftCell ? 'W' : 'E';
+          const perpDirs: Array<'N' | 'S'> = ['N', 'S'];
+          const [outNx, outNy] = neighbors[outwardDir as keyof typeof neighbors];
+          if (state.board[`${outNx},${outNy}`]) continue;
+          
+          const allowed = [outwardDir, ...perpDirs] as Array<'N' | 'S' | 'E' | 'W'>;
+          if (!allowed.includes(dir as 'N' | 'S' | 'E' | 'W')) continue;
+          edgeValue = isLeftCell ? value1 : value2;
         } else {
-          // For non-doubles, determine the free end and allow its outward + perpendicular directions
-          const dominoData = domino.data;
-          const isHorizontal = domino.orientation === 'horizontal';
-          const isFlipped = domino.flipped;
+          const isTopCell = coord === `${domino.x},${domino.y}`;
+          const isBottomCell = coord === `${domino.x},${domino.y + 1}`;
+          if (!isTopCell && !isBottomCell) continue;
           
-          // Get the values in the correct order
-          const [value1, value2] = isFlipped ? [dominoData.value2, dominoData.value1] : [dominoData.value1, dominoData.value2];
+          const outwardDir: 'N' | 'S' = isTopCell ? 'N' : 'S';
+          const perpDirs: Array<'W' | 'E'> = ['W', 'E'];
+          const [outNx, outNy] = neighbors[outwardDir as keyof typeof neighbors];
+          if (state.board[`${outNx},${outNy}`]) continue;
           
-          if (isHorizontal) {
-            // For horizontal dominoes: value1 on left, value2 on right
-            const isLeftCell = coord === `${domino.x},${domino.y}`;
-            const isRightCell = coord === `${domino.x + 1},${domino.y}`;
-            
-            const outwardDir: 'W' | 'E' = isLeftCell ? 'W' : 'E';
-            const perpDirs: Array<'N' | 'S'> = ['N', 'S'];
-            
-            // Confirm this side is truly an end: outward neighbor must be empty
-            const [outNx, outNy] = neighbors[outwardDir as keyof typeof neighbors];
-            const outwardOccupied = Boolean(state.board[`${outNx},${outNy}`]);
-            if (outwardOccupied) {
-              // Not a free chain end; skip any directions for this cell
-              continue;
-            }
-            
-            const allowed = [outwardDir, ...perpDirs] as Array<'N' | 'S' | 'E' | 'W'>;
-            if (!allowed.includes(dir as 'N' | 'S' | 'E' | 'W')) {
-              // Only outward + perpendiculars allowed at a free end
-              continue;
-            }
-            edgeValue = isLeftCell ? value1 : value2;
-          } else {
-            // For vertical dominoes: value1 on top, value2 on bottom  
-            const isTopCell = coord === `${domino.x},${domino.y}`;
-            const isBottomCell = coord === `${domino.x},${domino.y + 1}`;
-            
-            const outwardDir: 'N' | 'S' = isTopCell ? 'N' : 'S';
-            const perpDirs: Array<'W' | 'E'> = ['W', 'E'];
-            
-            // Confirm this side is truly an end: outward neighbor must be empty
-            const [outNx, outNy] = neighbors[outwardDir as keyof typeof neighbors];
-            const outwardOccupied = Boolean(state.board[`${outNx},${outNy}`]);
-            if (outwardOccupied) {
-              // Not a free chain end; skip any directions for this cell
-              continue;
-            }
-            
-            const allowed = [outwardDir, ...perpDirs] as Array<'N' | 'S' | 'E' | 'W'>;
-            if (!allowed.includes(dir as 'N' | 'S' | 'E' | 'W')) {
-              // Only outward + perpendiculars allowed at a free end
-              continue;
-            }
-            edgeValue = isTopCell ? value1 : value2;
-          }
+          const allowed = [outwardDir, ...perpDirs] as Array<'N' | 'S' | 'E' | 'W'>;
+          if (!allowed.includes(dir as 'N' | 'S' | 'E' | 'W')) continue;
+          edgeValue = isTopCell ? value1 : value2;
         }
         
         console.log(`🔍 VALID CHAIN END: (${nx},${ny}) value:${edgeValue} from:${dir}`);
@@ -376,119 +282,34 @@ export const useDominoGame = (localPlayerPosition?: number) => {
         });
       }
     }
-    // Forced triple open ends: ensure 3-in-a-row along the free side of the first non-double,
-    // when a double is attached on the opposite side. These ends ignore forbiddens/neighbor checks
-    // and use the free end cell as anchor for matching.
-    try {
-      if (dominoCount >= 2) {
-        const entries = Object.entries(state.dominoes);
-        const sorted = entries.sort((a, b) => parseInt(a[0].slice(1)) - parseInt(b[0].slice(1)));
-        const [firstId, firstDomino] = sorted[0];
-        const [secondId, secondDomino] = sorted[1];
-        if (!isDouble(firstDomino.data) && isDouble(secondDomino.data)) {
-          const isHorizontal = firstDomino.orientation === 'horizontal';
-          const ends = isHorizontal
-            ? [
-                { cellX: firstDomino.x, cellY: firstDomino.y, dir: 'W' as const },
-                { cellX: firstDomino.x + 1, cellY: firstDomino.y, dir: 'E' as const },
-              ]
-            : [
-                { cellX: firstDomino.x, cellY: firstDomino.y, dir: 'N' as const },
-                { cellX: firstDomino.x, cellY: firstDomino.y + 1, dir: 'S' as const },
-              ];
-          const delta = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] } as const;
-          let attachedDir: 'N' | 'S' | 'E' | 'W' | null = null;
-          // Determine which end is attached to the double
-          for (const end of ends) {
-            // Prefer: the end cell itself is occupied by the second (double) domino (perpendicular attachment overwrites this cell)
-            const occupant = state.board[`${end.cellX},${end.cellY}`];
-            if (occupant && occupant.dominoId === secondId) {
-              attachedDir = end.dir;
-              break;
-            }
-            // Fallback: also check the immediate outward neighbor cell
-            const [dx, dy] = delta[end.dir];
-            const nx = end.cellX + dx;
-            const ny = end.cellY + dy;
-            const neighbor = state.board[`${nx},${ny}`];
-            if (neighbor && neighbor.dominoId === secondId) {
-              attachedDir = end.dir;
-              break;
-            }
-          }
-          if (attachedDir) {
-            const opposite = { N: 'S', S: 'N', E: 'W', W: 'E' } as const;
-            const freeDir = opposite[attachedDir];
-            const freeEnd = ends.find((e) => e.dir === freeDir)!;
-            const d = firstDomino.data;
-            const [v1, v2] = firstDomino.flipped ? [d.value2, d.value1] : [d.value1, d.value2];
-            const edgeValue = freeDir === 'W' || freeDir === 'N' ? v1 : v2;
-
-            const [ddx, ddy] = delta[freeDir];
-            const anchorX = freeEnd.cellX; // occupied cell at the free end
-            const anchorY = freeEnd.cellY;
-            const existing = new Set(openEnds.map((e) => `${e.x},${e.y},${e.fromDir}`));
-
-            // Generate 3 adjacent forced ends around the free side: forward + perpendiculars
-            const perps = (freeDir === 'N' || freeDir === 'S') ? (['W','E'] as const) : (['N','S'] as const);
-            const dirs: Array<'N' | 'S' | 'E' | 'W'> = [freeDir, perps[0], perps[1]];
-
-            // Calculate the three target cells first
-            const targets = dirs.map((ddir) => {
-              const [px, py] = delta[ddir];
-              return { x: anchorX + px, y: anchorY + py, dir: ddir as 'N' | 'S' | 'E' | 'W' };
-            });
-
-            // If ANY of the three cells is already occupied, suppress all forced ends for this side
-            const anyOccupied = targets.some(t => Boolean(state.board[`${t.x},${t.y}`]));
-            if (anyOccupied) {
-              console.log('🚫 Forced triple ends suppressed: one or more target cells occupied', targets);
-            } else {
-              for (const t of targets) {
-                const key = `${t.x},${t.y},${t.dir}`;
-                if (!existing.has(key)) {
-                  openEnds.unshift({ x: t.x, y: t.y, value: edgeValue, fromDir: t.dir, forced: true, anchorX, anchorY });
-                  existing.add(key);
-                }
-              }
-            }
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('⚠️ Forced open-ends logic error:', e);
-    }
-
     console.log('🔍 FINAL OPEN ENDS:', openEnds.map(end => `(${end.x},${end.y}) value:${end.value} from:${end.fromDir}${end.forced ? ' FORCED' : ''}`));
     return openEnds;
   }, [hasDifferentNeighbor]);
 
   // EXACT COPY FROM YOUR ORIGINAL CODE
-  const findLegalMoves = useCallback((dominoData: DominoData): LegalMove[] => {
+  const findLegalMoves = useCallback((dominoData: DominoData, opts?: { ignorePipMatch?: boolean; forceInitialFlip?: boolean; wegaTipsOnly?: boolean }): LegalMove[] => {
     const moves: LegalMove[] = [];
     const selectedIsDouble = isDouble(dominoData);
     const uniqueEnds: Record<string, boolean> = {};
     const currentState = gameStateRef.current;
+    const ignorePipMatch = !!opts?.ignorePipMatch;
+    const forceInitialFlip = opts?.forceInitialFlip;
+    const wegaTipsOnly = !!opts?.wegaTipsOnly;
     
-    // EERSTE DOMINO: Als het bord leeg is, kan de eerste domino overal geplaatst worden
+    // EERSTE DOMINO: render één centrale preview-target.
+    // Een groot grid met duizenden ghost-dominoes veroorzaakt zware lag op mobiel,
+    // vooral in Wega di sen waar de preview de echte steen tekent.
     if (Object.keys(currentState.dominoes).length === 0) {
       const orientation = selectedIsDouble ? 'vertical' : 'horizontal';
-      
-      // Maak een uitgebreid grid van mogelijke posities
-      for (let x = -30; x <= 30; x += 1) {
-        for (let y = -30; y <= 30; y += 1) {
-          moves.push({
-            end: { x: x, y: y, value: dominoData.value1, fromDir: 'E' },
-            dominoData,
-            flipped: false,
-            orientation,
-            x: x,
-            y: y
-          });
-        }
-      }
-      
-      return moves;
+
+      return [{
+        end: { x: 0, y: 0, value: dominoData.value1, fromDir: 'E' },
+        dominoData,
+        flipped: !!forceInitialFlip,
+        orientation,
+        x: 0,
+        y: 0,
+      }];
     }
     
     const openEnds = regenerateOpenEnds(currentState);
@@ -501,7 +322,7 @@ export const useDominoGame = (localPlayerPosition?: number) => {
       let validMove: LegalMove | null = null;
       
       const check = (value: number, flipped: boolean) => {
-        if (end.value === value) { // Check if this value matches the open end
+        if (ignorePipMatch || end.value === value) { // In Wega-permissive mode pip-match wordt overgeslagen
           const fromCellKey = (end.forced && (end as any).anchorX !== undefined && (end as any).anchorY !== undefined)
             ? `${(end as any).anchorX},${(end as any).anchorY}`
             : ({
@@ -566,7 +387,7 @@ export const useDominoGame = (localPlayerPosition?: number) => {
           let { x, y } = end;
           let finalOrientation: 'horizontal' | 'vertical' = orientation;
 
-          // For doubles, flip the orientation like in original code
+          // Classic rule: doubles are laid perpendicular to the direction of play.
           if (selectedIsDouble) {
             finalOrientation = orientation === 'horizontal' ? 'vertical' : 'horizontal';
           }
@@ -581,6 +402,29 @@ export const useDominoGame = (localPlayerPosition?: number) => {
             if (end.fromDir === 'N') {
               y -= 1; // Plaats boven
               flipped = !flipped; // Belangrijk: Flip de steen voor noordelijke richting
+            }
+          }
+
+          // PREVIEW/PLAATSING SYNC: als de speler een expliciete hand-flip heeft gekozen
+          // (Wega di sen), moet de uiteindelijke move.flipped exact die keuze weerspiegelen,
+          // zodat de ghost-preview en de daadwerkelijke plaatsing identiek zijn voor
+          // alle richtingen (incl. W/N corner-turns en doubles).
+          if (forceInitialFlip !== undefined) {
+            flipped = forceInitialFlip;
+          }
+
+          // Veiligheid (alleen strikte pip-match mode): als door bovenstaande sync de
+          // aansluit-pip niet meer matcht met end.value, beschouw deze zet als ongeldig.
+          if (!ignorePipMatch) {
+            const pip1 = flipped ? dominoData.value2 : dominoData.value1;
+            const pip2 = flipped ? dominoData.value1 : dominoData.value2;
+            // Bepaal welke helft tegen het bestaande einde ligt
+            const adjacencyOnSecondCell =
+              (finalOrientation === 'horizontal' && end.fromDir === 'W') ||
+              (finalOrientation === 'vertical' && end.fromDir === 'N');
+            const connectingPip = adjacencyOnSecondCell ? pip2 : pip1;
+            if (connectingPip !== end.value) {
+              return;
             }
           }
 
@@ -639,9 +483,17 @@ export const useDominoGame = (localPlayerPosition?: number) => {
         }
       };
 
-      // Try both values, but only add the first valid one
-      check(dominoData.value1, false);
-      check(dominoData.value2, true);
+      // Try both values, but only add the first valid one.
+      // Als forceInitialFlip expliciet is gezet (Wega: speler heeft hand-flip gekozen),
+      // probeer alleen die oriëntatie zodat de placement-preview de hand-flip volgt.
+      if (forceInitialFlip === true) {
+        check(dominoData.value2, true);
+      } else if (forceInitialFlip === false) {
+        check(dominoData.value1, false);
+      } else {
+        check(dominoData.value1, false);
+        check(dominoData.value2, true);
+      }
       
       // If we found a valid move, add it and mark the position as used
       if (validMove) {
@@ -649,6 +501,49 @@ export const useDominoGame = (localPlayerPosition?: number) => {
         uniqueEnds[`${end.x},${end.y}`] = true;
       }
     });
+
+    // Wega di sen (ignorePipMatch): beperk tot kop en staart van de ketting.
+    // Filter zetten zodat alleen ends van "tip"-dominoes (graad <= 1) overblijven.
+    if (ignorePipMatch && Object.keys(currentState.dominoes).length > 1) {
+      const degree: Record<string, Set<string>> = {};
+      for (const id in currentState.dominoes) degree[id] = new Set();
+      for (const coord in currentState.board) {
+        const [cx, cy] = coord.split(',').map(Number);
+        const myId = currentState.board[coord].dominoId;
+        const neigh = [[cx, cy - 1], [cx, cy + 1], [cx - 1, cy], [cx + 1, cy]] as const;
+        for (const [nx, ny] of neigh) {
+          const nCell = currentState.board[`${nx},${ny}`];
+          if (nCell && nCell.dominoId !== myId) degree[myId].add(nCell.dominoId);
+        }
+      }
+      const tipIds = new Set(Object.keys(degree).filter(id => degree[id].size <= 1));
+      return moves.filter(m => {
+        const fid = Object.keys(currentState.dominoes).find(id => currentState.dominoes[id] === m.fromDomino);
+        return fid ? tipIds.has(fid) : true;
+      });
+    }
+
+    // Wega di sen: alleen kop en staart van de keten zijn open. Filter zetten
+    // zodat een placement-target alleen verschijnt aan een steen met graad <= 1
+    // (dus ook geen perpendiculaire spinner-takken op een middenstuk-dubbel).
+    if (wegaTipsOnly && Object.keys(currentState.dominoes).length > 1) {
+      const degree: Record<string, Set<string>> = {};
+      for (const id in currentState.dominoes) degree[id] = new Set();
+      for (const coord in currentState.board) {
+        const [cx, cy] = coord.split(',').map(Number);
+        const myId = currentState.board[coord].dominoId;
+        const neigh = [[cx, cy - 1], [cx, cy + 1], [cx - 1, cy], [cx + 1, cy]] as const;
+        for (const [nx, ny] of neigh) {
+          const nCell = currentState.board[`${nx},${ny}`];
+          if (nCell && nCell.dominoId !== myId) degree[myId].add(nCell.dominoId);
+        }
+      }
+      const tipIds = new Set(Object.keys(degree).filter(id => degree[id].size <= 1));
+      return moves.filter(m => {
+        const fid = Object.keys(currentState.dominoes).find(id => currentState.dominoes[id] === m.fromDomino);
+        return fid ? tipIds.has(fid) : true;
+      });
+    }
 
     return moves;
   }, [regenerateOpenEnds, hasDifferentNeighbor]);
@@ -731,48 +626,31 @@ export const useDominoGame = (localPlayerPosition?: number) => {
           // Then add comprehensive forbidden positions around it
           let dir = end.fromDir;
           if (dir === 'N') {
-            // Forbidden positions around North direction for doubles
-            newForbiddens[`${x - 1},${y + 2}`] = true;
-            newForbiddens[`${x + 1},${y + 2}`] = true;
+            // Forbidden posities alleen direct naast de dubbel (langs zijkanten),
+            // NIET aan de "far side" richting de bestaande keten — dat blokkeert
+            // legitieme N/S plaatsingen op het andere uiteinde.
             newForbiddens[`${x - 1},${y + 1}`] = true;
             newForbiddens[`${x + 1},${y + 1}`] = true;
-            newForbiddens[`${x - 1},${y}`] = true;     // Direct adjacent
-            newForbiddens[`${x + 1},${y}`] = true;     // Direct adjacent
-            newForbiddens[`${x},${y + 3}`] = true;
-            newForbiddens[`${x},${y + 2}`] = true;
+            newForbiddens[`${x - 1},${y}`] = true;
+            newForbiddens[`${x + 1},${y}`] = true;
           }
           if (dir === 'S') {
-            // Forbidden positions around South direction for doubles
             newForbiddens[`${x - 1},${y - 1}`] = true;
             newForbiddens[`${x + 1},${y - 1}`] = true;
-            newForbiddens[`${x - 1},${y - 2}`] = true;
-            newForbiddens[`${x + 1},${y - 2}`] = true;
-            newForbiddens[`${x - 1},${y}`] = true;     // Direct adjacent
-            newForbiddens[`${x + 1},${y}`] = true;     // Direct adjacent
-            newForbiddens[`${x},${y - 2}`] = true;
-            newForbiddens[`${x},${y - 3}`] = true;
+            newForbiddens[`${x - 1},${y}`] = true;
+            newForbiddens[`${x + 1},${y}`] = true;
           }
           if (dir === 'E') {
-            // Forbidden positions around East direction for doubles
-            newForbiddens[`${x - 1},${y + 1}`] = true;
-            newForbiddens[`${x - 1},${y - 1}`] = true;
-            newForbiddens[`${x - 2},${y + 1}`] = true;
-            newForbiddens[`${x - 2},${y - 1}`] = true;
-            newForbiddens[`${x},${y + 1}`] = true;     // Direct adjacent
-            newForbiddens[`${x},${y - 1}`] = true;     // Direct adjacent
-            newForbiddens[`${x - 2},${y}`] = true;
-            newForbiddens[`${x - 3},${y}`] = true;
-          }
-          if (dir === 'W') {
-            // Forbidden positions around West direction for doubles
+            newForbiddens[`${x},${y + 1}`] = true;
+            newForbiddens[`${x},${y - 1}`] = true;
             newForbiddens[`${x + 1},${y + 1}`] = true;
             newForbiddens[`${x + 1},${y - 1}`] = true;
-            newForbiddens[`${x + 2},${y + 1}`] = true;
-            newForbiddens[`${x + 2},${y - 1}`] = true;
-            newForbiddens[`${x},${y + 1}`] = true;     // Direct adjacent
-            newForbiddens[`${x},${y - 1}`] = true;     // Direct adjacent
-            newForbiddens[`${x + 2},${y}`] = true;
-            newForbiddens[`${x + 3},${y}`] = true;
+          }
+          if (dir === 'W') {
+            newForbiddens[`${x},${y + 1}`] = true;
+            newForbiddens[`${x},${y - 1}`] = true;
+            newForbiddens[`${x - 1},${y + 1}`] = true;
+            newForbiddens[`${x - 1},${y - 1}`] = true;
           }
         } else {
           let dir = end.fromDir;
@@ -810,15 +688,27 @@ export const useDominoGame = (localPlayerPosition?: number) => {
       const newSpinnerId = (!prev.spinnerId && isDouble(dominoData)) ? id : prev.spinnerId;
 
       const usePlayerHands = Array.isArray(prev.playerHands);
-      const hasActorPosition = usePlayerHands && typeof actorPosition === 'number';
+      // Los de acterende speler op: zonder expliciete actorPosition is het de lokale speler
+      const resolvedActor = typeof actorPosition === 'number' ? actorPosition : localPlayerPosition;
+      const hasActorPosition = usePlayerHands && typeof resolvedActor === 'number';
       const activeHand = hasActorPosition
-        ? [...(prev.playerHands?.[actorPosition] || [])]
+        ? [...(prev.playerHands?.[resolvedActor] || [])]
         : [...prev.playerHand];
+
+      console.log('[classicMove] executeMove pre', {
+        actorPosition,
+        resolvedActor,
+        usePlayerHands,
+        index,
+        activeHandSize: activeHand.length,
+        allHandSizes: (prev.playerHands || []).map((h) => h?.length ?? 0),
+        boneyard: prev.boneyard.length,
+      });
 
       if (index < 0 || index >= activeHand.length) {
         console.warn('❌ executeMove aborted: invalid hand index for active player', {
           index,
-          actorPosition,
+          actorPosition: resolvedActor,
           handLength: activeHand.length
         });
         return prev;
@@ -828,7 +718,7 @@ export const useDominoGame = (localPlayerPosition?: number) => {
 
       const nextPlayerHands = usePlayerHands ? [...(prev.playerHands || [])] : undefined;
       if (nextPlayerHands && hasActorPosition) {
-        nextPlayerHands[actorPosition] = activeHand;
+        nextPlayerHands[resolvedActor] = activeHand;
       }
 
       const newPlayerHand = nextPlayerHands && typeof localPlayerPosition === 'number'
@@ -959,12 +849,45 @@ export const useDominoGame = (localPlayerPosition?: number) => {
         const allHands = newState.playerHands || [newPlayerHand];
         const isBlocked = checkBlockedGame(newOpenEnds, newBoard, allHands, newState.boneyard);
         newState.isGameOver = isBlocked;
+        console.log('[classicMove] post-place', {
+          actorPosition,
+          activeHandSize: activeHand.length,
+          isGameWon,
+          isBlocked,
+          boneyard: newState.boneyard.length,
+          openEnds: newOpenEnds.length,
+          allHandSizes: allHands.map((h) => h?.length ?? 0),
+        });
+      } else {
+        console.log('[classicMove] post-place WIN', {
+          actorPosition,
+          activeHandSize: activeHand.length,
+          allHandSizes: (newState.playerHands || []).map((h) => h?.length ?? 0),
+        });
+      }
+
+      // Lokale beurten-logica (offline spel tegen bots): geef de beurt door.
+      if (typeof totalPlayers === 'number' && totalPlayers > 1) {
+        const actor = typeof actorPosition === 'number' ? actorPosition : localPlayerPosition;
+        if (typeof actor === 'number') {
+          const turnHands = newState.playerHands || [newPlayerHand];
+          newState.currentPlayer = (actor + 1) % totalPlayers;
+          newState.consecutivePasses = 0;
+          if (isGameWon) {
+            newState.isGameOver = true;
+            newState.gameEndReason = 'normal';
+            newState.winner_position = actor;
+          } else if (newState.isGameOver) {
+            newState.gameEndReason = 'blocked';
+            newState.winner_position = getLowestPipWinner(turnHands);
+          }
+        }
       }
       
       
       return newState;
     });
-  }, [checkBlockedGame, localPlayerPosition, regenerateOpenEnds]);
+  }, [checkBlockedGame, localPlayerPosition, regenerateOpenEnds, totalPlayers]);
 
   const drawFromBoneyard = useCallback((actorPosition?: number) => {
     console.log('🎯 LOCAL DRAW START - boneyard size:', gameStateRef.current.boneyard.length);
@@ -1009,9 +932,9 @@ export const useDominoGame = (localPlayerPosition?: number) => {
         ? [...(nextPlayerHands[localPlayerPosition] || prev.playerHand)]
         : (hasActorPosition ? [...prev.playerHand] : newActiveHand);
 
-      // If the drawn domino can be played, auto-select it for local player only
-      const actorIsLocal = !hasActorPosition || actorPosition === localPlayerPosition;
-      const selectedIndex = canPlay && actorIsLocal ? newActiveHand.length - 1 : prev.selectedHandIndex;
+      // Do NOT auto-select the drawn domino — the player must select it from the hand
+      void canPlay;
+      const selectedIndex = prev.selectedHandIndex;
       
       const newState = {
         ...prev,
@@ -1029,10 +952,24 @@ export const useDominoGame = (localPlayerPosition?: number) => {
       const isBlocked = boardHasDominoes && checkBlockedGame(openEnds, prev.board, allHands, newBoneyard);
       newState.isGameOver = isBlocked;
       
+      // Lokale beurten-logica (offline spel tegen bots): trekken kost de beurt.
+      if (typeof totalPlayers === 'number' && totalPlayers > 1) {
+        const actor = typeof actorPosition === 'number' ? actorPosition : localPlayerPosition;
+        if (typeof actor === 'number') {
+          newState.currentPlayer = (actor + 1) % totalPlayers;
+          newState.consecutivePasses = 0;
+          if (isBlocked) {
+            newState.isGameOver = true;
+            newState.gameEndReason = 'blocked';
+            newState.winner_position = getLowestPipWinner(allHands);
+          }
+        }
+      }
+
       console.log('✅ LOCAL DRAW COMPLETE - returning new state');
       return newState;
     });
-  }, [checkBlockedGame, localPlayerPosition, regenerateOpenEnds]);
+  }, [checkBlockedGame, localPlayerPosition, regenerateOpenEnds, totalPlayers]);
 
   const selectHandDomino = useCallback((index: number) => {
     setGameState(prev => ({
@@ -1042,7 +979,7 @@ export const useDominoGame = (localPlayerPosition?: number) => {
   }, []);
 
   // New function to draw a specific domino from boneyard by index
-  const drawSpecificFromBoneyard = useCallback((index: number) => {
+  const drawSpecificFromBoneyard = useCallback((index: number, actorPosition?: number) => {
     console.log('🎯 DRAW SPECIFIC START - index:', index, 'boneyard size:', gameStateRef.current.boneyard.length);
     
     if (gameStateRef.current.isGameOver || gameStateRef.current.boneyard.length === 0 || index >= gameStateRef.current.boneyard.length) {
@@ -1053,7 +990,15 @@ export const useDominoGame = (localPlayerPosition?: number) => {
     setGameState(prev => {
       // Draw the specific domino from the boneyard
       const drawnDomino = prev.boneyard[index];
-      const newPlayerHand = [...prev.playerHand, drawnDomino];
+      const usePlayerHands = Array.isArray(prev.playerHands);
+      const resolvedActorPosition = usePlayerHands
+        ? (typeof actorPosition === 'number' ? actorPosition : localPlayerPosition)
+        : undefined;
+      const hasActorPosition = usePlayerHands && typeof resolvedActorPosition === 'number';
+      const activeHand = hasActorPosition
+        ? [...(prev.playerHands?.[resolvedActorPosition as number] || [])]
+        : [...prev.playerHand];
+      const newActiveHand = [...activeHand, drawnDomino];
       const newBoneyard = prev.boneyard.filter((_, i) => i !== index);
       
       console.log('🎯 Drawn specific domino:', drawnDomino);
@@ -1064,28 +1009,55 @@ export const useDominoGame = (localPlayerPosition?: number) => {
         drawnDomino.value1 === end.value || drawnDomino.value2 === end.value
       );
       
-      // If the drawn domino can be played, auto-select it
-      const selectedIndex = canPlay ? newPlayerHand.length - 1 : prev.selectedHandIndex;
+      const nextPlayerHands = usePlayerHands ? [...(prev.playerHands || [])] : undefined;
+      if (nextPlayerHands && hasActorPosition) {
+        nextPlayerHands[resolvedActorPosition as number] = newActiveHand;
+      }
+
+      const newPlayerHand = nextPlayerHands && typeof localPlayerPosition === 'number'
+        ? [...(nextPlayerHands[localPlayerPosition] || prev.playerHand)]
+        : (hasActorPosition ? [...prev.playerHand] : newActiveHand);
+
+      // Do NOT auto-select the drawn domino — the player must select it from the hand
+      void canPlay;
+      void hasActorPosition;
+      void resolvedActorPosition;
+      const selectedIndex = prev.selectedHandIndex;
       
       const newState = {
         ...prev,
         playerHand: newPlayerHand,
+        playerHands: nextPlayerHands || prev.playerHands,
         boneyard: newBoneyard,
         selectedHandIndex: selectedIndex,
       };
       
       // Check if the game is blocked
       const boardHasDominoes = Object.keys(prev.board).length > 0;
-      const allHands = prev.playerHands || [newPlayerHand];
+      const allHands = (nextPlayerHands && nextPlayerHands.length > 0) ? nextPlayerHands : [newPlayerHand];
       const isBlocked = boardHasDominoes && checkBlockedGame(openEnds, prev.board, allHands, newBoneyard);
       if (isBlocked) {
         console.log('🔄 Game is blocked after drawing from boneyard');
         newState.isGameOver = isBlocked;
       }
+
+      // Lokale beurten-logica (offline spel tegen bots): trekken kost de beurt.
+      if (typeof totalPlayers === 'number' && totalPlayers > 1) {
+        const actor = typeof resolvedActorPosition === 'number' ? resolvedActorPosition : localPlayerPosition;
+        if (typeof actor === 'number') {
+          newState.currentPlayer = (actor + 1) % totalPlayers;
+          newState.consecutivePasses = 0;
+          if (isBlocked) {
+            newState.isGameOver = true;
+            newState.gameEndReason = 'blocked';
+            newState.winner_position = getLowestPipWinner(allHands);
+          }
+        }
+      }
       
       return newState;
     });
-  }, [regenerateOpenEnds, checkBlockedGame]);
+  }, [regenerateOpenEnds, checkBlockedGame, localPlayerPosition, totalPlayers]);
 
   // Function to rotate a domino on the board
   const rotateDomino = useCallback((dominoId: string) => {
@@ -1153,6 +1125,31 @@ export const useDominoGame = (localPlayerPosition?: number) => {
     });
   }, [regenerateOpenEnds]);
 
+  // Lokale pas-functie voor offline spel tegen bots: geef de beurt door.
+  // Als iedereen achter elkaar passt met een lege boneyard is het spel geblokkeerd.
+  const passMove = useCallback((actorPosition?: number) => {
+    if (typeof totalPlayers !== 'number' || totalPlayers <= 1) return;
+    setGameState(prev => {
+      const actor = typeof actorPosition === 'number' ? actorPosition : (prev.currentPlayer ?? localPlayerPosition ?? 0);
+      const nextPlayer = (actor + 1) % totalPlayers;
+      const passes = (prev.consecutivePasses || 0) + 1;
+      const boneyardEmpty = prev.boneyard.length === 0;
+      const allHands = prev.playerHands || [prev.playerHand];
+      if (boneyardEmpty && passes >= totalPlayers) {
+        return {
+          ...prev,
+          currentPlayer: nextPlayer,
+          consecutivePasses: passes,
+          isGameOver: true,
+          gameEndReason: 'blocked' as const,
+          winner_position: getLowestPipWinner(allHands),
+          selectedHandIndex: null,
+        };
+      }
+      return { ...prev, currentPlayer: nextPlayer, consecutivePasses: passes };
+    });
+  }, [totalPlayers, localPlayerPosition]);
+
   // Hard Slam function
   const hardSlam = useCallback(() => {
     console.log('🔥 HARD SLAM ACTIVATED!');
@@ -1176,6 +1173,7 @@ export const useDominoGame = (localPlayerPosition?: number) => {
     resetGame,
     rotateDomino,
     hardSlam,
+    passMove,
     hasDifferentNeighbor: (x: number, y: number) => hasDifferentNeighbor(x, y),
     regenerateOpenEnds: (state?: GameState) => regenerateOpenEnds(state || gameStateRef.current),
     manualBlockedCheck: () => {

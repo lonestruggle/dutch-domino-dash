@@ -14,11 +14,15 @@ import { BackgroundManager } from '@/components/BackgroundManager';
 import { TableBackgroundManager } from '@/components/TableBackgroundManager';
 import { UserPermissionsDialog } from '@/components/UserPermissionsDialog';
 import { ManageUserDialog } from '@/components/ManageUserDialog';
+import { GloveSkinManager } from '@/components/GloveSkinManager';
+import { RolePermissionsMatrix } from '@/components/RolePermissionsMatrix';
 import { useAppSettings } from '@/hooks/useAppSettings';
 import { 
   Users, BarChart3, Shield, Activity, UserX, Crown, Search, Calendar, Mail, 
-  Settings, Edit, RotateCcw, Key, UserCheck, UserMinus, ShieldCheck, Star, Zap, Copy, LogOut, Image as ImageIcon
+  Settings, Edit, RotateCcw, Key, UserCheck, UserMinus, ShieldCheck, Star, Zap, Copy, LogOut, Image as ImageIcon, FileText
 } from 'lucide-react';
+import { GameLogsViewer } from '@/components/admin/GameLogsViewer';
+import { CoinsManager } from '@/components/admin/CoinsManager';
 import {
   Select,
   SelectContent,
@@ -94,7 +98,7 @@ const AdminDashboard = () => {
   const { user, session, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { getSetting, updateSetting, loading: settingsLoading } = useAppSettings();
+  const { settings, getSetting, updateSetting, loading: settingsLoading } = useAppSettings();
   const [isAdmin, setIsAdmin] = useState(false);
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
@@ -116,6 +120,9 @@ const AdminDashboard = () => {
   const [activeSeason, setActiveSeason] = useState<any | null>(null);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   const [newSeasonName, setNewSeasonName] = useState<string>('');
+  const [placementDelayMsInput, setPlacementDelayMsInput] = useState<string>('950');
+  const [botBlockAggressionInput, setBotBlockAggressionInput] = useState<string>('65');
+  const [botMaxActionMsInput, setBotMaxActionMsInput] = useState<string>('1500');
 const [permissionsDialogOpen, setPermissionsDialogOpen] = useState(false);
 const [permissionsUser, setPermissionsUser] = useState<UserProfile | null>(null);
 const [manageDialogOpen, setManageDialogOpen] = useState(false);
@@ -179,6 +186,25 @@ const [manageUser, setManageUser] = useState<UserProfile | null>(null);
     console.log('User found, checking admin status');
     checkAdminStatus();
   }, [user, navigate, authLoading, checkAdminStatus]);
+
+  useEffect(() => {
+    if (settingsLoading) return;
+    const rawValue = Number(settings?.global_min_placement_delay_ms ?? 950);
+    const normalized = Number.isFinite(rawValue) ? Math.round(rawValue) : 950;
+    setPlacementDelayMsInput(String(normalized));
+
+    const rawAggression = Number(settings?.bot_block_aggression ?? 65);
+    const normalizedAggression = Number.isFinite(rawAggression)
+      ? Math.max(0, Math.min(100, Math.round(rawAggression)))
+      : 65;
+    setBotBlockAggressionInput(String(normalizedAggression));
+
+    const rawBotMax = Number(settings?.bot_max_action_ms ?? 1500);
+    const normalizedBotMax = Number.isFinite(rawBotMax)
+      ? Math.max(300, Math.min(10000, Math.round(rawBotMax)))
+      : 1500;
+    setBotMaxActionMsInput(String(normalizedBotMax));
+  }, [settings, settingsLoading]);
 
 
   const loadDashboardData = useCallback(async () => {
@@ -932,48 +958,62 @@ const [manageUser, setManageUser] = useState<UserProfile | null>(null);
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-10">
-            <TabsTrigger value="overview" className="flex items-center gap-2">
+          <div className="overflow-x-auto">
+            <TabsList className="inline-flex h-auto w-max min-w-full gap-1 md:grid md:w-full md:grid-cols-5 lg:grid-cols-10">
+            <TabsTrigger value="overview" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <BarChart3 className="h-4 w-4" />
               Overzicht
             </TabsTrigger>
-            <TabsTrigger value="users" className="flex items-center gap-2">
+            <TabsTrigger value="users" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <Users className="h-4 w-4" />
               Gebruikers
             </TabsTrigger>
-            <TabsTrigger value="lobbies" className="flex items-center gap-2">
+            <TabsTrigger value="lobbies" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <Users className="h-4 w-4" />
               Lobbies
             </TabsTrigger>
-            <TabsTrigger value="backgrounds" className="flex items-center gap-2">
+            <TabsTrigger value="backgrounds" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <ImageIcon className="h-4 w-4" />
-              Frame Achtergronden
+              Frame BG
             </TabsTrigger>
-            <TabsTrigger value="table-backgrounds" className="flex items-center gap-2">
+            <TabsTrigger value="table-backgrounds" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <ImageIcon className="h-4 w-4" />
-              Tafel Achtergronden
+              Tafel BG
             </TabsTrigger>
-            <TabsTrigger value="moderation" className="flex items-center gap-2">
+            <TabsTrigger value="moderation" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <Shield className="h-4 w-4" />
               Moderatie
             </TabsTrigger>
-            <TabsTrigger value="analytics" className="flex items-center gap-2">
+            <TabsTrigger value="analytics" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <Activity className="h-4 w-4" />
               Analytics
             </TabsTrigger>
-            <TabsTrigger value="scoreboard" className="flex items-center gap-2">
+            <TabsTrigger value="scoreboard" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <Crown className="h-4 w-4" />
               Scoreboard
             </TabsTrigger>
-            <TabsTrigger value="invitations" className="flex items-center gap-2">
+            <TabsTrigger value="invitations" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <Mail className="h-4 w-4" />
               Uitnodigingen
             </TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2">
+            <TabsTrigger value="coins" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
+              <Star className="h-4 w-4" />
+              Coins
+            </TabsTrigger>
+            <TabsTrigger value="game-logs" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
+              <FileText className="h-4 w-4" />
+              Game Logs
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <Settings className="h-4 w-4" />
               Instellingen
             </TabsTrigger>
+            <TabsTrigger value="roles" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
+              <ShieldCheck className="h-4 w-4" />
+              Rollen
+            </TabsTrigger>
           </TabsList>
+          </div>
 
           <TabsContent value="overview">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -1737,6 +1777,15 @@ const [manageUser, setManageUser] = useState<UserProfile | null>(null);
             </div>
           </TabsContent>
           
+          {/* Game Logs Tab */}
+          <TabsContent value="game-logs">
+            <GameLogsViewer />
+          </TabsContent>
+
+          <TabsContent value="coins">
+            <CoinsManager />
+          </TabsContent>
+
           {/* Settings Tab */}
           <TabsContent value="settings">
             <div className="space-y-6">
@@ -1751,6 +1800,72 @@ const [manageUser, setManageUser] = useState<UserProfile | null>(null);
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  <div className="flex flex-col gap-2 border-b pb-4">
+                    <Label className="text-base">Beta game-pagina achtergrond (URL)</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Achtergrondafbeelding voor de beta game-pagina (zoals de lobby). Laat leeg voor standaard.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <Input
+                        defaultValue={getSetting('beta_page_background_url', '') || ''}
+                        placeholder="https://..."
+                        id="beta-bg-url-input"
+                      />
+                      <Button
+                        size="sm"
+                        onClick={async () => {
+                          const el = document.getElementById('beta-bg-url-input') as HTMLInputElement | null;
+                          const value = (el?.value || '').trim();
+                          const result = await updateSetting('beta_page_background_url', value || null);
+                          if (result.success) {
+                            toast({ title: 'Bijgewerkt', description: 'Beta achtergrond opgeslagen' });
+                          } else {
+                            toast({ title: 'Fout', description: 'Kon niet opslaan', variant: 'destructive' });
+                          }
+                        }}
+                      >
+                        Opslaan
+                      </Button>
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                      <Input
+                        type="file"
+                        accept="image/*"
+                        id="beta-bg-file-input"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const ext = file.name.split('.').pop() || 'png';
+                            const path = `beta-bg-${Date.now()}.${ext}`;
+                            const { error: upErr } = await supabase.storage
+                              .from('table-backgrounds')
+                              .upload(path, file, { upsert: false });
+                            if (upErr) throw upErr;
+                            const { data: { publicUrl } } = supabase.storage
+                              .from('table-backgrounds')
+                              .getPublicUrl(path);
+                            const result = await updateSetting('beta_page_background_url', publicUrl);
+                            if (!result.success) throw new Error('save failed');
+                            const urlEl = document.getElementById('beta-bg-url-input') as HTMLInputElement | null;
+                            if (urlEl) urlEl.value = publicUrl;
+                            toast({ title: 'Geüpload', description: 'Achtergrond opgeslagen' });
+                          } catch (err: any) {
+                            toast({ title: 'Upload mislukt', description: err?.message || 'Onbekende fout', variant: 'destructive' });
+                          } finally {
+                            (e.target as HTMLInputElement).value = '';
+                          }
+                        }}
+                      />
+                      {getSetting('beta_page_background_url') && (
+                        <img
+                          src={getSetting('beta_page_background_url')}
+                          alt="Voorbeeld"
+                          className="h-12 w-20 object-cover rounded border"
+                        />
+                      )}
+                    </div>
+                  </div>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="space-y-0.5">
                       <Label className="text-base">Single Player Modus</Label>
@@ -1783,9 +1898,307 @@ const [manageUser, setManageUser] = useState<UserProfile | null>(null);
                       {getSetting('single_player_enabled') === true ? 'Ingeschakeld' : 'Uitgeschakeld'}
                     </Button>
                   </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t pt-3">
+                    <div className="space-y-0.5">
+                      <Label className="text-base">Admin boneyard open tonen</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Alleen voor admins: boneyard stenen worden open (niet omgekeerd) weergegeven in boneyard view.
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant={getSetting('admin_boneyard_face_up') === true ? 'default' : 'outline'}
+                      onClick={async () => {
+                        const currentValue = getSetting('admin_boneyard_face_up');
+                        const newValue = !currentValue;
+                        const result = await updateSetting('admin_boneyard_face_up', newValue);
+                        if (result.success) {
+                          toast({
+                            title: 'Instelling bijgewerkt',
+                            description: `Admin boneyard open tonen is nu ${newValue ? 'ingeschakeld' : 'uitgeschakeld'}`,
+                          });
+                        } else {
+                          toast({
+                            title: 'Fout',
+                            description: 'Kon instelling niet bijwerken',
+                            variant: 'destructive',
+                          });
+                        }
+                      }}
+                      disabled={settingsLoading}
+                    >
+                      {getSetting('admin_boneyard_face_up') === true ? 'Ingeschakeld' : 'Uitgeschakeld'}
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t pt-3">
+                    <div className="space-y-0.5">
+                      <Label className="text-base">Wega di sen — Auto-pas</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Als aan: in Wega di sen wordt automatisch gepast wanneer een speler geen legale zet heeft. Geldt voor iedereen.
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant={getSetting('wega_auto_pass') === true ? 'default' : 'outline'}
+                      onClick={async () => {
+                        const currentValue = getSetting('wega_auto_pass');
+                        const newValue = !currentValue;
+                        const result = await updateSetting('wega_auto_pass', newValue);
+                        if (result.success) {
+                          toast({
+                            title: 'Instelling bijgewerkt',
+                            description: `Wega auto-pas is nu ${newValue ? 'ingeschakeld' : 'uitgeschakeld'}`,
+                          });
+                        } else {
+                          toast({
+                            title: 'Fout',
+                            description: 'Kon instelling niet bijwerken',
+                            variant: 'destructive',
+                          });
+                        }
+                      }}
+                      disabled={settingsLoading}
+                    >
+                      {getSetting('wega_auto_pass') === true ? 'Ingeschakeld' : 'Uitgeschakeld'}
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t pt-3">
+                    <div className="space-y-0.5">
+                      <Label className="text-base">Wega di sen — Beschikbaar</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Als uit: spelers kunnen geen lobbies in Wega di sen mode aanmaken.
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant={getSetting('wega_di_sen_enabled') !== false ? 'default' : 'outline'}
+                      onClick={async () => {
+                        const currentValue = getSetting('wega_di_sen_enabled') !== false;
+                        const newValue = !currentValue;
+                        const result = await updateSetting('wega_di_sen_enabled', newValue);
+                        if (result.success) {
+                          toast({
+                            title: 'Instelling bijgewerkt',
+                            description: `Wega di sen is nu ${newValue ? 'beschikbaar' : 'uitgeschakeld'}`,
+                          });
+                        } else {
+                          toast({
+                            title: 'Fout',
+                            description: 'Kon instelling niet bijwerken',
+                            variant: 'destructive',
+                          });
+                        }
+                      }}
+                      disabled={settingsLoading}
+                    >
+                      {getSetting('wega_di_sen_enabled') !== false ? 'Ingeschakeld' : 'Uitgeschakeld'}
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t pt-3">
+                    <div className="space-y-0.5">
+                      <Label className="text-base">Wega — Bot claim-kans (0–1)</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Kans dat een bot in de claim-fase een steen succesvol claimt. 1 = altijd, 0 = nooit.
+                      </p>
+                    </div>
+                    <Input
+                      type="number"
+                      step="0.05"
+                      min={0}
+                      max={1}
+                      className="w-32"
+                      defaultValue={Number(getSetting('wega_bot_claim_chance') ?? 0.95)}
+                      onBlur={async (e) => {
+                        const v = Math.max(0, Math.min(1, Number(e.target.value)));
+                        if (Number.isNaN(v)) return;
+                        const result = await updateSetting('wega_bot_claim_chance', v);
+                        toast({
+                          title: result.success ? 'Instelling bijgewerkt' : 'Fout',
+                          description: result.success ? `Bot claim-kans = ${v}` : 'Kon instelling niet bijwerken',
+                          variant: result.success ? 'default' : 'destructive',
+                        });
+                      }}
+                      disabled={settingsLoading}
+                    />
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t pt-3">
+                    <div className="space-y-0.5">
+                      <Label className="text-base">Wega — Bot foutkans (0–1)</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Kans dat een bot in de speel-fase bewust een verkeerde steen legt. Server eindigt het spel en past de boete toe.
+                      </p>
+                    </div>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      max={1}
+                      className="w-32"
+                      defaultValue={Number(getSetting('wega_bot_error_chance') ?? 0.05)}
+                      onBlur={async (e) => {
+                        const v = Math.max(0, Math.min(1, Number(e.target.value)));
+                        if (Number.isNaN(v)) return;
+                        const result = await updateSetting('wega_bot_error_chance', v);
+                        toast({
+                          title: result.success ? 'Instelling bijgewerkt' : 'Fout',
+                          description: result.success ? `Bot foutkans = ${v}` : 'Kon instelling niet bijwerken',
+                          variant: result.success ? 'default' : 'destructive',
+                        });
+                      }}
+                      disabled={settingsLoading}
+                    />
+                  </div>
                 </CardContent>
               </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Zap className="h-5 w-5" />
+                    Zet-vertraging tussen stenen
+                  </CardTitle>
+                  <CardDescription>
+                    Minimale vertraging (ms) tussen steen-plaatsingen zodat handschoen-animaties zichtbaar blijven.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <Input
+                      type="number"
+                      min={200}
+                      max={5000}
+                      step={10}
+                      value={placementDelayMsInput}
+                      onChange={(e) => setPlacementDelayMsInput(e.target.value)}
+                      className="max-w-[220px]"
+                    />
+                    <Button
+                      onClick={async () => {
+                        const parsed = Number(placementDelayMsInput);
+                        const normalized = Number.isFinite(parsed) ? Math.max(200, Math.min(5000, Math.round(parsed))) : 950;
+                        const result = await updateSetting('global_min_placement_delay_ms', normalized);
+                        if (result.success) {
+                          setPlacementDelayMsInput(String(normalized));
+                          toast({
+                            title: 'Vertraging opgeslagen',
+                            description: `Nieuwe minimale zet-vertraging: ${normalized}ms`,
+                          });
+                        } else {
+                          toast({
+                            title: 'Opslaan mislukt',
+                            description: 'Kon zet-vertraging niet bijwerken.',
+                            variant: 'destructive',
+                          });
+                        }
+                      }}
+                    >
+                      Opslaan
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Advies: 850–1200ms voor stabiele handschoen-animaties.
+                  </p>
+
+                  <div className="border-t pt-3 space-y-2">
+                    <Label className="text-sm font-medium">Bot blokkering-agressie (admin/dev)</Label>
+                    <p className="text-xs text-muted-foreground">
+                      0 = bot speelt neutraal, 100 = bot forceert vaker blokkeringen en value-control.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={botBlockAggressionInput}
+                        onChange={(e) => setBotBlockAggressionInput(e.target.value)}
+                        className="max-w-[220px]"
+                      />
+                      <Button
+                        onClick={async () => {
+                          const parsed = Number(botBlockAggressionInput);
+                          const normalized = Number.isFinite(parsed)
+                            ? Math.max(0, Math.min(100, Math.round(parsed)))
+                            : 65;
+                          const result = await updateSetting('bot_block_aggression', normalized);
+                          if (result.success) {
+                            setBotBlockAggressionInput(String(normalized));
+                            toast({
+                              title: 'Bot agressie opgeslagen',
+                              description: `Nieuwe bot blokkering-agressie: ${normalized}`,
+                            });
+                          } else {
+                            toast({
+                              title: 'Opslaan mislukt',
+                              description: 'Kon bot blokkering-agressie niet bijwerken.',
+                              variant: 'destructive',
+                            });
+                          }
+                        }}
+                      >
+                        Opslaan
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-3 space-y-2">
+                    <Label className="text-sm font-medium">Max bot reactietijd (ms)</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Bovengrens voor hoe lang de bot mag "denken" voordat hij een zet doet, een steen trekt of past. Standaard 1500ms.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <Input
+                        type="number"
+                        min={300}
+                        max={10000}
+                        step={50}
+                        value={botMaxActionMsInput}
+                        onChange={(e) => setBotMaxActionMsInput(e.target.value)}
+                        className="max-w-[220px]"
+                      />
+                      <Button
+                        onClick={async () => {
+                          const parsed = Number(botMaxActionMsInput);
+                          const normalized = Number.isFinite(parsed)
+                            ? Math.max(300, Math.min(10000, Math.round(parsed)))
+                            : 1500;
+                          const result = await updateSetting('bot_max_action_ms', normalized);
+                          if (result.success) {
+                            setBotMaxActionMsInput(String(normalized));
+                            toast({
+                              title: 'Bot reactietijd opgeslagen',
+                              description: `Max bot reactietijd: ${normalized}ms`,
+                            });
+                          } else {
+                            toast({
+                              title: 'Opslaan mislukt',
+                              description: 'Kon bot reactietijd niet bijwerken.',
+                              variant: 'destructive',
+                            });
+                          }
+                        }}
+                      >
+                        Opslaan
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <GloveSkinManager
+                users={users.map((profile) => ({ user_id: profile.user_id, username: profile.username }))}
+                adminUserId={user?.id}
+              />
             </div>
+          </TabsContent>
+
+          <TabsContent value="roles">
+            <RolePermissionsMatrix />
           </TabsContent>
         </Tabs>
         
