@@ -308,6 +308,39 @@ export type Database = {
           },
         ]
       }
+      game_sync: {
+        Row: {
+          created_at: string | null
+          current_player_turn: number | null
+          game_id: string
+          lobby_id: string
+          public_state: Json | null
+          status: string | null
+          updated_at: string
+          winner_position: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          current_player_turn?: number | null
+          game_id: string
+          lobby_id: string
+          public_state?: Json | null
+          status?: string | null
+          updated_at?: string
+          winner_position?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          current_player_turn?: number | null
+          game_id?: string
+          lobby_id?: string
+          public_state?: Json | null
+          status?: string | null
+          updated_at?: string
+          winner_position?: number | null
+        }
+        Relationships: []
+      }
       game_results: {
         Row: {
           game_id: string
@@ -1041,6 +1074,15 @@ export type Database = {
       cleanup_expired_lobbies: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      classic_draw_tile: {
+        Args: { _index?: number; _lobby_id: string; _position: number }
+        Returns: Json
+      }
+      delete_lobby_games: { Args: { _lobby_id: string }; Returns: undefined }
+      get_game_view: {
+        Args: { _lobby_id: string; _referee?: boolean }
+        Returns: Json
       }
       get_active_season_id: {
         Args: Record<PropertyKey, never>

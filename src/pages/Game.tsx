@@ -7,6 +7,7 @@ import { PersistedGameState, useSyncedDominoGameState } from '@/hooks/useSyncedD
 import { useBotAI } from '@/hooks/useBotAI';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import RefereePanel from '@/components/RefereePanel';
 import type { Json } from '@/integrations/supabase/types';
 import { useToast } from '@/hooks/use-toast';
 import { useGameVisualSettings } from '@/hooks/useGameVisualSettings';
@@ -1085,7 +1086,7 @@ export default function Game() {
   }, [appSettings]);
   
   // Use the existing synced game state hook
-  const { syncState, updateGameState, startNewGame: syncedStartNewGame } = useSyncedDominoGameState(gameId || '', user?.id || '');
+  const { syncState, loadGameState, updateGameState, startNewGame: syncedStartNewGame } = useSyncedDominoGameState(gameId || '', user?.id || '');
   
   // Use the domino game hook with shake animation support
   const gameHook = useDominoGame(syncState.playerPosition);
@@ -1351,72 +1352,46 @@ export default function Game() {
     }, 150); // Slightly longer delay for better state consistency
   }, [gameHook, gameState, isAnimating, minPlacementDelayMs, resolvePlayerCount, setGameState, settings.rotationAmplitudeX, settings.rotationAmplitudeY, settings.rotationAmplitudeZ, settings.rotationSpeed, settings.shakeDuration, settings.shakeIntensity, syncState.allPlayers, syncState.allPlayers.length, syncState.currentPlayer, syncState.gameState, syncState.playerPosition, toast, updateGameState]);
 
+  // Trekken uit de boneyard gaat via de server: de boneyard is verborgen,
+  // dus alleen de server weet welke steen je krijgt.
+  const drawFromBoneyardOnServer = useCallback(async (actingPosition: number, index: number | null) => {
+    if (!gameId) return;
+    const { error } = await supabase.rpc('classic_draw_tile', {
+      _lobby_id: gameId,
+      _position: actingPosition,
+      _index: index ?? undefined,
+    });
+    if (error) {
+      console.error('classic_draw_tile error', error);
+      toast({
+        title: t('common.error'),
+        description: error.message,
+        variant: 'destructive',
+      });
+    }
+    await loadGameState(true);
+  }, [gameId, loadGameState, t, toast]);
+
   const wrappedDrawFromBoneyard = useCallback(async (actorPosition?: number) => {
-    console.log('🎲 Draw from boneyard - turn validation removed, database controls turns');
     const wegaPhase = (syncState.gameState as any)?.wegaPhase;
     if (wegaPhase === 'playing' || wegaPhase === 'ended') {
       toast({ title: t('wega.boneyardClosed'), description: t('wega.boneyardClosedDesc'), variant: 'destructive' });
       return;
     }
     const actingPosition = typeof actorPosition === 'number' ? actorPosition : syncState.currentPlayer;
-
-    // Execute draw locally - database will validate turn
-    gameHook.drawFromBoneyard(actingPosition);
-    
-    // Keep current turn after drawing from boneyard
-    if (drawSyncTimeoutRef.current) {
-      clearTimeout(drawSyncTimeoutRef.current);
-    }
-
-    drawSyncTimeoutRef.current = setTimeout(() => {
-      drawSyncTimeoutRef.current = null;
-      setGameState(currentState => {
-        console.log('🔄 Drawing with MANDATORY turn advancement');
-        
-        // Prepare consolidated state
-        const myPos = syncState.playerPosition || 0;
-        const finalState = buildConsolidatedState(syncState.gameState, currentState, myPos, actingPosition);
-
-        // NO turn advancement for boneyard draw - player stays on turn
-        console.log('🎯 DRAW - No turn advancement, player stays on turn:', syncState.currentPlayer);
-
-        // Keep current player on turn (no advancement)
-        updateGameState(finalState, syncState.currentPlayer);
-        
-        return currentState;
-      });
-    }, 150);
-  }, [gameHook, setGameState, syncState.currentPlayer, syncState.gameState, syncState.playerPosition, updateGameState]);
+    await drawFromBoneyardOnServer(actingPosition, null);
+  }, [drawFromBoneyardOnServer, syncState.currentPlayer, syncState.gameState, t, toast]);
 
   const wrappedDrawSpecificFromBoneyard = useCallback(async (index: number, actorPosition?: number) => {
-    console.log('🎲 Draw specific from boneyard - turn validation removed, database controls turns');
     const wegaPhase = (syncState.gameState as any)?.wegaPhase;
     if (wegaPhase === 'playing' || wegaPhase === 'ended') {
       toast({ title: t('wega.boneyardClosed'), description: t('wega.boneyardClosedDesc'), variant: 'destructive' });
       return;
     }
     const actingPosition = typeof actorPosition === 'number' ? actorPosition : syncState.currentPlayer;
-
-    // Execute draw locally - database will validate turn
-    gameHook.drawSpecificFromBoneyard(index, actingPosition);
-
-    // Keep current turn after drawing from boneyard
-    if (drawSyncTimeoutRef.current) {
-      clearTimeout(drawSyncTimeoutRef.current);
-    }
-
-    drawSyncTimeoutRef.current = setTimeout(() => {
-      drawSyncTimeoutRef.current = null;
-      setGameState(currentState => {
-        const myPos = syncState.playerPosition || 0;
-        const finalState = buildConsolidatedState(syncState.gameState, currentState, myPos, actingPosition);
-
-        // NO turn advancement for boneyard draw - player stays on turn
-        updateGameState(finalState, syncState.currentPlayer);
-        return currentState;
-      });
-    }, 150);
-  }, [gameHook, setGameState, syncState.currentPlayer, syncState.gameState, syncState.playerPosition, updateGameState]);
+    // De boneyard ligt omgekeerd; de gekozen plek wordt een (blinde) keuze op de server.
+    await drawFromBoneyardOnServer(actingPosition, index);
+  }, [drawFromBoneyardOnServer, syncState.currentPlayer, syncState.gameState, t, toast]);
 
   const wrappedStartNewGame = useCallback(async () => {
     // Reset opslagvlag voor scorebord zodat nieuwe uitslag later kan worden opgeslagen
@@ -1558,7 +1533,17 @@ export default function Game() {
     if (!state || state.isGameOver || state.gameEndReason === 'changa') return false;
     if (!state.board || Object.keys(state.board).length === 0) return false;
 
-    const finalizeBlockedGame = (reason: string, allHandsForScoring: DominoData[][]): boolean => {
+    // Andere handen en de boneyard zijn verborgen (omgedraaide stenen met waarde -1).
+    // Dan kan deze browser niet zien of het spel vastzit: de server controleert dat
+    // na elke zet zelf en beëindigt het spel als niemand meer kan.
+    const isHiddenTile = (d: unknown) =>
+      !!d && typeof d === 'object' && (d as { value1?: number }).value1 === -1;
+    const hasHiddenInfo =
+      (state.playerHands || []).some((hand) => (hand || []).some(isHiddenTile)) ||
+      (state.boneyard || []).some(isHiddenTile);
+    if (hasHiddenInfo) return false;
+
+    const finalizeBlockedGame =(reason: string, allHandsForScoring: DominoData[][]): boolean => {
       const playerPoints = allHandsForScoring.map((hand) =>
         hand.reduce((sum, domino) => sum + domino.value1 + domino.value2, 0)
       );
@@ -2181,13 +2166,22 @@ export default function Game() {
           }];
         });
 
-        const { error } = await supabase.rpc('record_game_outcome', {
-          _game_id: syncState.gameData.id,
-          _lobby_id: syncState.gameData.lobby_id,
+        // De server bepaalt winnaar en uitbetaling zelf op basis van de opgeslagen
+        // spelstand. Die kan net iets later in de database staan dan het lokale
+        // "game over"-moment, dus even opnieuw proberen als het spel daar nog
+        // niet als afgelopen staat.
+        const recordOutcome = () => supabase.rpc('record_game_outcome', {
+          _game_id: syncState.gameData!.id,
+          _lobby_id: syncState.gameData!.lobby_id,
           _winner_user_id: winnerUserId,
           _is_blocked: gameState.gameEndReason === 'blocked',
           _players: players as unknown as Json,
         });
+        let { error } = await recordOutcome();
+        for (let attempt = 0; error && /not finished/i.test(error.message || '') && attempt < 6; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          ({ error } = await recordOutcome());
+        }
 
         if (error) {
           console.error('record_game_outcome error', error);
@@ -3019,6 +3013,14 @@ export default function Game() {
           />
           <div className="pointer-events-none fixed inset-0 z-0 bg-black/60 backdrop-blur-sm" aria-hidden="true" />
         </>
+      )}
+      {(syncState.gameState as { refereeView?: boolean } | null)?.refereeView && (
+        <RefereePanel
+          players={syncState.allPlayers}
+          playerHands={(syncState.gameState?.playerHands || []) as Array<Array<DominoData | null>>}
+          boneyard={((syncState.gameState?.boneyard || []) as Array<DominoData | null>)}
+          currentPlayer={syncState.currentPlayer}
+        />
       )}
       <div className="relative z-10">
       {/* Wega di sen overrides */}
