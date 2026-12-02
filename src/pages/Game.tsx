@@ -2181,13 +2181,22 @@ export default function Game() {
           }];
         });
 
-        const { error } = await supabase.rpc('record_game_outcome', {
-          _game_id: syncState.gameData.id,
-          _lobby_id: syncState.gameData.lobby_id,
+        // De server bepaalt winnaar en uitbetaling zelf op basis van de opgeslagen
+        // spelstand. Die kan net iets later in de database staan dan het lokale
+        // "game over"-moment, dus even opnieuw proberen als het spel daar nog
+        // niet als afgelopen staat.
+        const recordOutcome = () => supabase.rpc('record_game_outcome', {
+          _game_id: syncState.gameData!.id,
+          _lobby_id: syncState.gameData!.lobby_id,
           _winner_user_id: winnerUserId,
           _is_blocked: gameState.gameEndReason === 'blocked',
           _players: players as unknown as Json,
         });
+        let { error } = await recordOutcome();
+        for (let attempt = 0; error && /not finished/i.test(error.message || '') && attempt < 6; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          ({ error } = await recordOutcome());
+        }
 
         if (error) {
           console.error('record_game_outcome error', error);
