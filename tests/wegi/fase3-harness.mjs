@@ -46,8 +46,9 @@ async function rest(req, res, u) {
     else if (k === 'order') { const [c, d] = v.split('.'); order = ` order by ${ident(c)} ${d === 'desc' ? 'desc' : 'asc'}`; }
     else if (k === 'limit') limit = ' limit ' + Number(v);
     else {
-      const m = v.match(/^(eq|in)\.(.*)$/); if (!m) continue;
+      const m = v.match(/^(eq|in|ilike)\.(.*)$/); if (!m) continue;
       if (m[1] === 'eq') { vals.push(m[2]); where.push(`${ident(k)}::text = $${vals.length}`); }
+      else if (m[1] === 'ilike') { vals.push(m[2].replace(/\*/g, '%')); where.push(`${ident(k)}::text ilike $${vals.length}`); }
       else { vals.push(m[2].replace(/^\(|\)$/g, '').split(',').map(x => x.replace(/^"|"$/g, ''))); where.push(`${ident(k)}::text = any($${vals.length})`); }
     }
   }

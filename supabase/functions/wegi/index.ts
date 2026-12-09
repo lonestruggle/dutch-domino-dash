@@ -1,6 +1,6 @@
 // Wegi Domino spelserver (Edge Function).
 // Elke actie van een speler komt hier binnen; de spelregels staan alleen op de server.
-// Aanroep: POST { action: 'register' | 'bonus' | 'createTable' | 'sit' | 'stand' | 'setBot' | 'start' | 'act' | 'tick' | 'leave' | 'stop' | 'adminClose' | 'adminSettings' | 'adminPlayer' | 'sweep', ... }
+// Aanroep: POST { action: 'register' | 'bonus' | 'quote' | 'createTable' | 'sit' | 'stand' | 'setBot' | 'start' | 'act' | 'tick' | 'leave' | 'stop' | 'adminClose' | 'adminSettings' | 'adminPlayer' | 'sweep', ... }
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { makeHandlers } from '../_shared/wegi/handlers.js';
 import { supabaseDb } from '../_shared/wegi/db-supabase.js';
@@ -16,7 +16,7 @@ const url = Deno.env.get('SUPABASE_URL') ?? '';
 const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 const H = makeHandlers(supabaseDb(admin));
-const ACTIONS = new Set(['register', 'bonus', 'createTable', 'sit', 'stand', 'setBot', 'start', 'act', 'tick', 'leave', 'stop', 'adminClose', 'adminSettings', 'adminPlayer', 'sweep']);
+const ACTIONS = new Set(['register', 'bonus', 'quote', 'createTable', 'sit', 'stand', 'setBot', 'start', 'act', 'tick', 'leave', 'stop', 'adminClose', 'adminSettings', 'adminPlayer', 'sweep']);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });

@@ -7,23 +7,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
 import { useAnalytics } from '@/hooks/useAnalytics';
-import { useAppSettings } from '@/hooks/useAppSettings';
 import { supabase } from '@/integrations/supabase/client';
-import { Play, Users, UserCircle, LogOut, LogIn, Settings, UserPlus, Dices } from 'lucide-react';
+import { Users, UserCircle, LogOut, LogIn, UserPlus, Dices } from 'lucide-react';
 import { DominoIcon } from '@/components/DominoIcon';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
-import { IS_DESKTOP } from '@/lib/platform';
 
 export default function Home() {
   const navigate = useNavigate();
   const { user, signOut, isAuthenticated } = useAuth();
   const { trackPageView } = useAnalytics();
-  const { getSetting } = useAppSettings();
   const [username, setUsername] = useState<string>('');
   const { t, i18n } = useTranslation();
   const lang = (i18n.resolvedLanguage || i18n.language || 'nl').slice(0, 2);
-  // In der Desktop-App ist Single Player (gegen Bots) immer verfügbar – auch offline.
-  const singlePlayerAvailable = IS_DESKTOP || getSetting('single_player_enabled') === true;
 
   useEffect(() => {
     trackPageView('home');
@@ -95,7 +90,7 @@ export default function Home() {
                        <UserCircle className="h-5 w-5" />
                        <span className="text-sm font-medium">{t('nav.welcome', { name: username || user.email })}</span>
                      </div>
-                    <Button variant="outline" size="sm" onClick={() => navigate('/profile')} className="w-full sm:w-auto border-white/30 bg-white/10 text-white hover:bg-white/20">
+                    <Button variant="outline" size="sm" onClick={() => navigate('/wegi/profiel')} className="w-full sm:w-auto border-white/30 bg-white/10 text-white hover:bg-white/20">
                       <UserCircle className="mr-2 h-4 w-4" />
                       {t('nav.profile')}
                     </Button>
@@ -138,45 +133,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className={`grid grid-cols-1 ${singlePlayerAvailable ? 'md:grid-cols-2' : ''} gap-6`}>
-              {singlePlayerAvailable && (
-                <Card className="hover:shadow-lg transition-all duration-200 hover:scale-105 bg-white/10 backdrop-blur-md border-white/20">
-                  <CardHeader className="text-center">
-                    <div className="mx-auto mb-4 p-3 bg-white/20 rounded-full w-fit">
-                      <Play className="h-8 w-8 text-white" />
-                    </div>
-                    <CardTitle className="text-xl text-white">{t('home.singlePlayer')}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-center space-y-4">
-                    <p className="text-white/80">
-                      {t('home.singlePlayerDesc')}
-                    </p>
-                    {IS_DESKTOP ? (
-                      <Button
-                        onClick={() => navigate('/single-player')}
-                        className="w-full bg-primary hover:bg-primary/80 text-white"
-                        size="lg"
-                      >
-                        <Play className="mr-2 h-4 w-4" />
-                        {t('home.playVsBots')}
-                      </Button>
-                    ) : (
-                      <Button
-                        onClick={() => navigate('/single-player')}
-                        className="w-full bg-gray-500 hover:bg-gray-500 text-white cursor-not-allowed"
-                        size="lg"
-                        disabled
-                      >
-                        {t('home.singlePlayerDisabled')}
-                      </Button>
-                    )}
-                    {IS_DESKTOP && (
-                      <p className="text-xs text-white/60">{t('home.offlineNote')}</p>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-
+            <div className="grid grid-cols-1 gap-6">
               <Card className="hover:shadow-lg transition-all duration-200 hover:scale-105 bg-white/10 backdrop-blur-md border-white/20">
                 <CardHeader className="text-center">
                   <div className="mx-auto mb-4 p-3 bg-white/20 rounded-full w-fit">
@@ -190,14 +147,14 @@ export default function Home() {
                   </p>
                   <div className="grid gap-2">
                     <Button 
-                      onClick={() => navigate('/lobbies')} 
+                      onClick={() => navigate('/wegi')} 
                       className="w-full bg-primary hover:bg-primary/80 text-white"
                       size="lg"
                     >
                       {t('home.joinMultiplayer')}
                     </Button>
                     <Button 
-                      onClick={() => navigate('/scoreboard')} 
+                      onClick={() => navigate('/wegi/ranglijst')} 
                       variant="outline"
                       className="w-full border-white/30 bg-white/10 text-white hover:bg-white/20"
                       size="lg"
@@ -208,7 +165,7 @@ export default function Home() {
                 </CardContent>
               </Card>
 
-              <Card className="hover:shadow-lg transition-all duration-200 hover:scale-105 bg-white/10 backdrop-blur-md border-white/20 md:col-span-2">
+              <Card className="hover:shadow-lg transition-all duration-200 hover:scale-105 bg-white/10 backdrop-blur-md border-white/20">
                 <CardHeader className="text-center">
                   <div className="mx-auto mb-4 p-3 bg-white/20 rounded-full w-fit">
                     <Dices className="h-8 w-8 text-white" />

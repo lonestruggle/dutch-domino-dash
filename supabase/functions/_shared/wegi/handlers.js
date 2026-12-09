@@ -61,6 +61,14 @@ export function makeHandlers(db, now = () => Date.now()) {
     },
 
     // ---------- lobby ----------
+    // Wat een Wega-tafel kost: pasgeld en hoeveel coins je minstens nodig hebt (één slechte hand)
+    async quote(uid, a) {
+      const set = await db.settings();
+      const stake = set.wega_stakes.includes(Number(a.stake)) ? Number(a.stake) : set.wega_stakes[0];
+      const pct = [10, 25, 50].includes(Number(a.passPct)) ? Number(a.passPct) : 25;
+      const pass_fee = Math.max(1, Math.min(Math.floor(stake / 2), Math.round(stake * pct / 100)));
+      return { ok: true, stake, passFee: pass_fee, need: needCoins({ stake, pass_fee }) };
+    },
     async createTable(uid, a) {
       const p = await me(uid), set = await db.settings();
       if (!set.online_allowed) fail('Online spelen staat even uit.');
