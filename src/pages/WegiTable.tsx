@@ -1,0 +1,261 @@
+// Wegi v2: een tafel. Wachtruimte zolang de tafel open is, daarna de 3D-tafel.
+// De 3D-tafel krijgt de openbare stand plus ALLEEN jouw stenen; elke zet gaat naar de server, die beslist.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { useWegiTable } from '@/lib/wegi/useWegiTable';
+import { wegi, seatName, type PublicState, type MyHand, type Seat } from '@/lib/wegi/api';
+
+const SPEL_URL = '/wegi/spel/index.html?net=1';
+const fmt = (n: number) => Number(n || 0).toLocaleString('nl-NL');
+
+export default function WegiTable() {
+  const { id } = useParams();
+  const { t, i18n } = useTranslation();
+  const nav = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  const v = useWegiTable(id, user?.id);
+  const [admin, setAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase.rpc as any)('has_role', { _user_id: user.id, _role: 'admin' }).then((r: { data: boolean }) => setAdmin(!!r.data)).catch(() => {});
+  }, [user]);
+
+  if (authLoading) return <Shell><p className="text-muted-foreground">{t('wegiTafel.laden')}</p></Shell>;
+  if (!user) return <Shell><p>{t('wegiTafel.eerstInloggen')}</p><Button asChild><Link to="/auth">{t('wegiTafel.inloggen')}</Link></Button></Shell>;
+  if (v.loading) return <Shell><p className="text-muted-foreground">{t('wegiTafel.laden')}</p></Shell>;
+  if (v.missing || !v.table) return <Shell><h2 className="text-xl font-bold">{t('wegiTafel.bestaatNiet')}</h2><Button asChild><Link to="/wegi">{t('wegiTafel.naarLobby')}</Link></Button></Shell>;
+
+  const tb = v.table;
+  if (tb.status === 'closed') return (
+    <Shell>
+      <h2 className="text-xl font-bold">{t('wegiTafel.gesloten')}</h2>
+      <p className="text-muted-foreground">{t('wegiTafel.reden.' + (tb.reason || 'inactief'), { defaultValue: '' })}</p>
+      {v.st?.log?.[0] ? <p className="text-sm">{String(v.st.log[0])}</p> : null}
+      <Button asChild><Link to="/wegi">{t('wegiTafel.naarLobby')}</Link></Button>
+    </Shell>
+  );
+  if (tb.status === 'open' || !v.st) return <WaitingRoom v={v} uid={user.id} admin={admin} onGone={() => nav('/wegi')} />;
+  return <Table3D v={v} uid={user.id} admin={admin} lang={i18n.language?.startsWith('en') ? 'en' : 'nl'} />;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return <div className="min-h-screen bg-background text-foreground"><div className="max-w-xl mx-auto p-6 flex flex-col gap-4 items-start">{children}</div></div>;
+}
+
+type V = ReturnType<typeof useWegiTable>;
+
+// ---------- wachtruimte ----------
+function WaitingRoom({ v, uid, admin, onGone }: { v: V; uid: string; admin: boolean; onGone: () => void }) {
+  const { t } = useTranslation();
+  const tb = v.table!, seats = tb.seats || [null, null, null, null];
+  const isHost = tb.host === uid, mine = seats.findIndex(s => s && s.kind === 'human' && s.uid === uid);
+  const [busy, setBusy] = useState(false);
+  const run = async (action: string, args: Record<string, unknown>) => {
+    if (busy) return; setBusy(true);
+    try { await wegi(action, { table: tb.id, ...args }); await v.reload(); }
+    catch (e) { toast.error((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  const label = [t('wegiTafel.zuid'), t('wegiTafel.west'), t('wegiTafel.noord'), t('wegiTafel.oost')];
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="max-w-3xl mx-auto p-4 md:p-6 flex flex-col gap-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <Link to="/wegi" className="text-sm text-muted-foreground">← {t('wegiTafel.naarLobby')}</Link>
+            <h1 className="text-2xl font-bold">{tb.name}</h1>
+            <p className="text-sm text-muted-foreground">
+              {tb.mode === 'wega'
+                ? t('wegiTafel.infoWega', { stake: fmt(tb.stake), pass: fmt(tb.pass_fee), claim: tb.claim_sec })
+                : t('wegiTafel.infoKlassiek', { target: tb.target })} · {t('wegiTafel.bots')} {tb.bot_level}
+            </p>
+          </div>
+          {v.me ? <span className="rounded-full bg-muted px-3 py-1 text-sm">🪙 {fmt(v.me.coins)}</span> : null}
+        </div>
+        <p className="rounded-lg border p-3 text-sm">{tb.mode === 'wega' ? t('wegiTafel.uitlegWega') : t('wegiTafel.uitlegKlassiek')}</p>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {seats.map((s, i) => (
+            <div key={i} className="rounded-lg border p-3 flex items-center justify-between gap-2 min-h-[72px]">
+              <div className="flex flex-col">
+                <b>{s ? seatName(s, v.names) + (s.kind === 'bot' ? ' 🤖' : '') : t('wegiTafel.vrij')}</b>
+                <span className="text-xs text-muted-foreground">{label[i]}{tb.mode === 'wega' ? '' : ` · ${t('wegiTafel.team')} ${i % 2 + 1}`}</span>
+              </div>
+              <div className="flex gap-2">
+                {!s && mine < 0 ? <Button size="sm" disabled={busy} onClick={() => run('sit', { seat: i })}>{t('wegiTafel.zitten')}</Button> : null}
+                {!s && mine >= 0 && !isHost ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run('sit', { seat: i })}>{t('wegiTafel.wissel')}</Button> : null}
+                {!s && isHost ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run('setBot', { seat: i, on: true })}>+ Bot</Button> : null}
+                {s && s.kind === 'bot' && isHost ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run('setBot', { seat: i, on: false })}>{t('wegiTafel.weg')}</Button> : null}
+                {i === mine && !isHost ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run('stand', {})}>{t('wegiTafel.opstaan')}</Button> : null}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          {isHost
+            ? <Button className="flex-1" disabled={busy} onClick={() => run('start', {})}>{t('wegiTafel.start')}</Button>
+            : <div className="flex-1 rounded-lg border p-3 text-sm text-muted-foreground">{t('wegiTafel.wachtOpHost', { name: v.names[tb.host] || '…' })}</div>}
+          {isHost || admin ? <Button variant="outline" disabled={busy} onClick={async () => { await run(isHost ? 'stop' : 'adminClose', {}); onGone(); }}>{t('wegiTafel.opheffen')}</Button> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- de 3D-tafel ----------
+// Wat de 3D-tafel krijgt: de openbare stand, plus bij 'dealt' alleen jouw eigen stenen (de rest null = onbekend)
+function frameState(st: PublicState, mySeat: number, hand: MyHand | null, all: MyHand[] | null) {
+  const c: PublicState = { ...st };
+  delete c.log; delete c.played;
+  if (mySeat >= 0) {
+    if (!hand || hand.hand_no !== st.handNo) return null;   // je eigen stenen zijn er nog niet: even wachten
+    c.dealt = st.seats.map((_, g) => (g === mySeat ? hand.tiles.dealt : null));
+  } else if (all) {
+    c.dealt = st.seats.map((_, g) => { const r = all.find(x => x.seat === g && x.hand_no === st.handNo); return r ? r.tiles.dealt : null; });
+  } else c.dealt = st.seats.map(() => null);
+  return c;
+}
+
+function Table3D({ v, uid, admin, lang }: { v: V; uid: string; admin: boolean; lang: 'nl' | 'en' }) {
+  const { t } = useTranslation();
+  const nav = useNavigate();
+  const tb = v.table!, st = v.st!, me = v.mySeat;
+  const frame = useRef<HTMLIFrameElement>(null), ready = useRef(false), lastSent = useRef('');
+  const vr = useRef(v); vr.current = v;
+  const chan = useRef<ReturnType<typeof supabase.channel> | null>(null);
+
+  const post = useCallback((m: Record<string, unknown>) => {
+    const w = frame.current?.contentWindow; if (w && ready.current) w.postMessage({ wegi: 1, ...m }, window.location.origin);
+  }, []);
+  const blind = !(me < 0 && v.allHands);   // alleen een meekijkende beheerder ziet alles
+  const view = useMemo(() => frameState(st, me, v.hand, v.allHands), [st, me, v.hand, v.allHands]);
+
+  // nieuwe stand naar de 3D-tafel
+  useEffect(() => {
+    if (!view) return;
+    const key = v.rev + ':' + (v.hand ? v.hand.hand_no + JSON.stringify(v.hand.tiles.now) : '');
+    if (key === lastSent.current) return;
+    lastSent.current = key; post({ type: 'state', st: view });
+  }, [view, v.rev, v.hand, post]);
+  useEffect(() => { if (v.me) post({ type: 'coins', n: v.me.coins }); }, [v.me, post]);
+
+  const act = useCallback(async (a: Record<string, unknown>) => {
+    try { await wegi('act', { table: tb.id, act: a }); vr.current.reload(); }
+    catch (e) {
+      toast.error((e as Error).message);
+      const cur = vr.current, f = cur.st && frameState(cur.st, cur.mySeat, cur.hand, cur.allHands);
+      if (f) post({ type: 'state', st: f });   // de tafel weer gelijk zetten met de server
+    }
+  }, [tb.id, post]);
+
+  // berichten van de 3D-tafel
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      const m = e.data; if (!m || !m.wegi || !frame.current || e.source !== frame.current.contentWindow) return;
+      const cur = vr.current, s = cur.st; if (!s) return;
+      if (m.type === 'ready') {
+        ready.current = true; lastSent.current = '';
+        const f = frameState(s, cur.mySeat, cur.hand, cur.allHands);
+        post({ type: 'init', lang, admin, blind: !(cur.mySeat < 0 && cur.allHands), mySeat: cur.mySeat,
+          names: s.seats.map(x => seatName(x, cur.names)), empty: s.seats.map(x => !x),
+          target: s.target, mode: s.mode, stake: s.stake || 0, coins: cur.me ? cur.me.coins : 0, st: f || undefined });
+        return;
+      }
+      if (cur.mySeat < 0) return;   // meekijken: niets versturen
+      if (m.type === 'move' && m.hand === s.handNo) act({ type: m.foul ? 'foul' : 'play', tile: [m.a, m.b], side: m.side, fx: m.fx });
+      else if (m.type === 'rdy') act({ type: 'ready' });
+      else if (m.type === 'next') act({ type: 'next' });
+      else if (m.type === 'picked' && m.hand === s.handNo) act({ type: 'picked' });
+      else if (m.type === 'again') nav('/wegi');
+      else if (m.type === 'chat' && chan.current) chan.current.send({ type: 'broadcast', event: 'chat', payload: { seat: cur.mySeat, text: String(m.text).slice(0, 40) } });
+    };
+    window.addEventListener('message', on);
+    return () => window.removeEventListener('message', on);
+  }, [act, post, lang, admin, nav]);
+
+  // emoji's van anderen (los van de spelstand)
+  useEffect(() => {
+    const c = supabase.channel('wegi-chat-' + tb.id).on('broadcast', { event: 'chat' }, ({ payload }) => {
+      if (payload && typeof payload.seat === 'number') post({ type: 'chat', seat: payload.seat, text: String(payload.text || '').slice(0, 40) });
+    }).subscribe();
+    chan.current = c;
+    return () => { supabase.removeChannel(c); chan.current = null; };
+  }, [tb.id, post]);
+
+  // verlaten en stoppen: eerst tikken = "Zeker?", binnen 6 s nog eens = doen
+  const [armed, setArmed] = useState<{ id: string; until: number } | null>(null);
+  const isOver = st.over || st.phase === 'gameEnd' || tb.status !== 'playing';
+  const inHand = st.phase === 'claim' || st.phase === 'play';
+  const wegaFine = fmt((st.stake || 0) * Math.max(1, st.seats.filter(Boolean).length - 1));
+  const armText = (bid: string) => bid === 'leave'
+    ? (st.mode === 'wega' ? t('wegiTafel.zekerBoete', { n: wegaFine }) + (inHand ? ' ' + t('wegiTafel.enHand') : '') : t('wegiTafel.zekerPartij'))
+    : (st.mode === 'wega' ? (inHand && me >= 0 ? t('wegiTafel.zekerBoete', { n: wegaFine }) : t('wegiTafel.zekerStop')) : (me >= 0 ? t('wegiTafel.zekerTeam') : t('wegiTafel.zekerStop')));
+  const tap = async (bid: string) => {
+    if (armed && armed.id === bid && Date.now() < armed.until) {
+      setArmed(null);
+      try { await wegi(bid === 'leave' ? 'leave' : 'stop', { table: tb.id }); nav('/wegi'); } catch (e) { toast.error((e as Error).message); }
+      return;
+    }
+    setArmed({ id: bid, until: Date.now() + 6000 }); toast(armText(bid) + ' · ' + t('wegiTafel.nogEens'));
+    setTimeout(() => setArmed(a => (a && a.id === bid && Date.now() >= a.until ? null : a)), 6100);
+  };
+  const on = (bid: string) => !!armed && armed.id === bid && Date.now() < armed.until;
+
+  const names = st.seats.map(x => seatName(x, v.names));
+  return (
+    <div className="min-h-screen bg-black text-white flex flex-col">
+      <div className="flex items-center justify-between flex-wrap gap-2 px-3 py-2 bg-neutral-900">
+        <div className="flex items-center gap-3"><Link to="/wegi" className="text-sm opacity-80">← {t('wegiTafel.naarLobby')}</Link><b>{tb.name}</b></div>
+        <div className="flex items-center gap-2 flex-wrap text-sm">
+          {st.mode === 'wega'
+            ? <><span className="rounded-full bg-yellow-600/30 px-3 py-1">{t('wegiTafel.potPill', { stake: fmt(st.stake), pass: fmt(st.passFee || 0) })}</span>
+                {v.me ? <span className="rounded-full bg-white/10 px-3 py-1">🪙 {fmt(v.me.coins)}</span> : null}
+                {st.official === false ? <span className="rounded-full bg-white/10 px-3 py-1">{t('wegiTafel.oefenen')}</span> : null}</>
+            : <><span className="rounded-full bg-orange-600/30 px-3 py-1">{t('wegiTafel.team')} 1 ({names[0]} & {names[2]}): {st.score?.[0] ?? 0}</span>
+                <span className="rounded-full bg-teal-600/30 px-3 py-1">{t('wegiTafel.team')} 2 ({names[1]} & {names[3]}): {st.score?.[1] ?? 0}</span>
+                <span className="rounded-full bg-white/10 px-3 py-1">{t('wegiTafel.tot', { n: st.target })}</span></>}
+          {me < 0 ? <span className="rounded-full bg-white/10 px-3 py-1">{t('wegiTafel.meekijken')}</span> : null}
+          {!isOver && me >= 0 ? <Button size="sm" variant={on('leave') ? 'destructive' : 'secondary'} onClick={() => tap('leave')}>{on('leave') ? t('wegiTafel.zeker') : t('wegiTafel.verlaten')}</Button> : null}
+          {!isOver && tb.host === uid ? <Button size="sm" variant={on('stop') ? 'destructive' : 'secondary'} onClick={() => tap('stop')}>{on('stop') ? t('wegiTafel.zeker') : t('wegiTafel.stoppen')}</Button> : null}
+        </div>
+      </div>
+      <div className="relative flex-1 min-h-[420px]">
+        <iframe ref={frame} src={SPEL_URL} title={t('wegiTafel.titel3d')} className="absolute inset-0 w-full h-full border-0" allow="autoplay; fullscreen" />
+        <ClaimBar st={st} canClaim={me >= 0} onClaim={() => act({ type: 'claim' })} />
+        {me >= 0 && !view ? <div className="absolute top-3 left-1/2 -translate-x-1/2 rounded bg-black/70 px-3 py-1 text-sm">{t('wegiTafel.stenenLaden')}</div> : null}
+      </div>
+      {blind ? null : <div className="px-3 py-1 text-xs bg-red-900">{t('wegiTafel.beheerZiet')}</div>}
+    </div>
+  );
+}
+
+// Wega: de steen die nu wordt afgeroepen. Heb jij hem? Claim binnen de claimtijd en jij begint.
+function ClaimBar({ st, canClaim, onClaim }: { st: PublicState; canClaim: boolean; onClaim: () => void }) {
+  const { t } = useTranslation();
+  const c = st.mode === 'wega' && st.phase === 'claim' ? st.called : null;
+  const key = c ? `${st.handNo}:${st.callIdx}:${st.callAt}` : '';
+  const [shownKey, setShownKey] = useState('');
+  useEffect(() => { setShownKey(key); }, [key]);
+  if (!c) return null;
+  return (
+    <div role="status" className="absolute left-1/2 -translate-x-1/2 top-3 rounded-2xl bg-black/80 px-4 py-2 flex flex-col gap-1 min-w-[260px]">
+      <div className="flex items-center gap-3 justify-center">
+        <span>📣 {t('wegiTafel.afgeroepen')}</span>
+        <span className="rounded bg-white text-black font-bold px-2">{c[0]}|{c[1]}</span>
+        {canClaim ? <Button size="sm" onClick={onClaim}>{t('wegiTafel.claim')}</Button> : null}
+      </div>
+      <div className="h-1 bg-white/20 rounded overflow-hidden">
+        <i key={shownKey} className="block h-full bg-yellow-400" style={{ animation: `wegiClaim ${st.claimMs || 5000}ms linear forwards` }} />
+      </div>
+      <style>{'@keyframes wegiClaim{from{width:100%}to{width:0%}}'}</style>
+    </div>
+  );
+}
+
+export type { Seat };

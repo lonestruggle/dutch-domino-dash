@@ -1,7 +1,7 @@
 // Test-opslag: dezelfde functies als db-supabase.js, maar rechtstreeks op Postgres (als service_role).
 import pg from 'pg';
 export async function pgDb() {
-  const c = new pg.Client({ host: '/tmp/pgd', port: 5499, user: 'postgres', database: 't' });
+  const c = new pg.Client({ host: '/tmp/pgd', port: 5499, user: 'postgres', database: process.env.WEGI_DB || 't' });
   await c.connect(); await c.query('SET ROLE service_role');
   const q = async (sql, a = []) => (await c.query(sql, a)).rows;
   return {

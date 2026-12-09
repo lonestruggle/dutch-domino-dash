@@ -19,6 +19,8 @@ import TableDemo from "./pages/TableDemo";
 import MensRedirect from "./pages/MensRedirect";
 import { GameVisualControls } from "@/components/GameVisualControls";
 import Scoreboard from "./pages/Scoreboard";
+import WegiHome from "./pages/WegiHome";
+import WegiTable from "./pages/WegiTable";
 import { GameVisualSettingsProvider } from "@/hooks/useGameVisualSettings";
 
 console.log('App.tsx: Creating QueryClient...');
@@ -35,7 +37,7 @@ console.log('App.tsx: QueryClient created successfully');
 // Hide visual controls on certain routes
 const ConditionalControls: React.FC = () => {
   const location = useLocation();
-  const hideOn = ['/scoreboard', '/tafel-demo'];
+  const hideOn = ['/scoreboard', '/tafel-demo', '/wegi'];
   const shouldHide = hideOn.some((p) => location.pathname.startsWith(p));
   if (shouldHide) return null;
   return <GameVisualControls />;
@@ -66,6 +68,8 @@ const App = () => {
                 <Route path="/canvas-demo" element={<CanvasDemo />} />
                 <Route path="/tafel-demo" element={<TableDemo />} />
                 <Route path="/mens" element={<MensRedirect />} />
+                <Route path="/wegi" element={<WegiHome />} />
+                <Route path="/wegi/tafel/:id" element={<WegiTable />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>

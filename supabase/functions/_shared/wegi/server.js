@@ -44,6 +44,8 @@ export function publicState(st) {
   p.handCounts = (st.hands || []).map(h => h.length);
   p.dealtCounts = (st.dealt || []).map(h => h.length);
   if (open) p.revealed = (st.hands || []).map(h => h.map(t => [t.a, t.b]));
+  // Wega: welke steen er nu wordt afgeroepen (iedereen hoort dat; de lijst van het afroepen blijft op de server)
+  if (st.mode === 'wega' && st.phase === 'claim' && st.callAt && !st.waitReady) p.called = Wega.called(st);
   delete p.hands; delete p.dealt; delete p.closed; delete p.missed; delete p.srv;
   return p;
 }
