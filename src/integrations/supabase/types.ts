@@ -994,6 +994,329 @@ export type Database = {
         }
         Relationships: []
       }
+      wd_admin_log: {
+        Row: {
+          action: string
+          actor: string | null
+          created_at: string
+          details: Json | null
+          id: number
+          target: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor?: string | null
+          created_at?: string
+          details?: Json | null
+          id?: number
+          target?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          created_at?: string
+          details?: Json | null
+          id?: number
+          target?: string | null
+        }
+        Relationships: []
+      }
+      wd_coin_ledger: {
+        Row: {
+          amount: number
+          balance: number
+          created_at: string
+          hand_no: number | null
+          id: number
+          reason: string
+          table_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance: number
+          created_at?: string
+          hand_no?: number | null
+          id?: number
+          reason: string
+          table_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          balance?: number
+          created_at?: string
+          hand_no?: number | null
+          id?: number
+          reason?: string
+          table_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wd_coin_ledger_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "wd_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wd_game_secret: {
+        Row: {
+          secret: NonNullable<Json>
+          table_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          secret: NonNullable<Json>
+          table_id: string
+          updated_at?: string
+        }
+        Update: {
+          secret?: NonNullable<Json>
+          table_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wd_game_secret_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: true
+            referencedRelation: "wd_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wd_games: {
+        Row: {
+          gid: string
+          hand_no: number
+          rev: number
+          state: NonNullable<Json>
+          table_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          gid: string
+          hand_no?: number
+          rev?: number
+          state: NonNullable<Json>
+          table_id: string
+          updated_at?: string
+        }
+        Update: {
+          gid?: string
+          hand_no?: number
+          rev?: number
+          state?: NonNullable<Json>
+          table_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wd_games_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: true
+            referencedRelation: "wd_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wd_hands: {
+        Row: {
+          hand_no: number
+          seat: number
+          table_id: string
+          tiles: NonNullable<Json>
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          hand_no: number
+          seat: number
+          table_id: string
+          tiles?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          hand_no?: number
+          seat?: number
+          table_id?: string
+          tiles?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wd_hands_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "wd_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wd_players: {
+        Row: {
+          bonus_day: string | null
+          changas: number
+          coins: number
+          created_at: string
+          games: number
+          name: string
+          points: number
+          status: string
+          updated_at: string
+          user_id: string
+          wins: number
+        }
+        ComputedFields: never
+        Insert: {
+          bonus_day?: string | null
+          changas?: number
+          coins?: number
+          created_at?: string
+          games?: number
+          name: string
+          points?: number
+          status?: string
+          updated_at?: string
+          user_id: string
+          wins?: number
+        }
+        Update: {
+          bonus_day?: string | null
+          changas?: number
+          coins?: number
+          created_at?: string
+          games?: number
+          name?: string
+          points?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+          wins?: number
+        }
+        Relationships: []
+      }
+      wd_settings: {
+        Row: {
+          bots_allowed: boolean
+          daily_bonus: number
+          id: number
+          online_allowed: boolean
+          registration_open: boolean
+          start_coins: number
+          updated_at: string
+          wega_claim_secs: number[]
+          wega_enabled: boolean
+          wega_stakes: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          bots_allowed?: boolean
+          daily_bonus?: number
+          id?: number
+          online_allowed?: boolean
+          registration_open?: boolean
+          start_coins?: number
+          updated_at?: string
+          wega_claim_secs?: number[]
+          wega_enabled?: boolean
+          wega_stakes?: number[]
+        }
+        Update: {
+          bots_allowed?: boolean
+          daily_bonus?: number
+          id?: number
+          online_allowed?: boolean
+          registration_open?: boolean
+          start_coins?: number
+          updated_at?: string
+          wega_claim_secs?: number[]
+          wega_enabled?: boolean
+          wega_stakes?: number[]
+        }
+        Relationships: []
+      }
+      wd_settings_secret: {
+        Row: {
+          id: number
+          invite_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          invite_code?: string
+        }
+        Update: {
+          id?: number
+          invite_code?: string
+        }
+        Relationships: []
+      }
+      wd_tables: {
+        Row: {
+          active_at: string
+          bot_level: string
+          claim_sec: number
+          created_at: string
+          host: string
+          id: string
+          mode: string
+          name: string
+          pass_fee: number
+          ready_all: boolean
+          reason: string | null
+          seats: NonNullable<Json>
+          stake: number
+          status: string
+          target: number
+        }
+        ComputedFields: never
+        Insert: {
+          active_at?: string
+          bot_level?: string
+          claim_sec?: number
+          created_at?: string
+          host: string
+          id?: string
+          mode?: string
+          name: string
+          pass_fee?: number
+          ready_all?: boolean
+          reason?: string | null
+          seats?: NonNullable<Json>
+          stake?: number
+          status?: string
+          target?: number
+        }
+        Update: {
+          active_at?: string
+          bot_level?: string
+          claim_sec?: number
+          created_at?: string
+          host?: string
+          id?: string
+          mode?: string
+          name?: string
+          pass_fee?: number
+          ready_all?: boolean
+          reason?: string | null
+          seats?: NonNullable<Json>
+          stake?: number
+          status?: string
+          target?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       leaderboard_current_season: {
@@ -1249,6 +1572,38 @@ export type Database = {
       validate_invitation_code: {
         Args: { _code: string; _email?: string }
         Returns: Json
+      }
+      wd_book_coins: {
+        Args: {
+          _amount: number
+          _hand?: number
+          _reason: string
+          _table?: string
+          _uid: string
+        }
+        Returns: number
+      }
+      wd_close_idle: { Args: { _before: string }; Returns: number }
+      wd_commit_game: {
+        Args: {
+          _book: Json
+          _gid: string
+          _hand_no: number
+          _hands: Json
+          _public: Json
+          _rev: number
+          _secret: Json
+          _stats: Json
+          _table: string
+          _table_patch: Json
+        }
+        Returns: number
+      }
+      wd_is_staff: { Args: { _uid: string }; Returns: boolean }
+      wd_plays_at: { Args: { _table: string; _uid: string }; Returns: boolean }
+      wd_set_seats: {
+        Args: { _expected: Json; _seats: Json; _table: string }
+        Returns: boolean
       }
       wega_advance_claim: { Args: { _lobby_id: string }; Returns: Json }
       wega_claim_boneyard_tile: {
