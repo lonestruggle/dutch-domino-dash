@@ -41,3 +41,6 @@ verify_jwt = true
 
 [functions.force-logout]
 verify_jwt = true
+
+[functions.wegi]
+verify_jwt = true
