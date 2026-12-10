@@ -77,7 +77,7 @@ function Lobby({ c }: { c: WegiCtx }) {
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-bold">{t('wegiLobby.bezig')}</h2>
         {playing.length ? playing.map(tb => <TableRow key={tb.id} tb={tb} names={names} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
-          action={mineAt(tb) ? t('wegiLobby.terug') : t('wegiLobby.meekijken')} onAction={() => nav('/wegi/tafel/' + tb.id)} />)
+          action={mineAt(tb) ? t('wegiLobby.terug') : (tb.allow_watch !== false || c.admin) ? t('wegiLobby.meekijken') : ''} onAction={() => nav('/wegi/tafel/' + tb.id)} />)
           : <p className="text-sm text-white/60">{t('wegiLobby.niemandSpeelt')}</p>}
       </section>
     </>
@@ -94,13 +94,13 @@ function TableRow({ tb, names, mine, busy, action, onAction, onClose, closeArmed
         <b>{tb.name}</b>
         <span className="text-xs text-white/70">
           {tb.mode === 'wega' ? t('wegiTafel.infoWega', { stake: fmt(tb.stake), pass: fmt(tb.pass_fee), claim: tb.claim_sec }) : t('wegiTafel.infoKlassiek', { target: tb.target })}
-          {' · '}{t('wegiLobby.host', { name: names[tb.host] || '…' })}
+          {' · '}{t('wegiLobby.host', { name: names[tb.host] || '…' })}{tb.allow_watch === false ? ' · 🚫👁' : ''}
         </span>
         <span className="text-xs text-white/80 mt-1">{seats.map(who).join(' · ')}</span>
       </div>
       <div className="flex items-center gap-2">
         <span className="text-sm text-white/70">{seats.filter(Boolean).length}/4</span>
-        <Button size="sm" disabled={busy} onClick={onAction}>{action}</Button>
+        {action ? <Button size="sm" disabled={busy} onClick={onAction}>{action}</Button> : <span className="text-xs text-white/60">{t('wegiLobby.geenKijkers')}</span>}
         {onClose ? <Button size="sm" variant={closeArmed ? 'destructive' : 'outline'} className={closeArmed ? '' : 'border-white/30 bg-white/10 text-white hover:bg-white/20'} disabled={busy} onClick={onClose}>{closeArmed ? t('wegiTafel.zeker') : t('wegiLobby.sluiten')}</Button> : null}
       </div>
     </div>
@@ -116,7 +116,7 @@ function NewTable({ c, busy, onCreate }: { c: WegiCtx; busy: boolean; onCreate: 
   const [name, setName] = useState('');
   const [mode, setMode] = useState<'klassiek' | 'wega'>('klassiek');
   const [target, setTarget] = useState(10), [stake, setStake] = useState(stakes[0]), [passPct, setPassPct] = useState(25);
-  const [claimSec, setClaimSec] = useState(claims.includes(5) ? 5 : claims[0]), [readyAll, setReadyAll] = useState(true), [level, setLevel] = useState('normaal');
+  const [claimSec, setClaimSec] = useState(claims.includes(5) ? 5 : claims[0]), [readyAll, setReadyAll] = useState(true), [level, setLevel] = useState('normaal'), [allowWatch, setAllowWatch] = useState(true);
   const [quote, setQuote] = useState<{ passFee: number; need: number } | null>(null);
 
   useEffect(() => {
@@ -131,7 +131,7 @@ function NewTable({ c, busy, onCreate }: { c: WegiCtx; busy: boolean; onCreate: 
   const lab = 'flex flex-col text-xs gap-1 text-white/80';
   const coins = c.me.coins;
   return (
-    <form className={card + ' flex flex-col gap-3'} onSubmit={e => { e.preventDefault(); onCreate({ name, mode, target, stake, passPct, claimSec, readyAll, level }); }}>
+    <form className={card + ' flex flex-col gap-3'} onSubmit={e => { e.preventDefault(); onCreate({ name, mode, target, stake, passPct, claimSec, readyAll, level, allowWatch }); }}>
       <div className="flex flex-wrap gap-3 items-end">
         <label className={lab}>{t('wegiLobby.naamTafel')}<Input className="text-black h-9 w-52" value={name} maxLength={30} onChange={e => setName(e.target.value)} placeholder={t('wegiLobby.tafelVan', { name: c.me.name })} /></label>
         <label className={lab}>{t('wegiTafel.spel')}
@@ -145,6 +145,7 @@ function NewTable({ c, busy, onCreate }: { c: WegiCtx; busy: boolean; onCreate: 
           </>}
         <label className={lab}>{t('wegiTafel.bots')}<select className={sel} value={level} onChange={e => setLevel(e.target.value)}>{['makkelijk', 'normaal', 'moeilijk', 'expert'].map(n => <option key={n} value={n}>{t('wegiTafel.niveau.' + n)}</option>)}</select></label>
       </div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allowWatch} onChange={e => setAllowWatch(e.target.checked)} />{t('wegiLobby.kijkersToestaan')}</label>
       {mode === 'wega' ? <>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={readyAll} onChange={e => setReadyAll(e.target.checked)} />{t('wegiLobby.iedereenKlaar')}</label>
         {quote ? <p className="text-sm text-white/80">

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { WegiLayout, fmt, card, type WegiCtx } from '@/components/wegi/WegiLayout';
 import { wdb, wegi, type WdPlayer, type WdTable } from '@/lib/wegi/api';
@@ -22,7 +23,7 @@ function Admin({ c }: { c: WegiCtx }) {
   return (
     <>
       <div className="flex gap-2 flex-wrap">{(['instellingen', 'spelers', 'tafels', 'log'] as Tab[]).map(b)}<Button size="sm" variant="secondary" asChild><Link to="/admin">{t('wegiBeheer.accounts')} →</Link></Button></div>
-      {tab === 'instellingen' ? <Settings c={c} /> : tab === 'spelers' ? <Players /> : tab === 'tafels' ? <Tables /> : <Log />}
+      {tab === 'instellingen' ? <Settings c={c} /> : tab === 'spelers' ? <Players uid={c.uid} /> : tab === 'tafels' ? <Tables /> : <Log />}
     </>
   );
 }
@@ -56,22 +57,26 @@ function Settings({ c }: { c: WegiCtx }) {
   );
 }
 
-function Players() {
+function Players({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<WdPlayer[]>([]);
+  const [admins, setAdmins] = useState<Set<string>>(new Set());
   const [amt, setAmt] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
     let r = wdb.from('wd_players').select('*').order('created_at', { ascending: false }).limit(200);
     if (q.trim()) r = r.ilike('name', `%${q.trim()}%`);
     const d = await r; setRows(d.data || []);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ro = await (supabase.from as any)('user_roles').select('user_id').eq('role', 'admin');
+    setAdmins(new Set(((ro.data || []) as { user_id: string }[]).map(x => x.user_id)));
   }, [q]);
   useEffect(() => { const tm = setTimeout(load, 250); return () => clearTimeout(tm); }, [load]);
   return (
     <div className={card + ' flex flex-col gap-3 overflow-x-auto'}>
       <Input className="text-black max-w-xs" placeholder={t('wegiBeheer.zoek')} value={q} onChange={e => setQ(e.target.value)} />
       <table className="w-full text-sm">
-        <thead><tr className="text-left text-white/70"><th className="px-2">{t('wegiLobby.speler')}</th><th className="px-2 text-right">Coins</th><th className="px-2 text-right">{t('wegiLobby.gespeeld')}</th><th className="px-2">Status</th><th className="px-2">{t('wegiBeheer.coinsGeven')}</th><th /></tr></thead>
+        <thead><tr className="text-left text-white/70"><th className="px-2">{t('wegiLobby.speler')}</th><th className="px-2 text-right">Coins</th><th className="px-2 text-right">{t('wegiLobby.gespeeld')}</th><th className="px-2">Status</th><th className="px-2">{t('wegiBeheer.coinsGeven')}</th><th /><th className="px-2">{t('wegiBeheer.beheerder')}</th></tr></thead>
         <tbody>{rows.map(p => (
           <tr key={p.user_id} className="border-t border-white/10">
             <td className="px-2 py-1.5">{p.name}</td><td className="px-2 text-right">{fmt(p.coins)}</td><td className="px-2 text-right">{fmt(p.games)}</td>
@@ -79,6 +84,10 @@ function Players() {
             <td className="px-2"><div className="flex gap-1"><Input className="text-black h-8 w-24" placeholder="+100 / -50" value={amt[p.user_id] || ''} onChange={e => setAmt({ ...amt, [p.user_id]: e.target.value })} />
               <Button size="sm" variant="secondary" onClick={() => run(async () => { const n = Math.trunc(Number(amt[p.user_id])); if (!n) throw new Error(t('wegiBeheer.geefGetal')); await wegi('adminPlayer', { player: p.user_id, coins: n }); setAmt({ ...amt, [p.user_id]: '' }); await load(); }, t('wegiBeheer.gedaan'))}>OK</Button></div></td>
             <td className="px-2"><Button size="sm" variant={p.status === 'geband' ? 'secondary' : 'destructive'} onClick={() => run(async () => { await wegi('adminPlayer', { player: p.user_id, status: p.status === 'geband' ? 'actief' : 'geband' }); await load(); })}>{p.status === 'geband' ? t('wegiBeheer.deblokkeer') : t('wegiBeheer.blokkeer')}</Button></td>
+            <td className="px-2">{p.user_id === uid ? <span className="text-white/60 text-xs">{t('wegiBeheer.jij')}</span> : (
+              <Button size="sm" variant={admins.has(p.user_id) ? 'destructive' : 'secondary'} onClick={() => run(async () => { await wegi('adminRole', { player: p.user_id, admin: !admins.has(p.user_id) }); await load(); }, t('wegiBeheer.gedaan'))}>
+                {admins.has(p.user_id) ? t('wegiBeheer.beheerderAf') : t('wegiBeheer.maakBeheerder')}
+              </Button>)}</td>
           </tr>))}
         </tbody>
       </table>

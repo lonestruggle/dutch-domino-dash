@@ -8,6 +8,7 @@ const LEVELS = ['makkelijk', 'normaal', 'moeilijk', 'expert'];
 const IDLE_MS = 2 * 3600e3;
 const fail = msg => { throw new S.GameError(msg); };
 const today = now => new Date(now).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });   // JJJJ-MM-DD in Nederlandse tijd
+const WATCH_MS = 20000;   // een kijker telt mee tot 20 s na zijn laatste melding
 const cleanName = n => String(n || '').trim().replace(/\s+/g, ' ');
 const needCoins = t => Wega.worstHand(t.stake || 10, t.pass_fee || 1, 4);
 
@@ -75,7 +76,7 @@ export function makeHandlers(db, now = () => Date.now()) {
       if (!set.online_allowed) fail('Online spelen staat even uit.');
       const mode = a.mode === 'wega' ? 'wega' : 'klassiek';
       if (mode === 'wega' && !set.wega_enabled) fail('Wega di sen staat even uit.');
-      const t = { name: cleanName(a.name).slice(0, 30) || `Tafel van ${p.name}`, host: uid, mode, bot_level: LEVELS.includes(a.level) ? a.level : 'normaal', seats: [{ kind: 'human', uid }, null, null, null] };
+      const t = { name: cleanName(a.name).slice(0, 30) || `Tafel van ${p.name}`, host: uid, mode, bot_level: LEVELS.includes(a.level) ? a.level : 'normaal', seats: [{ kind: 'human', uid }, null, null, null], allow_watch: a.allowWatch !== false };
       if (mode === 'klassiek') t.target = [5, 10, 15, 20].includes(Number(a.target)) ? Number(a.target) : 10;
       else {
         t.stake = set.wega_stakes.includes(Number(a.stake)) ? Number(a.stake) : set.wega_stakes[0];
@@ -187,7 +188,29 @@ export function makeHandlers(db, now = () => Date.now()) {
       });
     },
 
+    // ---------- meekijken ----------
+    // Iedereen aan of bij een tafel meldt zich om de paar seconden. Terug: hoeveel (zichtbare) kijkers er zijn.
+    // Een kijker mag alleen als de tafel kijkers toestaat, of als hij beheerder is. Alleen een beheerder mag onzichtbaar kijken.
+    async watch(uid, { table: id, hidden }) {
+      const t = await table(id);
+      const seated = (t.seats || []).some(x => x && x.kind === 'human' && x.uid === uid);
+      if (!seated && t.status !== 'closed') {
+        const admin = await db.isAdmin(uid);
+        if (!admin && t.allow_watch === false) fail('Aan deze tafel mag niemand meekijken.');
+        await db.watchSeen(id, uid, !!hidden && admin, new Date(now()).toISOString());
+      }
+      return { ok: true, watchers: await db.watcherCount(id, new Date(now() - WATCH_MS).toISOString()) };
+    },
+
     // ---------- beheer ----------
+    async adminRole(uid, { player, admin }) {
+      if (!(await db.isAdmin(uid))) fail('Alleen voor beheerders.');
+      if (player === uid) fail('Je kunt je eigen beheerdersrechten niet veranderen.');
+      if (!(await db.player(player))) fail('Die speler bestaat niet.');
+      await db.setAdmin(player, !!admin);
+      await db.adminLog(uid, admin ? 'beheerder gemaakt' : 'beheerder afgenomen', player);
+      return { ok: true };
+    },
     async adminClose(uid, { table: id }) {
       if (!(await db.isAdmin(uid))) fail('Alleen voor beheerders.');
       const t = await table(id);

@@ -102,6 +102,29 @@ ok('grootboek klopt met coins', led4.every(r => pl4[r.user_id] === r.s));
 // --- beheerder sluit een open tafel
 const t5 = (await H.createTable(B, { mode: 'klassiek' })).table; await H.adminClose(C, { table: t5 });
 ok('beheerder sluit open tafel', (await db.table(t5)).status === 'closed');
+// --- kijkers
+const asUser = async (uid, sql, a) => { await db.q('reset role'); await db.q('set role authenticated'); await db.q(`select set_config('request.jwt.sub', $1, false)`, [uid]); try { return await db.q(sql, a); } finally { await db.q('reset role'); await db.q('set role service_role'); } };
+const t6 = (await H.createTable(B, { mode: 'klassiek', allowWatch: false })).table;
+for (const s of [1, 2, 3]) await H.setBot(B, { table: t6, seat: s, on: true });
+await H.start(B, { table: t6 });
+ok('geen kijkers: speler mag niet kijken', (await tryErr(() => H.watch(D, { table: t6 }))) === 'Aan deze tafel mag niemand meekijken.');
+ok('geen kijkers: beheerder mag onzichtbaar', (await H.watch(C, { table: t6, hidden: true })).watchers === 0);
+ok('geen kijkers: speler leest de stand niet', (await asUser(D, 'select 1 from wd_games where table_id=$1', [t6])).length === 0);
+ok('geen kijkers: wie meespeelt leest de stand wel', (await asUser(B, 'select 1 from wd_games where table_id=$1', [t6])).length === 1);
+ok('geen kijkers: beheerder leest de stand wel', (await asUser(C, 'select 1 from wd_games where table_id=$1', [t6])).length === 1);
+ok('kijkerslijst onleesbaar', !!(await asUser(A, 'select 1 from wd_watchers').catch(() => null)) === false);
+const t7 = (await H.createTable(B, { mode: 'klassiek' })).table;
+ok('kijker telt mee', (await H.watch(D, { table: t7 })).watchers === 1);
+ok('zichtbare beheerder telt mee', (await H.watch(C, { table: t7 })).watchers === 2);
+ok('onzichtbare beheerder telt niet', (await H.watch(C, { table: t7, hidden: true })).watchers === 1);
+ok('speler aan tafel ziet het aantal', (await H.watch(B, { table: t7 })).watchers === 1);
+ok('speler kan niet onzichtbaar kijken', (await H.watch(A, { table: t7, hidden: true })).watchers === 2);
+NOW += 25000; ok('kijker die weg is telt niet meer', (await H.watch(B, { table: t7 })).watchers === 0);
+// --- beheerdersrechten
+ok('speler kan geen beheerder maken', (await tryErr(() => H.adminRole(A, { player: B, admin: true }))) === 'Alleen voor beheerders.');
+await H.adminRole(C, { player: A, admin: true }); ok('beheerder maakt beheerder', await db.isAdmin(A));
+await H.adminRole(C, { player: A, admin: false }); ok('beheerder neemt rechten af', !(await db.isAdmin(A)));
+ok('eigen rechten niet veranderen', (await tryErr(() => H.adminRole(C, { player: C, admin: false }))) === 'Je kunt je eigen beheerdersrechten niet veranderen.');
 // --- slapende tafel
 const t3 = (await H.createTable(A, { mode: 'klassiek' })).table; await db.q("update wd_tables set active_at = to_timestamp($1/1000.0) - interval '3 hours' where id=$2", [NOW, t3]);
 const sw = await H.sweep(); ok('slapende tafel dicht', (await db.table(t3)).status === 'closed' && (await db.table(t3)).reason === 'inactief');

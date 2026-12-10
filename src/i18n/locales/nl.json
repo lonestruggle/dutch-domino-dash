@@ -604,7 +604,14 @@
     "codeNodig": "Uitnodigingscode",
     "codeUitleg": "Je speelt onder je accountnaam. Vul de uitnodigingscode in om mee te doen.",
     "aanmeldenMislukt": "Aanmelden voor de lobby lukte niet. De reden staat in de melding.",
-    "opnieuw": "Opnieuw proberen"
+    "opnieuw": "Opnieuw proberen",
+    "kijkersToestaan": "Kijkers toestaan",
+    "geenKijkers": "Geen kijkers",
+    "kijkers": "{{n}} kijkt mee",
+    "kijkersMv": "{{n}} kijken mee",
+    "onzichtbaar": "Onzichtbaar meekijken",
+    "zichtbaar": "Zichtbaar meekijken",
+    "magNietKijken": "Aan deze tafel mag niemand meekijken."
   },
   "wegiBeheer": {
     "geenToegang": "Alleen voor beheerders.",
@@ -637,6 +644,10 @@
     "sluit": "Sluiten",
     "gesloten": "Tafel gesloten",
     "accounts": "Accounts",
-    "terugNaarBeheer": "Terug naar Beheer"
+    "terugNaarBeheer": "Terug naar Beheer",
+    "beheerder": "Beheerder",
+    "maakBeheerder": "Maak beheerder",
+    "beheerderAf": "Rechten afnemen",
+    "jij": "jij"
   }
 }

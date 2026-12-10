@@ -604,7 +604,14 @@
     "codeNodig": "Invitation code",
     "codeUitleg": "You play under your account name. Enter the invitation code to join.",
     "aanmeldenMislukt": "Joining the lobby did not work. The reason is shown in the message.",
-    "opnieuw": "Try again"
+    "opnieuw": "Try again",
+    "kijkersToestaan": "Allow spectators",
+    "geenKijkers": "No spectators",
+    "kijkers": "{{n}} watching",
+    "kijkersMv": "{{n}} watching",
+    "onzichtbaar": "Watch invisibly",
+    "zichtbaar": "Watch visibly",
+    "magNietKijken": "Nobody may watch at this table."
   },
   "wegiBeheer": {
     "geenToegang": "Admins only.",
@@ -637,6 +644,10 @@
     "sluit": "Close",
     "gesloten": "Table closed",
     "accounts": "Accounts",
-    "terugNaarBeheer": "Back to Admin"
+    "terugNaarBeheer": "Back to Admin",
+    "beheerder": "Admin",
+    "maakBeheerder": "Make admin",
+    "beheerderAf": "Remove rights",
+    "jij": "you"
   }
 }

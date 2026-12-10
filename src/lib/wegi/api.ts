@@ -14,7 +14,7 @@ export interface WdTable {
   id: string; name: string; host: string; mode: 'klassiek' | 'wega';
   target: number; stake: number; pass_fee: number; claim_sec: number; ready_all: boolean; bot_level: string;
   seats: Seat[]; status: 'open' | 'playing' | 'done' | 'closed'; reason?: string | null;
-  created_at?: string; last_activity?: string;
+  created_at?: string; last_activity?: string; allow_watch?: boolean;
 }
 
 export interface WdPlayer { user_id: string; name: string; coins: number; games: number; wins: number; changas: number; points: number; status: string; bonus_day?: string | null }

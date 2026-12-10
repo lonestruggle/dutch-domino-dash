@@ -974,14 +974,6 @@ const [manageUser, setManageUser] = useState<UserProfile | null>(null);
               <Activity className="h-4 w-4" />
               Analytics
             </TabsTrigger>
-            <TabsTrigger value="invitations" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
-              <Mail className="h-4 w-4" />
-              Uitnodigingen
-            </TabsTrigger>
-            <TabsTrigger value="roles" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
-              <ShieldCheck className="h-4 w-4" />
-              Rollen
-            </TabsTrigger>
           </TabsList>
           </div>
 
