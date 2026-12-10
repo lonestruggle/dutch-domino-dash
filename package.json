@@ -9,7 +9,7 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "desktop:build": "vite build && electron-packager . WegiDomino --platform=win32 --arch=x64 --out=electron-release --overwrite --ignore=\"^/node_modules$\" --ignore=\"^/src$\" --ignore=\"^/electron-release$\" --ignore=\"^/public$\" --ignore=\"^/supabase$\""
+    "desktop:build": "vite build && electron-packager . WegiDomino --platform=win32 --arch=x64 --out=electron-release --overwrite --ignore=\"^/(?!(dist|electron|package\\.json)(/|$))\" --ignore=\"\\.map$\" --app-version=2.0.0 --win32metadata.ProductName=\"Wegi Domino\" --win32metadata.FileDescription=\"Wegi Domino\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

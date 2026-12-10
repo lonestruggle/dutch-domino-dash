@@ -1,0 +1,33 @@
+-- Wegi Domino – beveiliging: e-mailadressen niet meer op te vragen
+-- Probleem: get_email_by_username gaf het e-mailadres van elke speler aan iedereen, ook zonder inloggen.
+-- Oplossing: alleen beheerders krijgen nog een e-mailadres terug (voor het oude beheerscherm /admin).
+-- Inloggen met je naam loopt voortaan via de Edge Function "login-naam", die het e-mailadres alleen op de server gebruikt.
+--
+-- VOLGORDE: eerst de Edge Function "login-naam" deployen en de nieuwe site publiceren, daarna dit uitvoeren.
+-- Voer je dit eerder uit, dan werkt inloggen met je naam op de oude live site niet meer (inloggen met e-mail wel).
+
+BEGIN;
+
+CREATE OR REPLACE FUNCTION public.get_email_by_username(_username text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT u.email
+  FROM auth.users u
+  INNER JOIN public.profiles p ON p.user_id = u.id
+  WHERE p.username = _username
+    AND public.has_role(auth.uid(), 'admin')
+  LIMIT 1
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_email_by_username(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_email_by_username(text) FROM anon;
+GRANT EXECUTE ON FUNCTION public.get_email_by_username(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_email_by_username(text) TO service_role;
+
+COMMIT;
+
+-- Controle (moet voor een gewone speler NULL geven):
+-- SELECT public.get_email_by_username('een-bestaande-naam');

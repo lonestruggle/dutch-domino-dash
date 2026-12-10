@@ -1,7 +1,7 @@
 // Wegi Domino — desktop (Electron) main process.
 // Serveert de gebouwde app (dist/) via een lokale HTTP-server zodat
 // absolute paden en SPA-routes werken, en opent die in een venster.
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, dialog } = require('electron');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
@@ -51,6 +51,21 @@ function startServer() {
 }
 
 let serverRef = null;
+let mainWindow = null;
+const APP_ORIGIN = `http://localhost:${PORT}`;
+
+// Maar één venster tegelijk: een tweede start zou dezelfde poort willen gebruiken.
+// Vaste poort = vaste plek voor je login, dus die blijft bewaard tussen sessies.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+}
 
 async function createWindow() {
   const win = new BrowserWindow({
@@ -67,16 +82,32 @@ async function createWindow() {
     },
   });
 
+  mainWindow = win;
+  win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
+
+  // Nieuwe vensters en links naar andere sites openen in de gewone browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith(APP_ORIGIN)) {
+      event.preventDefault();
+      if (/^https?:/i.test(url)) shell.openExternal(url);
+    }
+  });
 
-  await win.loadURL(`http://localhost:${PORT}/`);
+  await win.loadURL(`${APP_ORIGIN}/`);
 }
 
 app.whenReady().then(async () => {
-  serverRef = await startServer();
+  try {
+    serverRef = await startServer();
+  } catch (e) {
+    dialog.showErrorBox('Wegi Domino', `Poort ${PORT} is al in gebruik door een ander programma. Sluit dat programma en start Wegi Domino opnieuw.\n\nPort ${PORT} is already in use by another program. Close it and start Wegi Domino again.`);
+    app.quit();
+    return;
+  }
   await createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

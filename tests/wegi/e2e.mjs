@@ -1,0 +1,87 @@
+let NOW = 1_800_000_000_000; Date.now = () => NOW;
+const { pgDb } = await import('./db-pg.mjs');
+const { makeHandlers } = await import('../../supabase/functions/_shared/wegi/handlers.js');
+const S = await import('../../supabase/functions/_shared/wegi/server.js');
+const db = await pgDb(), H = makeHandlers(db, () => NOW);
+const R = []; const ok = (n, c, x = '') => { R.push(c); console.log(c ? 'OK  ' : 'FOUT', n, x); };
+const tryErr = async f => { try { await f(); return null; } catch (e) { return e.user ? e.message : 'SERVERFOUT ' + e.message; } };
+const A = '00000000-0000-0000-0000-0000000000a1', B = '00000000-0000-0000-0000-0000000000b1', C = '00000000-0000-0000-0000-0000000000c1', D = '00000000-0000-0000-0000-0000000000d1';
+await db.q('reset role'); await db.q('insert into auth.users values ($1),($2),($3),($4) on conflict do nothing', [A, B, C, D]); await db.q("insert into user_roles values ($1,'admin')", [C]); await db.q('set role service_role');
+// --- account
+await H.register(A, { name: 'Anna' }); await H.register(B, { name: 'Bob' }); await H.register(C, { name: 'Chef' });
+ok('dubbele naam geweigerd', (await tryErr(() => H.register(D, { name: ' anna ' }))) === 'Die naam is al bezet.');
+ok('tweede account geweigerd', !!(await tryErr(() => H.register(A, { name: 'Anna2' }))));
+ok('startsaldo 500', (await db.player(A)).coins === 500);
+await H.bonus(A); ok('dagbonus', (await db.player(A)).coins === 600);
+ok('tweede dagbonus geweigerd', !!(await tryErr(() => H.bonus(A))));
+NOW += 24 * 3600e3; await H.bonus(A); ok('dagbonus volgende dag', (await db.player(A)).coins === 700);
+await H.adminSettings(C, { registration_open: false, invite_code: 'GEHEIM' });
+ok('code nodig', (await tryErr(() => H.register(D, { name: 'Dirk', code: 'fout' }))) === 'Die uitnodigingscode klopt niet.');
+await H.register(D, { name: 'Dirk', code: 'geheim' }); ok('met goede code', !!(await db.player(D)));
+ok('niet-beheerder mag geen instellingen', (await tryErr(() => H.adminSettings(A, { start_coins: 9999 }))) === 'Alleen voor beheerders.');
+// --- Wega met 2 mensen
+const t1 = (await H.createTable(A, { mode: 'wega', stake: 25, passPct: 50, claimSec: 3 })).table;
+await H.sit(B, { table: t1, seat: 2 });
+ok('plek bezet geweigerd', !!(await tryErr(() => H.sit(D, { table: t1, seat: 2 }))));
+ok('alleen eigenaar start', !!(await tryErr(() => H.start(B, { table: t1 }))));
+await H.start(A, { table: t1 });
+const g0 = await db.game(t1); ok('spel gestart, 2 spelers, officieel', g0 && g0.secret.official === true && g0.secret.seats.filter(Boolean).length === 2);
+// wat ziet Anna? (als ingelogde speler, via de RLS)
+const view = async uid => { await db.q('reset role'); await db.q('set role authenticated'); await db.q(`select set_config('request.jwt.sub', $1, false)`, [uid]); const h = await db.q('select seat, tiles from wd_hands where table_id=$1', [t1]); const g = await db.q('select state from wd_games where table_id=$1', [t1]); let sec = 'leesbaar'; try { await db.q('select * from wd_game_secret'); } catch { sec = 'geweigerd'; } await db.q('reset role'); await db.q('set role service_role'); return { h, g: g[0].state, sec }; };
+const va = await view(A);
+ok('Anna ziet alleen haar eigen hand', va.h.length === 1 && va.h[0].seat === 0, JSON.stringify(va.h.map(x => x.seat)));
+ok('openbare stand zonder handen/stapel', !('hands' in va.g) && !('closed' in va.g) && !('dealt' in va.g) && va.g.handCounts[2] === 5);
+ok('geheimen onleesbaar', va.sec === 'geweigerd');
+ok('coins na inleg', (await db.player(A)).coins === 675 && (await db.player(B)).coins === 475);
+// --- spelen: twee mensen die alleen hun eigen hand kennen
+const coins0 = (await db.player(A)).coins + (await db.player(B)).coins;
+let hands = 0, errs = [], lastHand = 1;
+for (let i = 0; i < 4000 && hands < 6; i++) {
+  NOW += 300;
+  for (const [uid, seat] of [[A, 0], [B, 2]]) {
+    const v = await view(uid); const g = v.g, my = v.h.find(x => x.seat === seat); if (!my) continue;
+    const mine = my.tiles.now; let a = null;
+    if (g.phase === 'claim' && g.waitReady) a = { type: 'ready' };
+    else if (g.phase === 'claim' && !g.callAt && !(g.picked || []).includes(seat)) a = { type: 'picked' };
+    else if (g.phase === 'claim' && g.callAt) { const c = g.CALLS ? null : null; a = { type: 'claim' }; }
+    else if (g.phase === 'play' && g.turn === seat) {
+      const e = g.ends; const fit = !e ? (g.startTile ? mine.filter(t => (t[0] === g.startTile[0] && t[1] === g.startTile[1]) || (t[0] === g.startTile[1] && t[1] === g.startTile[0])) : mine) : mine.filter(t => t.includes(e.L) || t.includes(e.R));
+      if (fit.length) { const t = fit[0]; a = { type: 'play', tile: t, side: e && !t.includes(e.L) ? 'R' : (e && !t.includes(e.R) ? 'L' : 'R') }; } else a = { type: 'pass' };
+    } else if (g.phase === 'handEnd') a = { type: 'next' };
+    if (a) { const er = await tryErr(() => H.act(uid, { table: t1, act: a })); if (er && er.startsWith('SERVERFOUT')) errs.push(er); }
+  }
+  await H.tick(A, { table: t1 });
+  const gg = await db.game(t1); if (gg.secret.handNo !== lastHand) { hands++; lastHand = gg.secret.handNo; }
+}
+ok('6 handen gespeeld zonder serverfouten', hands >= 6 && !errs.length, `handen ${hands} ${errs.slice(0, 2)}`);
+const gS = await db.game(t1), pot = gS.secret.pot || 0;
+const coins1 = (await db.player(A)).coins + (await db.player(B)).coins;
+ok('coins kloppen (wat weg is, ligt in de pot)', coins0 - 50 + 50 === coins0 && coins1 + pot - 50 === coins0 - 50 || coins1 + pot === coins0 + 50, `voor ${coins0} na ${coins1} pot ${pot}`);
+const led = await db.q('select user_id, sum(amount)::int s from wd_coin_ledger group by user_id');
+const pl = Object.fromEntries((await db.q('select user_id, coins from wd_players')).map(r => [r.user_id, r.coins]));
+ok('grootboek = saldo voor iedereen', led.every(r => pl[r.user_id] === r.s), JSON.stringify(led.map(r => [r.s, pl[r.user_id]])));
+const st = await db.q('select name, games, wins from wd_players where user_id in ($1,$2)', [A, B]);
+ok('statistieken bijgehouden', st.every(r => r.games >= 5), JSON.stringify(st));
+// --- tegelijk: vijf keer tick op hetzelfde moment, bij een tafel met bots
+const t2 = (await H.createTable(D, { mode: 'klassiek', target: 5 })).table; await H.start(D, { table: t2 });
+const before = (await db.game(t2)).secret;
+NOW += 60000;   // alles wat moest gebeuren, mag nu
+const res = await Promise.allSettled([1, 2, 3, 4, 5].map(() => H.tick(D, { table: t2 })));
+const after = (await db.game(t2)).secret;
+ok('vijf tegelijk: geen fouten', res.every(r => r.status === 'fulfilled'), JSON.stringify(res.filter(r => r.status === 'rejected').map(r => r.reason.message)));
+ok('vijf tegelijk: stand blijft geldig', after.handNo >= before.handNo && (await db.game(t2)).rev >= 2);
+// --- verlaten en stoppen
+await H.leave(B, { table: t1 });
+const after1 = await db.table(t1);
+ok('Bob verlaat: te weinig spelers, tafel dicht', after1.status === 'closed' && after1.reason === 'te weinig', after1.status + '/' + after1.reason);
+const sumAfter = (await db.player(A)).coins + (await db.player(B)).coins;
+ok('na afloop geen coins in de lucht', sumAfter === coins0 + 50, `${sumAfter} vs ${coins0 + 50}`);
+ok('Anna kan niet stoppen bij een andere tafel', !!(await tryErr(() => H.stop(A, { table: t2 }))));
+await H.stop(D, { table: t2 }); ok('eigenaar stopt', (await db.table(t2)).status === 'closed');
+// --- slapende tafel
+const t3 = (await H.createTable(A, { mode: 'klassiek' })).table; await db.q("update wd_tables set active_at = to_timestamp($1/1000.0) - interval '3 hours' where id=$2", [NOW, t3]);
+const sw = await H.sweep(); ok('slapende tafel dicht', (await db.table(t3)).status === 'closed' && (await db.table(t3)).reason === 'inactief');
+// --- blokkeren
+await H.adminPlayer(C, { player: D, status: 'geband' }); ok('geblokkeerd kan niet spelen', (await tryErr(() => H.createTable(D, { mode: 'klassiek' }))) === 'Je account is geblokkeerd.');
+console.log('SAMENVATTING', R.filter(Boolean).length, '/', R.length);
+await db.c.end();

@@ -1,0 +1,43 @@
+// Opslag voor de spelserver via Supabase (service-sleutel: alleen op de server).
+const must = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+
+export function supabaseDb(sb) {
+  return {
+    async player(uid) { return must(await sb.from('wd_players').select('*').eq('user_id', uid).maybeSingle()); },
+    async players(uids) { const rows = must(await sb.from('wd_players').select('*').in('user_id', uids)); return Object.fromEntries(rows.map(r => [r.user_id, r])); },
+    async settings() { return must(await sb.from('wd_settings').select('*').eq('id', 1).single()); },
+    async inviteCode() { return must(await sb.from('wd_settings_secret').select('invite_code').eq('id', 1).single()).invite_code; },
+    async nameTaken(name, uid) { const rows = must(await sb.from('wd_players').select('user_id,name').ilike('name', name.replace(/[%_\\]/g, c => '\\' + c))); return rows.some(r => r.user_id !== uid && r.name.trim().toLowerCase() === name.toLowerCase()); },
+    async insertPlayer(uid, name) { must(await sb.from('wd_players').insert({ user_id: uid, name })); },
+    async book(uid, amount, reason, table = null, hand = null) { return must(await sb.rpc('wd_book_coins', { _uid: uid, _amount: amount, _reason: reason, _table: table, _hand: hand })); },
+    async setBonusDay(uid, day, prev) {
+      let q = sb.from('wd_players').update({ bonus_day: day }).eq('user_id', uid);
+      q = prev ? q.eq('bonus_day', prev) : q.is('bonus_day', null);
+      return must(await q.select('user_id')).length === 1;
+    },
+    async table(id) { return must(await sb.from('wd_tables').select('*').eq('id', id).maybeSingle()); },
+    async insertTable(t) { return must(await sb.from('wd_tables').insert(t).select('id').single()).id; },
+    async updateTable(id, patch, expectedSeats) {
+      if (patch.seats && expectedSeats) {
+        const ok = must(await sb.rpc('wd_set_seats', { _table: id, _expected: expectedSeats, _seats: patch.seats }));
+        if (!ok) throw Object.assign(new Error('Iemand anders was je net voor. Probeer het nog eens.'), { user: true });
+        const rest = { ...patch }; delete rest.seats; if (!Object.keys(rest).length) return;
+        patch = rest;
+      }
+      must(await sb.from('wd_tables').update({ ...patch, active_at: new Date().toISOString() }).eq('id', id));
+    },
+    async game(id) {
+      const g = must(await sb.from('wd_games').select('rev').eq('table_id', id).maybeSingle()); if (!g) return null;
+      const s = must(await sb.from('wd_game_secret').select('secret').eq('table_id', id).maybeSingle()); if (!s) return null;
+      return { rev: g.rev, secret: s.secret };
+    },
+    async commit(o) {
+      return must(await sb.rpc('wd_commit_game', { _table: o.table, _rev: o.rev, _gid: o.gid, _hand_no: o.hand_no, _public: o.public, _secret: o.secret, _hands: o.hands, _book: o.book, _stats: o.stats, _table_patch: o.patch }));
+    },
+    async isAdmin(uid) { return !!must(await sb.rpc('has_role', { _user_id: uid, _role: 'admin' })); },
+    async adminLog(actor, action, target, details) { must(await sb.from('wd_admin_log').insert({ actor, action, target, details: details || null })); },
+    async saveSettings(s, code) { must(await sb.from('wd_settings').update({ ...s, updated_at: new Date().toISOString() }).eq('id', 1)); if (code) must(await sb.from('wd_settings_secret').update({ invite_code: code }).eq('id', 1)); },
+    async setStatus(uid, status) { must(await sb.from('wd_players').update({ status }).eq('user_id', uid)); },
+    async closeIdle(beforeIso) { return must(await sb.rpc('wd_close_idle', { _before: beforeIso })); },
+  };
+}
