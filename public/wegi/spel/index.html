@@ -350,7 +350,7 @@ const I18N_DICT = {
   'Frisdrank': 'Soda', 'Sapje': 'Juice', 'Kokosnoot': 'Coconut', 'Koffie': 'Coffee', 'Thee': 'Tea', 'Melk': 'Milk', 'Water': 'Water', 'Leeg': 'Empty',
   'Sigaret': 'Cigarette', 'Sigaar': 'Cigar', 'Joint': 'Joint', 'Alleen asbak': 'Ashtray only', 'Geen asbak': 'No ashtray',
   'Personage': 'Character', 'Man': 'Man', 'Vrouw': 'Woman', 'Kapsel': 'Hairstyle', 'Haarkleur': 'Hair colour', 'Huid': 'Skin', 'Kleur': 'Colour', 'Patroon': 'Pattern', 'Patroon boven': 'Top pattern', 'Patroon broek': 'Trouser pattern',
-  'Bovenkleding': 'Top', 'Broek': 'Trousers', 'Schoenen': 'Shoes', 'Lengte': 'Height', 'Klein (op kussen)': 'Short (on cushion)', 'Groot': 'Tall', 'Extra kleding': 'Extra clothing', 'Accessoires': 'Accessories', 'Snor': 'Moustache',
+  'Bovenkleding': 'Top', 'Broek': 'Trousers', 'Schoenen': 'Shoes', 'Lengte': 'Height', 'Klein (op kussen)': 'Short (on cushion)', 'Groot': 'Tall', 'Extra kleding': 'Extra clothing', 'Accessoires': 'Accessories', 'Snor': 'Moustache', 'Baard': 'Beard', 'Man (nieuw)': 'Man (new)', 'Vrouw (nieuw)': 'Woman (new)', 'Lang': 'Long', 'Knotjes': 'Buns', 'Scheiding': 'Side part',
   'Hoed': 'Hat', 'Strohoed': 'Straw hat', 'Pet': 'Cap', 'Kort': 'Short', 'Afro': 'Afro', 'Dreads': 'Dreads', 'Kaal': 'Bald', 'Origineel': 'Original',
   'Effen': 'Plain', 'Strepen': 'Stripes', 'Ruit': 'Check', 'Hawaï': 'Hawaiian', 'Camouflage': 'Camouflage', 'Curaçao': 'Curaçao', 'Denim': 'Denim', 'Gebreid': 'Knitted', 'Leer': 'Leather',
   'Tanktop': 'Tank top', 'Bodywarmer': 'Gilet', 'Trui': 'Sweater', 'Hoodie': 'Hoodie', 'Jas': 'Jacket', 'Lange jas': 'Long coat',
@@ -2126,7 +2126,7 @@ function buildPeopleEditor() {
     });
     r.appendChild(c); box.appendChild(r);
   };
-  row('Personage', 'model', [['man', 'Man'], ['vrouw', 'Vrouw']]);
+  row('Personage', 'model', [['man', 'Man'], ['vrouw', 'Vrouw'], ['q-man', 'Man (nieuw)'], ['q-vrouw', 'Vrouw (nieuw)']]);
   row('Huid', 'skin', Object.entries(SKINS).map(([k, v]) => [k, k, hex(v)]), true);
   row('Bovenkleding', 'top', Object.entries(CLOTH).map(([k, v]) => [k, k, hex(v)]), true);
   row('Patroon boven', 'topPat', Object.entries(PATTERNS));
@@ -2138,7 +2138,8 @@ function buildPeopleEditor() {
   row('Accessoires', 'acc', Object.entries(ACCS).filter(([k]) => cfg.model !== 'vrouw' || (k !== 'bril' && k !== 'koptelefoon')));
   row('Lengte', 'size', [['klein', 'Klein (op kussen)'], ['normaal', 'Normaal'], ['groot', 'Groot']]);
   row('Kapsel', 'hair', Object.entries(HAIRS[cfg.model] || HAIRS.man));
-  if (cfg.model !== 'vrouw') { row('Haarkleur', 'hairColor', Object.entries(HAIRCOL).map(([k, v]) => [k, k, hex(v)]), true); row('Snor', 'beard', [[true, 'Ja'], [false, 'Nee']]); }
+  if (cfg.model !== 'vrouw') row('Haarkleur', 'hairColor', Object.entries(HAIRCOL).map(([k, v]) => [k, k, hex(v)]), true);
+  if (cfg.model === 'man' || cfg.model === 'q-man') row(cfg.model === 'q-man' ? 'Baard' : 'Snor', 'beard', [[true, 'Ja'], [false, 'Nee']]);
 }
 let personBusy = Promise.resolve();
 function setPerson(seat, key, val) {
@@ -2375,7 +2376,7 @@ const PEOPLE_DEFAULT = {
 const SKINS = { licht: 0xf1c7a5, getint: 0xd9a47e, bruin: 0xb07a55, karamel: 0x96603e, donker: 0x6e4329, diep: 0x4a2c1c };
 const CLOTH = { wit: 0xf2efe6, grijs: 0x8c8c8c, zwart: 0x2a2a2e, blauw: 0x2a5d8f, navy: 0x1f2a3a, rood: 0xb0283a, geel: 0xf2c418, groen: 0x2f7d4a, oranje: 0xe8772e, roze: 0xe88aa8, paars: 0x6a3f8f, khaki: 0xb5a27a };
 const HAIRCOL = { zwart: 0x1b1612, bruin: 0x4a2e1c, blond: 0xc9a25e, rood: 0x8a3a1c, grijs: 0x9a9a9a };
-const HAIRS = { man: { hoed: 'Hoed', strohoed: 'Strohoed', pet: 'Pet', kort: 'Kort', afro: 'Afro', dreads: 'Dreads', kaal: 'Kaal' }, vrouw: { origineel: 'Origineel' } };   // bij dit model zit het haar vast aan het lichaam
+const HAIRS = { man: { hoed: 'Hoed', strohoed: 'Strohoed', pet: 'Pet', kort: 'Kort', afro: 'Afro', dreads: 'Dreads', kaal: 'Kaal' }, vrouw: { origineel: 'Origineel' }, 'q-man': { kort: 'Kort', scheiding: 'Scheiding', lang: 'Lang', kaal: 'Kaal' }, 'q-vrouw': { lang: 'Lang', knotjes: 'Knotjes', kort: 'Kort', scheiding: 'Scheiding', kaal: 'Kaal' } };   // bij dit model zit het haar vast aan het lichaam
 const PATTERNS = { effen: 'Effen', strepen: 'Strepen', ruit: 'Ruit', bloemen: 'Hawaï', camo: 'Camouflage', curacao: 'Curaçao', denim: 'Denim', gebreid: 'Gebreid', leer: 'Leer' };
 const patRough = p => p === 'leer' ? .32 : p === 'denim' ? .95 : .85;
 const SHOES = { zwart: 0x1e1e1e, bruin: 0x5a3a22, wit: 0xeeeeee, rood: 0xb0283a, blauw: 0x2a5d8f };
@@ -2383,7 +2384,15 @@ const SIZES = { klein: .9, normaal: 1, groot: 1.07 };
 const CUSHION = { auto: 'Automatisch', aan: 'Aan', uit: 'Uit' };
 const OUTER = { geen: 'Geen', tanktop: 'Tanktop', bodywarmer: 'Bodywarmer', trui: 'Trui', hoodie: 'Hoodie', jas: 'Jas', langejas: 'Lange jas' };
 const ACCS = { bril: '🕶️ Zonnebril', ketting: '📿 Ketting', horloge: '⌚ Horloge', armband: '💛 Armband', oorbellen: '✨ Oorbellen', bandana: '🏴‍☠️ Bandana', sjaal: '🧣 Sjaal', rugzak: '🎒 Rugzak', koptelefoon: '🎧 Koptelefoon' };
-const MODEL_FILE = { man: 'assets/man.glb', vrouw: 'assets/michelle.glb' };
+const MODEL_FILE = { man: 'assets/man.glb', vrouw: 'assets/michelle.glb', 'q-man': 'assets/q-man.glb', 'q-vrouw': 'assets/q-vrouw.glb' };
+// Quaternius-figuren (CC0): hun botten hebben Unreal-namen; die zetten we om naar de namen die de rest van de code gebruikt
+const isQ = m => m === 'q-man' || m === 'q-vrouw';
+const QBONES = { pelvis: 'Hips', spine_01: 'Spine', spine_02: 'Spine1', spine_03: 'Spine2', neck_01: 'Neck', Head: 'Head', thigh_l: 'LeftUpLeg', calf_l: 'LeftLeg', foot_l: 'LeftFoot', ball_l: 'LeftToeBase', thigh_r: 'RightUpLeg', calf_r: 'RightLeg', foot_r: 'RightFoot', ball_r: 'RightToeBase' };
+['l', 'r'].forEach(x => { const S = x === 'l' ? 'Left' : 'Right';
+  Object.assign(QBONES, { ['clavicle_' + x]: S + 'Shoulder', ['upperarm_' + x]: S + 'Arm', ['lowerarm_' + x]: S + 'ForeArm', ['hand_' + x]: S + 'Hand' });
+  [['thumb', 'Thumb'], ['index', 'Index'], ['middle', 'Middle'], ['ring', 'Ring'], ['pinky', 'Pinky']].forEach(([a, b]) => { for (let k = 1; k <= 3; k++) QBONES[a + '_0' + k + '_' + x] = S + 'Hand' + b + k; }); });
+// welk Quaternius-kapsel bij welke keuze hoort
+const QHAIR = { 'q-man': { kort: 'Buzzed', scheiding: 'SimpleParted', lang: 'Long' }, 'q-vrouw': { lang: 'Long', knotjes: 'Buns', kort: 'BuzzedFemale', scheiding: 'SimpleParted' } };
 // Online (net=1): de avatars komen van de server. AV.g = per stoel van de server de avatar van die speler (of null),
 // AV.bot = welke stoelen bots zijn. Je eigen avatar (stoel 0) bewaar je op de server, zodat iedereen hem ziet.
 const avG = l => (l + AV.my) % 4;
@@ -2623,13 +2632,23 @@ function buildChair(cushionH = 0) {
 }
 // Personage maken (meters, rechtop), met huid, kleding, patronen, schoenen en kapsel.
 async function makeCharacter(cfg) {
-  const file = MODEL_FILE[cfg.model] || MODEL_FILE.man, isMan = cfg.model !== 'vrouw';
+  const file = MODEL_FILE[cfg.model] || MODEL_FILE.man, Q = isQ(cfg.model), isMan = cfg.model !== 'vrouw' && cfg.model !== 'q-vrouw';
   gltfCache[file] = gltfCache[file] || loadGLB(file);
   const gl = await gltfCache[file];
   const model = SkeletonUtils.clone(gl.scene);
   const B = {}, morphs = [], skinHex = SKINS[cfg.skin] ?? SKINS.bruin;
+  const qBody = [], qHair = [];
   model.traverse(o => {
+    if (o.isBone && Q && QBONES[o.name]) o.name = QBONES[o.name];
     if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o;
+    if (Q && /^QHair_/.test(o.name)) qHair.push(o);
+    if (o.isMesh && Q) {   // Quaternius: huid kleuren, wenkbrauwen in de haarkleur; kleding en haar hieronder
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      o.material = o.material.clone(); const n = o.material.name || '';
+      if (/Superhero/.test(n)) { qBody.push(o); retint(o.material, new THREE.Color(skinHex).multiplyScalar(1.25).getHex(), false); }
+      else if (/Hair/.test(n)) { retint(o.material, HAIRCOL[cfg.hairColor] ?? HAIRCOL.zwart, true); o.material.alphaTest = .45; o.material.side = THREE.DoubleSide; }
+      return;
+    }
     if (o.isMesh) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
@@ -2656,7 +2675,24 @@ async function makeCharacter(cfg) {
   model.updateWorldMatrix(true, true);
   const hp = new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld), fp = new THREE.Vector3().setFromMatrixPosition(B.LeftFoot.matrixWorld);
   model.scale.multiplyScalar(1.62 / (hp.y - fp.y) * (isMan ? 1 : .92) * (SIZES[cfg.size] || 1)); model.updateWorldMatrix(true, true);
-  const hairKind = isMan ? cfg.hair : (cfg.hair === 'origineel' ? null : cfg.hair);
+  if (Q) {
+    // kapsel en baard: het gekozen stuk tonen, aan het hoofd vastmaken en kleuren
+    const want = (QHAIR[cfg.model] || {})[cfg.hair], col = HAIRCOL[cfg.hairColor] ?? HAIRCOL.zwart;
+    qHair.forEach(h => {
+      const k = h.name.replace('QHair_', ''), show = k === want || (k === 'Beard' && cfg.model === 'q-man' && !!cfg.beard);
+      if (!show) { h.parent && h.parent.remove(h); return; }
+      h.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); retint(m.material, col, true); m.material.alphaTest = .45; m.material.side = THREE.DoubleSide; m.castShadow = true; m.frustumCulled = false; } });
+      model.updateWorldMatrix(true, true); B.Head.attach(h);
+    });
+    // kleding: een dunne laag over het lichaam, in de gekozen kleur en het gekozen patroon
+    const body = qBody[0];
+    if (body) {
+      shellGarment(body, n => /^Spine|Shoulder$|^(Left|Right)Arm$/.test(n) || (cfg.outer === 'trui' || cfg.outer === 'hoodie' || cfg.outer === 'jas' || cfg.outer === 'langejas') && /ForeArm$/.test(n), CLOTH[cfg.top] ?? CLOTH.wit, cfg.topPat, .006, 0, { anyKeep: true });
+      shellGarment(body, n => /^Hips$|UpLeg$|^(Left|Right)Leg$/.test(n), CLOTH[cfg.bottom] ?? CLOTH.grijs, cfg.bottomPat, .0065, 0, { anyKeep: true });
+      if (cfg.model === 'q-man' || cfg.shoes) shellGarment(body, n => /Foot$|ToeBase$/.test(n), SHOES[cfg.shoes] ?? SHOES.zwart, 'leer', .008, 0, {});
+    }
+  }
+  const hairKind = Q ? null : isMan ? cfg.hair : (cfg.hair === 'origineel' ? null : cfg.hair);
   if (hairKind && hairKind !== 'hoed' && hairKind !== 'kaal') {
     const head = new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld);
     const rr = isMan ? .098 : .13, h = buildHair(hairKind, HAIRCOL[cfg.hairColor] ?? HAIRCOL.zwart, CLOTH[cfg.top] ?? 0x222222, rr);
@@ -2665,7 +2701,7 @@ async function makeCharacter(cfg) {
   }
   // extra kledingstuk en accessoires
   if (cfg.outer && cfg.outer !== 'geen') {
-    let src = null; model.traverse(o => { if (o.isSkinnedMesh && !src && (isMan ? /Outfit_Top/.test(o.material.name) : /Ch03/.test(o.material.name))) src = o; });
+    let src = null; model.traverse(o => { if (o.isSkinnedMesh && !src && (Q ? /Superhero/.test(o.material.name) : isMan ? /Outfit_Top/.test(o.material.name) : /Ch03/.test(o.material.name))) src = o; });
     // man: het bovenstuk is alleen kleding, dus alles bedekken (ook de panden van het jasje); vrouw: romp (en armen)
     const arms = n => /Arm|ForeArm/.test(n) && !/Hand/.test(n);
     const hex = CLOTH[cfg.outerColor] ?? CLOTH.zwart, o = cfg.outer;
@@ -2673,15 +2709,17 @@ async function makeCharacter(cfg) {
     const sleeveless = o === 'bodywarmer' || o === 'tanktop', coat = o === 'jas' || o === 'langejas';
     const tails = n => /^Hips$|UpLeg/.test(n);   // de panden van het jasje van de man
     let keepTop, opt = {};
-    if (isMan) {
+    if (Q) {
+      keepTop = n => /Spine|Shoulder/.test(n) || (!sleeveless && arms(n)) || (coat && /^Hips$|UpLeg/.test(n));
+    } else if (isMan) {
       keepTop = n => !/Hand/.test(n) && (!sleeveless || !arms(n)) && (coat || !tails(n));
       if (!coat) { opt.dropSrc = tails; opt.anyKeep = true; }          // trui/hoodie/tanktop/bodywarmer: geen panden eronder, de overgang wel bedekken
       if (o === 'langejas') { opt.stretch = tails; opt.stretchF = 1.9; }  // lange jas: panden verlengen
     } else {
       keepTop = n => /Spine|Shoulder/.test(n) || (!sleeveless && arms(n)) || (o !== 'tanktop' && /^Hips$/.test(n));
     }
-    if (src) shellGarment(src, keepTop, hex, cfg.outerPat, infl, isMan ? .9 : .5, opt);
-    if (o === 'langejas' && !isMan) {   // vrouw: het stuk over de bovenbenen
+    if (src) shellGarment(src, keepTop, hex, cfg.outerPat, Q ? infl + .006 : infl, Q ? 0 : isMan ? .9 : .5, opt);
+    if (o === 'langejas' && !isMan && !Q) {   // vrouw: het stuk over de bovenbenen
       let bot = null; model.traverse(m => { if (m.isSkinnedMesh && !bot && /Ch03/.test(m.material.name)) bot = m; });
       if (bot) shellGarment(bot, n => /^Hips$|UpLeg/.test(n), hex, cfg.outerPat, infl * .9, .4);
     }
