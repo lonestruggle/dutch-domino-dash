@@ -1265,6 +1265,7 @@ export type Database = {
       wd_tables: {
         Row: {
           active_at: string
+          allow_watch: boolean
           bot_level: string
           claim_sec: number
           created_at: string
@@ -1283,6 +1284,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active_at?: string
+          allow_watch?: boolean
           bot_level?: string
           claim_sec?: number
           created_at?: string
@@ -1300,6 +1302,7 @@ export type Database = {
         }
         Update: {
           active_at?: string
+          allow_watch?: boolean
           bot_level?: string
           claim_sec?: number
           created_at?: string
@@ -1316,6 +1319,36 @@ export type Database = {
           target?: number
         }
         Relationships: []
+      }
+      wd_watchers: {
+        Row: {
+          hidden: boolean
+          seen_at: string
+          table_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          hidden?: boolean
+          seen_at?: string
+          table_id: string
+          user_id: string
+        }
+        Update: {
+          hidden?: boolean
+          seen_at?: string
+          table_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wd_watchers_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "wd_tables"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -1600,7 +1633,9 @@ export type Database = {
         Returns: number
       }
       wd_is_staff: { Args: { _uid: string }; Returns: boolean }
+      wd_may_watch: { Args: { _table: string; _uid: string }; Returns: boolean }
       wd_plays_at: { Args: { _table: string; _uid: string }; Returns: boolean }
+      wd_seated: { Args: { _table: string; _uid: string }; Returns: boolean }
       wd_set_seats: {
         Args: { _expected: Json; _seats: Json; _table: string }
         Returns: boolean
