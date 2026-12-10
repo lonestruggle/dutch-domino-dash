@@ -9,9 +9,6 @@ import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
-import DominoTileDemo from "./components/DominoTileDemo";
-import CanvasDemo from "./pages/CanvasDemo";
-import TableDemo from "./pages/TableDemo";
 import MensRedirect from "./pages/MensRedirect";
 import { GameVisualControls } from "@/components/GameVisualControls";
 import WegiHome from "./pages/WegiHome";
@@ -35,7 +32,7 @@ console.log('App.tsx: QueryClient created successfully');
 // Hide visual controls on certain routes
 const ConditionalControls: React.FC = () => {
   const location = useLocation();
-  const hideOn = ['/scoreboard', '/tafel-demo', '/wegi'];
+  const hideOn = ['/scoreboard', '/wegi'];
   const shouldHide = hideOn.some((p) => location.pathname.startsWith(p));
   if (shouldHide) return null;
   return <GameVisualControls />;
@@ -62,9 +59,9 @@ const App = () => {
                 <Route path="/lobby/:lobbyId" element={<Navigate to="/wegi" replace />} />
                 <Route path="/game/:gameId" element={<Navigate to="/wegi" replace />} />
                 <Route path="/scoreboard" element={<Navigate to="/wegi/ranglijst" replace />} />
-                <Route path="/demo" element={<DominoTileDemo />} />
-                <Route path="/canvas-demo" element={<CanvasDemo />} />
-                <Route path="/tafel-demo" element={<TableDemo />} />
+                <Route path="/demo" element={<Navigate to="/wegi" replace />} />
+                <Route path="/canvas-demo" element={<Navigate to="/wegi" replace />} />
+                <Route path="/tafel-demo" element={<Navigate to="/wegi" replace />} />
                 <Route path="/mens" element={<MensRedirect />} />
                 <Route path="/wegi" element={<WegiHome />} />
                 <Route path="/wegi/tafel/:id" element={<WegiTable />} />
