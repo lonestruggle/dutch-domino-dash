@@ -2992,6 +2992,7 @@ async function buildPerson(seat) {
     mixer = new THREE.AnimationMixer(ch.model); dance = mixer.clipAction(upper); dance.setLoop(THREE.LoopRepeat);
   }
   people[seat] = { rest: ch.rest, seat, holder, model: ch.model, B: ch.B, base: snapshot(ch.B), morphs: ch.morphs, mixer, dance, look: new THREE.Vector2(), reach: 0, reachTo: new THREE.Vector3(), gesture: null, gT: 0, mood: 0, phase: Math.random() * 10 };
+  people[seat].modelPos = ch.model.position.clone();
 }
 // Avatars staan tijdelijk uit. Alleen een admin kan ze aanzetten (op de echte site: canAccessDevTools).
 let IS_ADMIN = window.top === window || /[?&]admin=1/.test(location.search);
@@ -3096,6 +3097,15 @@ function updatePeople(now) {
     rotWorld(B.Neck, up, p.look.x * .4 + gYaw * .5); rotWorld(B.Head, up, p.look.x * .5 + gYaw * .5);
     const r2 = _v2.set(1, 0, 0).applyQuaternion(B.Head.getWorldQuaternion(new THREE.Quaternion())).normalize();
     rotWorld(B.Head, right, (p.look.y + gPitch) * .8);
+    // klap uit de opname: romp, hoofd en benen, en hoe ver iemand opstaat
+    const mo = p.mo ? moEval(p, now) : null;
+    if (p.modelPos) p.model.position.copy(p.modelPos);
+    if (mo) {
+      if (mo.pose.hips && p.mo.hips) { const h = mo.pose.hips; p.model.position.add(new THREE.Vector3(h.x * .4, Math.max(0, h.y), THREE.MathUtils.clamp(h.z, -.04, .1)).multiplyScalar(mo.w * p.mo.hips)); }
+      p.model.updateMatrixWorld(true);
+      for (const [b, c] of MO_BODY) if (mo.pose[b] && B[b] && B[c]) blendAim(B[b], B[c], mo.pose[b].clone().applyQuaternion(holder.quaternion), mo.w * (b === 'Neck' ? .45 : 1));
+      if (p.mo.legs) for (const [b, c] of MO_LEGS) if (mo.pose[b] && B[b] && B[c]) blendAim(B[b], B[c], mo.pose[b].clone().applyQuaternion(holder.quaternion), mo.w * p.mo.legs);
+    }
     // armen: reiken naar de tafel of juichen
     // armen: elke frame de handen op schoot houden (ook als het lichaam ademt), tenzij ze iets anders doen
     const toW = v => holder.localToWorld(v.clone());
@@ -3144,7 +3154,7 @@ function updatePeople(now) {
       }
     }
     // emote: de avatar doet het zelf (klappen, handen voor de ogen, juichen…)
-    if (p.gesture && ARM_GESTURES.has(p.gesture) && p.reach < .01 && !p.sip) {
+    if (p.gesture && ARM_GESTURES.has(p.gesture) && p.reach < .01 && !p.sip && !p.mo) {
       const g = Math.max(0, (now - p.gT) / 1000), env = Math.min(1, g / .3) * Math.min(1, Math.max(0, (2.4 - g) / .35));
       const hl = holder.worldToLocal(new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld)), at = (x, y, z) => holder.localToWorld(new THREE.Vector3(hl.x + x, hl.y + y, hl.z + z));
       let L = null, R = null;
@@ -3161,17 +3171,29 @@ function updatePeople(now) {
       else if (k === 'bang') { const up = Math.max(0, Math.sin(g * 7)); R = holder.localToWorld(new THREE.Vector3(-.15, (p.rest ? p.rest.R.y : .6) + .12 + up * .25, SEAT_BACK + .1)); if (g > .3 && Math.sin(g * 7) < -.95 && !p.bangT) { p.bangT = now; try { sKnock(); } catch (e) {} shake = Math.max(shake, .08); } if (Math.sin(g * 7) > 0) p.bangT = 0; }
       if (L) goL = goL.clone().lerp(L, env); if (R) goR = goR.clone().lerp(R, env);
     }
+    const moHand = mo && p.mo && p.mo.hand ? p.mo.hand(now) : null;
+    if (moHand) { if (p.mo.side === 'Left') goL = moHand; else goR = moHand; }
     // de handen bewegen veerkrachtig naar hun doel: vloeiend op gang komen en afremmen, nooit verspringen
     const flatL = goL === restL, flatR = goR === restR;
     const wBase = p.gesture && ARM_GESTURES.has(p.gesture) ? 26 : p.reach > .01 ? 20 : 10;
-    const sL = springTo(p.sprL || (p.sprL = {}), goL, dt, p.sip && p.sip.side === 'Left' ? 26 : wBase), sR = springTo(p.sprR || (p.sprR = {}), goR, dt, p.sip && p.sip.side === 'Right' ? 26 : wBase);
+    const wL = moHand && p.mo.side === 'Left' ? 34 : p.sip && p.sip.side === 'Left' ? 26 : wBase, wR = moHand && p.mo.side === 'Right' ? 34 : p.sip && p.sip.side === 'Right' ? 26 : wBase;
+    const sL = springTo(p.sprL || (p.sprL = {}), goL, dt, wL), sR = springTo(p.sprR || (p.sprR = {}), goR, dt, wR);
     let pL = poleL, pR = poleR;
     if (p.sip) {   // bij het drinken hangt de elleboog naar beneden (niet opzij omhoog)
       const e = (now - p.sip.t0) / 1000, k = THREE.MathUtils.smoothstep(e, 0, .7) * (1 - THREE.MathUtils.smoothstep(e, 5.1, 5.9));
       const down = new THREE.Vector3(p.sip.sx * .45, -1, -.05).applyQuaternion(holder.quaternion).normalize();
       if (p.sip.side === 'Left') pL = poleL.clone().lerp(down, k).normalize(); else pR = poleR.clone().lerp(down, k).normalize();
     }
+    if (moHand) {   // bij de klap wijst de elleboog naar buiten en omlaag
+      const sx = p.mo.side === 'Left' ? 1 : -1, dn = new THREE.Vector3(sx * .7, -.6, -.3).applyQuaternion(holder.quaternion).normalize();
+      if (p.mo.side === 'Left') pL = dn; else pR = dn;
+    }
     ik2(B, 'Left', sL, pL); ik2(B, 'Right', sR, pR);
+    if (mo) {   // de andere arm doet wat de man in de opname deed (balans houden)
+      const off = p.mo.side === 'Left' ? 'Right' : 'Left';
+      [[off + 'Arm', off + 'ForeArm'], [off + 'ForeArm', off + 'Hand']].forEach(([b, c]) => { if (mo.pose[b] && B[b] && B[c]) blendAim(B[b], B[c], mo.pose[b].clone().applyQuaternion(holder.quaternion), mo.w * .85); });
+      if (moHand) { const sd = p.mo.side, hb = B[sd + 'Hand'], mm = B[sd + 'HandMiddle1']; if (hb && mm) aimBone(hb, mm, new THREE.Vector3(0, -.75, .65).applyQuaternion(holder.quaternion).normalize()); curlFingers(B, sd, .8); }
+    }
     if (sipGlass) {
       const sd = p.sip.side, sx = p.sip.sx, hb = B[sd + 'Hand'], m = B[sd + 'HandMiddle1'], tq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -sipGlass.th);
       if (sipGlass.held && hb && m) aimBone(hb, m, new THREE.Vector3(-sx * .55, -.05, .85).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -sipGlass.th * .35)).applyQuaternion(holder.quaternion).normalize());   // vingers om de voorkant van het glas
@@ -3180,10 +3202,10 @@ function updatePeople(now) {
       g.position.copy(toW(sipGlass.base.clone().lerp(fromHand, sipGlass.hold)));
       g.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(right, -sipGlass.th).multiply(p.sip.homeQ));
     }
-    if (flatL && !(p.sip && p.sip.side === 'Left')) flatHand(B, 'Left', holder.quaternion, -1); if (flatR && !(p.sip && p.sip.side === 'Right')) flatHand(B, 'Right', holder.quaternion, 1);
+    if (flatL && !(p.sip && p.sip.side === 'Left') && !mo) flatHand(B, 'Left', holder.quaternion, -1); if (flatR && !(p.sip && p.sip.side === 'Right') && !mo) flatHand(B, 'Right', holder.quaternion, 1);
     if (sipGlass && !sipGlass.held) flatHand(B, p.sip.side, holder.quaternion, p.sip.side === 'Left' ? -1 : 1);   // op weg naar het glas en terug: hand ontspannen, niet gespreid
     // af en toe een slok nemen (alleen als ze iets te drinken hebben en niet bezig zijn)
-    if (!p.sip && !paused && p.reach < .01 && !p.gesture && !(phase === 'play' && current === p.seat) && now > (p.nextSip || (p.nextSip = now + 8000 + Math.random() * 20000))) {
+    if (!p.sip && !p.mo && !paused && p.reach < .01 && !p.gesture && !(phase === 'play' && current === p.seat) && now > (p.nextSip || (p.nextSip = now + 8000 + Math.random() * 20000))) {
       p.nextSip = now + 18000 + Math.random() * 30000;
       const h = HOLDERS.find(x => x.seat === p.seat);
       if (h && h.drink && h.type && h.type !== 'munten') startSip(p, h);
@@ -3240,9 +3262,68 @@ function startSip(p, h) {
   p.sip = { t0: performance.now(), home: g.position.clone(), rotY: g.rotation.y, homeQ: g.quaternion.clone(), homeL, sx, side: sx > 0 ? 'Left' : 'Right',
     H: Math.min(.16, (box.max.y - box.min.y) / U), r: Math.min(.045, Math.max(.02, (box.max.x - box.min.x) / 2 / U * .9)) };
 }
+// ===== De klap uit een echte opname: Caribisch domino, iemand staat op en slaat de steen op tafel =====
+// Vier houdingen uit de opname (opstaan, arm omhoog, klap, na de klap), als richting per bot (x = links, y = omhoog, z = naar de tafel).
+// Ze worden vloeiend in elkaar overgezet; de hand met de steen volgt een eigen baan, zodat de steen precies op zijn plek komt.
+const SLAM_KEYS = {"rise": {"Spine": [-0.137, 0.751, 0.646], "Spine1": [-0.12, 0.754, 0.646], "Spine2": [-0.14, 0.749, 0.647], "Neck": [-0.228, 0.653, 0.723], "LeftArm": [0.464, -0.194, -0.865], "LeftForeArm": [0.546, -0.814, -0.198], "RightArm": [-0.352, -0.933, 0.072], "RightForeArm": [0.595, 0.185, 0.783], "LeftUpLeg": [0.131, -0.76, 0.637], "LeftLeg": [0.115, -0.737, -0.666], "RightUpLeg": [0.125, -0.729, 0.673], "RightLeg": [0.121, -0.688, -0.716], "hips": [-0.028, 0.182, 0.114]}, "up": {"Spine": [0.104, 0.906, 0.41], "Spine1": [0.104, 0.906, 0.41], "Spine2": [0.113, 0.904, 0.412], "Neck": [0.016, 0.897, 0.441], "LeftArm": [0.751, -0.66, -0.015], "LeftForeArm": [0.656, -0.742, 0.139], "RightArm": [-0.919, 0.39, 0.051], "RightForeArm": [-0.071, 0.055, 0.996], "LeftUpLeg": [-0.051, -0.514, 0.856], "LeftLeg": [-0.093, -0.872, -0.481], "RightUpLeg": [-0.059, -0.532, 0.845], "RightLeg": [-0.085, -0.896, -0.435], "hips": [0.209, 0.153, -0.116]}, "hit": {"Spine": [0.149, 0.922, 0.358], "Spine1": [0.124, 0.926, 0.358], "Spine2": [0.153, 0.92, 0.361], "Neck": [0.247, 0.777, 0.579], "LeftArm": [0.326, -0.857, -0.399], "LeftForeArm": [0.302, -0.895, -0.328], "RightArm": [-0.585, -0.718, 0.376], "RightForeArm": [0.396, -0.703, 0.591], "LeftUpLeg": [-0.069, -0.455, 0.888], "LeftLeg": [-0.13, -0.888, -0.44], "RightUpLeg": [-0.071, -0.463, 0.884], "RightLeg": [-0.13, -0.895, -0.426], "hips": [0.353, 0.142, -0.203]}, "after": {"Spine": [0.179, 0.925, 0.334], "Spine1": [0.146, 0.931, 0.334], "Spine2": [0.178, 0.925, 0.336], "Neck": [0.034, 0.897, 0.44], "LeftArm": [-0.03, -0.821, -0.57], "LeftForeArm": [-0.084, -0.955, -0.283], "RightArm": [-0.506, -0.854, 0.122], "RightForeArm": [0.339, -0.877, 0.34], "LeftUpLeg": [-0.084, -0.434, 0.897], "LeftLeg": [-0.167, -0.891, -0.422], "RightUpLeg": [-0.089, -0.439, 0.894], "RightLeg": [-0.165, -0.894, -0.416], "hips": [0.307, 0.247, -0.205]}};
+const MO_BODY = [['Spine', 'Spine1'], ['Spine1', 'Spine2'], ['Spine2', 'Neck'], ['Neck', 'Head']], MO_LEGS = [['LeftUpLeg', 'LeftLeg'], ['LeftLeg', 'LeftFoot'], ['RightUpLeg', 'RightLeg'], ['RightLeg', 'RightFoot']];
+const moMir = n => n.startsWith('Left') ? 'Right' + n.slice(4) : n.startsWith('Right') ? 'Left' + n.slice(5) : n;
+function moPose(name, mirror) { if (!name) return null; const k = SLAM_KEYS[name], o = {}; for (const b in k) { const v = k[b]; o[mirror && b !== 'hips' ? moMir(b) : b] = new THREE.Vector3(mirror && b !== 'hips' ? -v[0] : v[0], v[1], v[2]); } return o; }
+function moEval(p, now) {
+  const mo = p.mo, e = now - mo.t0, tr = mo.track;
+  if (e >= tr[tr.length - 1][0]) { p.mo = null; return null; }
+  let i = 0; while (i < tr.length - 2 && e >= tr[i + 1][0]) i++;
+  const [ta, na, wa] = tr[i], [tb, nb, wb] = tr[i + 1], k = THREE.MathUtils.smoothstep(e, ta, tb);
+  const A = moPose(na, mo.mirror), Bp = moPose(nb, mo.mirror), pose = {};
+  for (const key of new Set([...Object.keys(A || {}), ...Object.keys(Bp || {})])) {
+    const a = A && A[key], b = Bp && Bp[key];
+    if (key === 'hips') pose.hips = (a || new THREE.Vector3()).clone().lerp(b || new THREE.Vector3(), k);
+    else pose[key] = a && b ? a.clone().lerp(b, k).normalize() : (a || b).clone();
+  }
+  const wA = na ? wa : 0, wB = nb ? wb : 0;
+  return { pose, w: wA + (wB - wA) * k, e };
+}
 function personGesture(seat, kind, dur) { const p = people[seat]; if (!p) return; p.gesture = kind; p.gT = performance.now(); }
 const EMO_GESTURE = { '😂': 'laugh', '🤣': 'laugh', '😎': 'cool', '🔥': 'cheer', '🎉': 'cheer', '🥳': 'cheer', '💪': 'flex', '👏': 'clap', 'Bon hunga!': 'cheer', '😤': 'bang', '😡': 'bang', '😭': 'cry', '🙈': 'peek', '😱': 'shock', '🤯': 'shock', 'Kapot!': 'talk', 'Hala!': 'talk', 'Pas!': 'talk', 'Pas pas!': 'talk', '🙏': 'pray', '🤫': 'shh', '😴': 'sleep', '💥': 'bang' };
 const ARM_GESTURES = new Set(['laugh', 'cool', 'flex', 'clap', 'bang', 'cry', 'peek', 'shock', 'pray', 'shh', 'sleep']);
+// Klap met het hele lichaam (alleen als het figuur er is): opstaan (bij mega), steen in de hand hoog optillen, en dan BAM.
+const moReady = seat => !TURBO && !INSTANT && avatarsOn() && people[seat] && !people[seat].hiddenForShow && !people[seat].dancing;
+async function moSlam(seat, t, target, q, yaw, mega) {
+  const p = people[seat], H = p.holder, m = t.mesh, T0 = performance.now();
+  if (p.sip) { const h = HOLDERS.find(x => x.seat === seat); if (h && h.drink) { h.drink.position.copy(p.sip.home); h.drink.quaternion.copy(p.sip.homeQ); } p.sip = null; }
+  p.reach = 0; p.gesture = null; H.updateMatrixWorld(true);
+  const tgtW = new THREE.Vector3(...target), tl = H.worldToLocal(tgtW.clone()), side = tl.x > .1 ? 'Left' : 'Right', sx = side === 'Left' ? 1 : -1;
+  const sh = H.worldToLocal(new THREE.Vector3().setFromMatrixPosition(p.B[side + 'Arm'].matrixWorld));
+  const rest = (p.rest ? p.rest[side === 'Left' ? 'L' : 'R'] : new THREE.Vector3(sx * HAND_REST.x, HAND_REST.y, HAND_REST.z)).clone(), rise = mega ? .16 : 0;
+  const chest = new THREE.Vector3(sx * .2, sh.y - .1 + rise * .6, .3), over = new THREE.Vector3(sx * .2, sh.y + (mega ? .3 : .12) + rise, mega ? .14 : .22), hit = new THREE.Vector3(sx * .14, .8, SEAT_BACK + .12);
+  const D = mega ? { grab: 480, up: 1250, hold: 1520, hit: 1650, back: 2700 } : { grab: 300, up: 600, hold: 690, hit: 790, back: 1500 };
+  const sm = x => x * x * (3 - 2 * x), seg = (e, a, b) => THREE.MathUtils.clamp((e - a) / (b - a), 0, 1);
+  const handL = e => {
+    if (e < D.grab) return rest.clone().lerp(chest, sm(seg(e, 0, D.grab)));
+    if (e < D.up) return chest.clone().lerp(over, sm(seg(e, D.grab, D.up)));
+    if (e < D.hold) return over.clone().add(new THREE.Vector3(0, Math.sin((e - D.up) / 35) * .012, 0));   // even inhouden… spanning
+    if (e < D.hit) { const k = seg(e, D.hold, D.hit); return over.clone().lerp(hit, k * k); }
+    return hit.clone().lerp(rest, sm(seg(e, D.hit + 160, D.back - 150)));
+  };
+  p.mo = { t0: T0, side, mirror: side === 'Left', hips: mega ? 1 : 0, legs: mega ? .8 : 0,
+    track: mega ? [[0, null, 0], [550, 'rise', 1], [1250, 'up', 1], [1520, 'up', 1], [1650, 'hit', 1], [1820, 'after', 1], [2700, null, 0]]
+                : [[0, null, 0], [420, 'up', .5], [690, 'up', .5], [790, 'hit', .55], [940, 'after', .45], [1500, null, 0]],
+    hand: now => H.localToWorld(handL(now - T0)) };
+  // de steen: eerst naar de hand, dan in de hand mee omhoog, bij de klap uit de hand naar zijn plek op tafel
+  const hb = p.B[side + 'Hand'], held = () => { const l = H.worldToLocal(new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld)).add(new THREE.Vector3(-sx * .01, -.075, .05)); return H.localToWorld(l); };
+  const p0 = m.position.clone(), q0 = m.quaternion.clone(), qHold = quat(-.5, yaw); let from = null, fromQ = null;
+  await tween(D.hit, k => {
+    const e = k * D.hit;
+    if (e < D.grab) { const j = sm(seg(e, 0, D.grab)); m.position.lerpVectors(p0, held(), j); m.quaternion.slerpQuaternions(q0, qHold, j); }
+    else if (e < D.hold) { m.position.copy(held()); m.quaternion.copy(qHold); }
+    else if (k < 1) { if (!from) { from = m.position.clone(); fromQ = m.quaternion.clone(); } const j = seg(e, D.hold, D.hit); m.position.lerpVectors(from, tgtW, j * j); m.quaternion.slerpQuaternions(fromQ, q, j); }
+    else { m.position.copy(tgtW); m.quaternion.copy(q); }
+  }, k => k);
+  m.position.copy(tgtW); m.quaternion.copy(q);
+  if (mega) { sBoom(); sClack(1.6); setTimeout(() => sBoom(), 90); shake = 1.15; dust(m.position, 60, 0xffe6b0); dust(m.position, 24, 0xffb347); quake(m.position, t, true); quakeUntil = performance.now() + 2600; }
+  else { sBoom(); sClack(1.4); shake = .5; dust(m.position, 34, 0xffe6b0); dust(m.position, 10, 0xffb347); quake(m.position, t); quakeUntil = performance.now() + 1500; }
+  const y0 = m.position.y; await tween(mega ? 300 : 240, k => { m.position.y = y0 + Math.sin(Math.PI * k) * (mega ? .45 : .3) * (1 - k); });
+}
 async function personReach(seat, point) {
   const p = people[seat]; if (!p) return;
   p.reachTo.copy(point); p.reachTo.y = 2.4;   // boven de stenen blijven
@@ -4590,10 +4671,12 @@ async function playMove(seat, mv, fx = 'normal') {
   const p = { x: pose.c[0], z: pose.c[1], yaw: pose.yaw };
   t.state = 'board'; board.push(t);
   layoutRack(seat, 300);
-  personReach(seat, new THREE.Vector3(p.x, 1, p.z));
+  const moOk = (fx === 'mega' || fx === 'slam') && moReady(seat);   // met figuur: de klap met het hele lichaam
+  if (!moOk) personReach(seat, new THREE.Vector3(p.x, 1, p.z));
   const [jx, jz] = jPos(t, p.x, p.z); p.x = jx; p.z = jz; p.yaw = jYaw(t, p.yaw);
   const m = t.mesh, target = [p.x, T / 2, p.z], q = Q_UP(p.yaw); t.boardQ = q.clone(); t.boardP = target.slice();
-  if (fx === 'mega') {   // de mega-klap: hoog optillen, even wachten… BAM
+  if (moOk) await moSlam(seat, t, target, q, p.yaw, fx === 'mega');
+  else if (fx === 'mega') {   // de mega-klap: hoog optillen, even wachten… BAM
     await moveTile(t, [p.x, 5.2, p.z], quat(-.5, p.yaw), 620, .8, easeOut);
     const p0 = m.position.clone(), q0 = m.quaternion.clone();
     await tween(320, k => { m.position.y = p0.y + Math.sin(k * Math.PI * 4) * .08 + k * .4; });
