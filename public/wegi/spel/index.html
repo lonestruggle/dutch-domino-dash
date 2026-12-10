@@ -2848,25 +2848,41 @@ function updatePeople(now) {
     }
     if (p.dancing) { p.mixer.update(paused ? 0 : dt); if (now > p.dancing) { p.dance.fadeOut(.5); setTimeout(() => { p.dance.stop(); }, 520); p.dancing = 0; } else return; }
     Object.entries(base).forEach(([k, q]) => B[k].quaternion.copy(q));
+    if (B._fq) B._fq.forEach(([b, q]) => b.quaternion.copy(q));
     holder.updateMatrixWorld(true);
     const right = _v1.set(1, 0, 0).applyQuaternion(holder.quaternion).clone(), up = new THREE.Vector3(0, 1, 0);
-    // ademen en een beetje wiegen
-    rotWorld(B.Spine2, right, Math.sin(t * 1.4) * .025);
-    rotWorld(B.Spine, up, Math.sin(t * .35) * .04);
+    // ademen, wiegen en af en toe anders gaan zitten: rustige, doorlopende bewegingen (nooit schokkerig)
+    const nz = (a, b) => Math.sin(t * a + b) * .6 + Math.sin(t * a * 1.73 + b * 2.1) * .3 + Math.sin(t * a * 3.1 + b * .7) * .1;
+    const fwdW = new THREE.Vector3(0, 0, 1).applyQuaternion(holder.quaternion), breath = Math.sin(t * 1.25);
+    if (!p.post || now > p.post.next) p.post = { next: now + 7000 + Math.random() * 9000, lean: (Math.random() - .4) * .06, twist: (Math.random() - .5) * .08, hand: [0, 1, 2, 3].map(() => (Math.random() - .5) * .05) };
+    const ke = 1 - Math.exp(-dt * 1.4);
+    p.pLean = (p.pLean ?? 0) + (p.post.lean - (p.pLean ?? 0)) * ke; p.pTwist = (p.pTwist ?? 0) + (p.post.twist - (p.pTwist ?? 0)) * ke;
+    rotWorld(B.Spine2, right, breath * .022);
+    if (B.LeftShoulder) rotWorld(B.LeftShoulder, fwdW, breath * .012); if (B.RightShoulder) rotWorld(B.RightShoulder, fwdW, -breath * .012);
+    p.twist = (p.twist || 0) + (((p.reachSide === 'Left' ? 1 : -1) * p.reach * .14) - (p.twist || 0)) * (1 - Math.exp(-dt * 6));
+    rotWorld(B.Spine, up, nz(.21, p.phase) * .035 + p.pTwist + p.twist);
     // voorover leunen bij nadenken / reiken
     const thinking = phase === 'play' && current === p.seat;
-    p.lean = THREE.MathUtils.lerp(p.lean || 0, (thinking ? .05 : 0) + p.reach * .16, .08);
+    const leanGoal = (thinking ? .06 : 0) + p.reach * .16 + p.pLean + nz(.13, p.phase + 3) * .015;
+    p.lean = (p.lean || 0) + (leanGoal - (p.lean || 0)) * (1 - Math.exp(-dt * 5));
     rotWorld(B.Spine, right, p.lean);
-    // kijken: naar wie aan de beurt is, of naar het midden van de tafel
+    // kijken: naar wie aan de beurt is, het midden van de tafel, of af en toe even naar een ander
     const head = new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld);
-    let target = new THREE.Vector3(0, 0, 0);
-    if (phase === 'play' && current !== p.seat) { const s = SEATS[current]; target.set(s.rack[0] * 1.6, 4, s.rack[1] * 1.6); }
+    if (!p.glance || now > p.glance.until) {
+      const others = [0, 1, 2, 3].filter(s => s !== p.seat && people[s]);
+      p.glance = { until: now + 1800 + Math.random() * 3800, seat: Math.random() < .3 && others.length ? others[Math.floor(Math.random() * others.length)] : -1, off: new THREE.Vector3((Math.random() - .5) * 7, 0, (Math.random() - .5) * 7) };
+    }
+    let target = new THREE.Vector3().copy(p.glance.off);
+    if (p.glance.seat >= 0 && people[p.glance.seat]) target.setFromMatrixPosition(people[p.glance.seat].B.Head.matrixWorld);
+    else if (phase === 'play' && current !== p.seat) { const s = SEATS[current]; target.set(s.rack[0] * 1.6, 4, s.rack[1] * 1.6); }
     if (p.reach > .05) target.copy(p.reachTo);
+    if (p.sip) target.copy(head).addScaledVector(fwdW, 20).y -= 3;
     const dir = target.sub(head).normalize();
     const inv = holder.quaternion.clone().invert(), ld = dir.clone().applyQuaternion(inv);
     const yaw = THREE.MathUtils.clamp(Math.atan2(ld.x, ld.z), -1, 1), pitch = THREE.MathUtils.clamp(Math.asin(-ld.y), -.2, .7);
-    p.look.x = THREE.MathUtils.lerp(p.look.x, yaw, .06); p.look.y = THREE.MathUtils.lerp(p.look.y, pitch, .06);
-    let gYaw = 0, gPitch = 0;
+    const kl = 1 - Math.exp(-dt * (p.reach > .05 ? 7 : 3.2));
+    p.look.x += (yaw - p.look.x) * kl; p.look.y += (pitch - p.look.y) * kl;
+    let gYaw = nz(.47, p.phase + 7) * .03, gPitch = nz(.41, p.phase + 11) * .02;
     // gebaren
     if (p.gesture) {
       const g = Math.max(0, (now - p.gT) / 1000);
@@ -2890,7 +2906,11 @@ function updatePeople(now) {
     // armen: reiken naar de tafel of juichen
     // armen: elke frame de handen op schoot houden (ook als het lichaam ademt), tenzij ze iets anders doen
     const toW = v => holder.localToWorld(v.clone());
-    const restL = toW(p.rest ? p.rest.L : new THREE.Vector3(HAND_REST.x, HAND_REST.y, HAND_REST.z)), restR = toW(p.rest ? p.rest.R : new THREE.Vector3(-HAND_REST.x, HAND_REST.y, HAND_REST.z));
+    // handen op schoot, met een kleine eigen verschuiving per persoon (verandert af en toe, heel rustig)
+    const ho = p.post.hand, drift = (i, a) => ho[i] + nz(a, p.phase + i * 1.9) * .006;
+    const restLl = (p.rest ? p.rest.L : new THREE.Vector3(HAND_REST.x, HAND_REST.y, HAND_REST.z)), restRl = (p.rest ? p.rest.R : new THREE.Vector3(-HAND_REST.x, HAND_REST.y, HAND_REST.z));
+    p.hOff = p.hOff || [0, 0, 0, 0]; for (let i = 0; i < 4; i++) p.hOff[i] += (drift(i, .3 + i * .05) - p.hOff[i]) * ke;
+    const restL = toW(restLl.clone().add(new THREE.Vector3(p.hOff[0], 0, p.hOff[1]))), restR = toW(restRl.clone().add(new THREE.Vector3(p.hOff[2], 0, p.hOff[3])));
     const poleL = new THREE.Vector3(.5, -.4, -1).applyQuaternion(holder.quaternion), poleR = new THREE.Vector3(-.5, -.4, -1).applyQuaternion(holder.quaternion);   // ellebogen naar achteren: handen op schoot
     let goR = restR, goL = restL;
     if (p.reach > .01 && p.gesture !== 'cheer') {
@@ -2900,23 +2920,34 @@ function updatePeople(now) {
       tgt.y = Math.max(tgt.y, base + Math.sin(Math.PI * Math.min(1, k * 1.15)) * 3.2 + k * 1.2);
       if (side === 'Left') goL = tgt; else goR = tgt;
     }
+    // een slok nemen: hand naar het glas, glas optillen naar de mond, kantelen, terugzetten, hand terug op schoot.
+    // Alles in meters rond de stoel; het glas volgt daarna de echte hand, zodat het nooit los zweeft.
+    let sipGlass = null;
     if (p.sip) {
       const sp = p.sip, e = (now - sp.t0) / 1000, h = HOLDERS.find(x => x.seat === p.seat), g = h && h.drink;
-      if (!g || e > 4.2) { if (g) { g.position.copy(sp.home); g.rotation.set(0, sp.rotY, 0); } p.sip = null; }
+      if (!g || e > SIP_T) { if (g) { g.position.copy(sp.home); g.quaternion.copy(sp.homeQ); } p.sip = null; }
       else {
-        const grip = sp.home.clone().add(new THREE.Vector3(0, 1.0, 0));
-        const mouth = new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld).add(new THREE.Vector3(0, -.9, 0)).addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(holder.quaternion), 1.6);
-        const rest = sp.side === 'Left' ? restL : restR, sm = x => x * x * (3 - 2 * x), seg = (a, b) => sm(THREE.MathUtils.clamp((e - a) / (b - a), 0, 1));
-        let hand, held = false, tilt = 0;
-        if (e < .8) hand = rest.clone().lerp(grip, seg(0, .8));
-        else if (e < 1.6) { hand = grip.clone().lerp(mouth, seg(.8, 1.6)); held = true; tilt = seg(.8, 1.6) * .6; }
-        else if (e < 2.6) { hand = mouth.clone(); held = true; tilt = .6 + Math.sin(seg(1.6, 2.6) * Math.PI) * .5; rotWorld(B.Head, right, -Math.sin(seg(1.6, 2.6) * Math.PI) * .3); }
-        else if (e < 3.4) { hand = mouth.clone().lerp(grip, seg(2.6, 3.4)); held = true; tilt = (1 - seg(2.6, 3.4)) * .6; }
-        else hand = grip.clone().lerp(rest, seg(3.4, 4.2));
-        if (sp.side === 'Left') goL = hand; else goR = hand;
-        p.sipHeld = held || e < .8;
-        if (held) { g.position.copy(hand).add(new THREE.Vector3(0, -1.05, 0)).addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(holder.quaternion), .45); const toward = new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld).sub(g.position); g.rotation.set(0, sp.rotY, 0); g.rotateOnWorldAxis(new THREE.Vector3(toward.z, 0, -toward.x).normalize(), tilt); }
-        else { g.position.copy(sp.home); g.rotation.set(0, sp.rotY, 0); }
+        const sm = x => x * x * (3 - 2 * x), seg = (a, b) => sm(THREE.MathUtils.clamp((e - a) / (b - a), 0, 1));
+        const bez = (a, c, b, k) => a.clone().multiplyScalar((1 - k) * (1 - k)).addScaledVector(c, 2 * k * (1 - k)).addScaledVector(b, k * k);
+        const hl = holder.worldToLocal(head.clone()), lips = hl.clone().add(new THREE.Vector3(0, .06, .11));
+        const tiltQ = th => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -th);
+        const baseAt = th => lips.clone().sub(new THREE.Vector3(0, sp.H, -sp.r).applyQuaternion(tiltQ(th)));   // rand van het glas tegen de lippen
+        const gripOff = th => new THREE.Vector3(sp.sx * (sp.r + .045), sp.H * .42, -.035).applyQuaternion(tiltQ(th));
+        const home = sp.homeL, sip0 = baseAt(.35), mid = new THREE.Vector3((home.x + sip0.x) / 2, sip0.y - .06, home.z * .35 + sip0.z * .65);
+        let base = home, th = 0;
+        if (e >= 1.3 && e < 2.4) { const k = seg(1.3, 2.4); base = bez(home, mid, sip0, k); th = .35 * seg(1.7, 2.4); }
+        else if (e >= 2.4 && e < 3.6) { const bump = seg(2.4, 2.95) - seg(3.15, 3.6); th = .35 + .55 * bump; base = baseAt(th); rotWorld(B.Head, right, -bump * .22); rotWorld(B.Neck, right, -bump * .08); }
+        else if (e >= 3.6 && e < 4.7) { const k = seg(3.6, 4.7); base = bez(sip0, mid, home, k); th = .35 * (1 - seg(3.6, 4.1)); }
+        const grip = base.clone().add(gripOff(th)), appr = home.clone().add(gripOff(0)).add(new THREE.Vector3(sp.sx * .05, .07, -.03));
+        const rest = sp.side === 'Left' ? restLl : restRl, up2 = new THREE.Vector3(0, .12, 0);
+        let hand;
+        if (e < .9) hand = bez(rest, rest.clone().lerp(appr, .5).add(up2), appr, seg(0, .9));
+        else if (e < 1.3) hand = appr.clone().lerp(grip, seg(.9, 1.3));
+        else if (e < 4.7) hand = grip;
+        else if (e < 5.0) hand = grip.clone().lerp(appr, seg(4.7, 5.0));
+        else hand = bez(appr, rest.clone().lerp(appr, .5).add(up2), rest, seg(5.0, 5.9));
+        const hw = toW(hand); if (sp.side === 'Left') goL = hw; else goR = hw;
+        sipGlass = { g, base, th, hold: seg(1.25, 1.45) * (1 - seg(4.45, 4.7)), gripOff: gripOff(th), held: e > 1.0 && e < 4.85 };
       }
     }
     // emote: de avatar doet het zelf (klappen, handen voor de ogen, juichen…)
@@ -2937,20 +2968,32 @@ function updatePeople(now) {
       else if (k === 'bang') { const up = Math.max(0, Math.sin(g * 7)); R = holder.localToWorld(new THREE.Vector3(-.15, (p.rest ? p.rest.R.y : .6) + .12 + up * .25, SEAT_BACK + .1)); if (g > .3 && Math.sin(g * 7) < -.95 && !p.bangT) { p.bangT = now; try { sKnock(); } catch (e) {} shake = Math.max(shake, .08); } if (Math.sin(g * 7) > 0) p.bangT = 0; }
       if (L) goL = goL.clone().lerp(L, env); if (R) goR = goR.clone().lerp(R, env);
     }
-    ik2(B, 'Left', goL, poleL); ik2(B, 'Right', goR, poleR);
-    if (p.sip && p.sipHeld) {   // hand om het glas: vingers dwars, niet recht omhoog
-      const sd = p.sip.side, sx = sd === 'Left' ? -1 : 1, h = B[sd + 'Hand'], m = B[sd + 'HandMiddle1'];
-      if (h && m) aimBone(h, m, new THREE.Vector3(sx * 1, .15, .35).applyQuaternion(holder.quaternion).normalize());
+    // de handen bewegen veerkrachtig naar hun doel: vloeiend op gang komen en afremmen, nooit verspringen
+    const flatL = goL === restL, flatR = goR === restR;
+    const wBase = p.gesture && ARM_GESTURES.has(p.gesture) ? 26 : p.reach > .01 ? 20 : 10;
+    const sL = springTo(p.sprL || (p.sprL = {}), goL, dt, p.sip && p.sip.side === 'Left' ? 26 : wBase), sR = springTo(p.sprR || (p.sprR = {}), goR, dt, p.sip && p.sip.side === 'Right' ? 26 : wBase);
+    let pL = poleL, pR = poleR;
+    if (p.sip) {   // bij het drinken hangt de elleboog naar beneden (niet opzij omhoog)
+      const e = (now - p.sip.t0) / 1000, k = THREE.MathUtils.smoothstep(e, 0, .7) * (1 - THREE.MathUtils.smoothstep(e, 5.1, 5.9));
+      const down = new THREE.Vector3(p.sip.sx * .45, -1, -.05).applyQuaternion(holder.quaternion).normalize();
+      if (p.sip.side === 'Left') pL = poleL.clone().lerp(down, k).normalize(); else pR = poleR.clone().lerp(down, k).normalize();
     }
-    if (goL === restL) flatHand(B, 'Left', holder.quaternion, -1); if (goR === restR) flatHand(B, 'Right', holder.quaternion, 1);
+    ik2(B, 'Left', sL, pL); ik2(B, 'Right', sR, pR);
+    if (sipGlass) {
+      const sd = p.sip.side, sx = p.sip.sx, hb = B[sd + 'Hand'], m = B[sd + 'HandMiddle1'], tq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -sipGlass.th);
+      if (sipGlass.held && hb && m) aimBone(hb, m, new THREE.Vector3(-sx * .55, -.05, .85).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -sipGlass.th * .35)).applyQuaternion(holder.quaternion).normalize());   // vingers om de voorkant van het glas
+      if (sipGlass.held && hb) curlFingers(B, sd, 1);
+      const g = sipGlass.g, fromHand = hb ? holder.worldToLocal(new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld)).sub(sipGlass.gripOff) : sipGlass.base;
+      g.position.copy(toW(sipGlass.base.clone().lerp(fromHand, sipGlass.hold)));
+      g.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(right, -sipGlass.th).multiply(p.sip.homeQ));
+    }
+    if (flatL && !(p.sip && p.sip.side === 'Left')) flatHand(B, 'Left', holder.quaternion, -1); if (flatR && !(p.sip && p.sip.side === 'Right')) flatHand(B, 'Right', holder.quaternion, 1);
+    if (sipGlass && !sipGlass.held) flatHand(B, p.sip.side, holder.quaternion, p.sip.side === 'Left' ? -1 : 1);   // op weg naar het glas en terug: hand ontspannen, niet gespreid
     // af en toe een slok nemen (alleen als ze iets te drinken hebben en niet bezig zijn)
     if (!p.sip && !paused && p.reach < .01 && !p.gesture && !(phase === 'play' && current === p.seat) && now > (p.nextSip || (p.nextSip = now + 8000 + Math.random() * 20000))) {
       p.nextSip = now + 18000 + Math.random() * 30000;
       const h = HOLDERS.find(x => x.seat === p.seat);
-      if (h && h.drink) {
-        const lp = holder.worldToLocal(new THREE.Vector3(h.x, 0, h.z));
-        p.sip = { t0: now, home: h.drink.position.clone(), rotY: h.drink.rotation.y, side: lp.x > 0 ? 'Left' : 'Right' };
-      }
+      if (h && h.drink && h.type && h.type !== 'munten') startSip(p, h);
     }
     if (p.gesture === 'cheer') {
       const gt = Math.max(0, now - p.gT), g = Math.min(1, gt / 250) * (1 - Math.max(0, (gt / 1000 - 1.2) / .4));
@@ -2968,6 +3011,41 @@ function blendAim(bone, child, target, k) {
   bone.updateWorldMatrix(true, true);
   const a = new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld), b = new THREE.Vector3().setFromMatrixPosition(child.matrixWorld);
   const cur = b.sub(a).normalize(); aimBone(bone, child, cur.lerp(target, k).normalize());
+}
+// Veer (kritisch gedempt): beweegt een punt vloeiend naar zijn doel, zonder door te schieten.
+function springTo(st, goal, dt, w) {
+  if (!st.x) { st.x = goal.clone(); st.v = new THREE.Vector3(); return st.x; }
+  const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n, a = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { a.copy(goal).sub(st.x).multiplyScalar(w * w).addScaledVector(st.v, -2 * w); st.v.addScaledVector(a, h); st.x.addScaledVector(st.v, h); }
+  return st.x;
+}
+// Vingers krommen (om een glas heen): elk kootje om de dwarsas van de hand, naar de handpalm toe.
+// Welke kant "naar de palm" is verschilt per model; dat bepalen we één keer door te kijken welke kant de vingertop naar de duim brengt.
+function curlFingers(B, side, k) {
+  const hb = B[side + 'Hand'], i1 = B[side + 'HandIndex1'], p1 = B[side + 'HandPinky1'] || B[side + 'HandRing1'], th = B[side + 'HandThumb2'] || B[side + 'HandThumb1'];
+  if (!hb || !i1 || !p1) return;
+  const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+  hb.updateWorldMatrix(true, true);
+  const ax = wp(p1).sub(wp(i1)).normalize();
+  B._curlSign = B._curlSign || {};
+  if (B._curlSign[side] === undefined) {
+    const tip = B[side + 'HandMiddle3'] || B[side + 'HandMiddle2'], m1 = B[side + 'HandMiddle1'];
+    if (!tip || !m1 || !th) { B._curlSign[side] = 1; }
+    else {
+      const q0 = m1.quaternion.clone(), d = sg => { rotWorld(m1, ax, sg * .8); hb.updateWorldMatrix(false, true); const r = wp(tip).distanceTo(wp(th)); m1.quaternion.copy(q0); hb.updateWorldMatrix(false, true); return r; };
+      B._curlSign[side] = d(1) < d(-1) ? 1 : -1;
+    }
+  }
+  const sg = B._curlSign[side];
+  B._fq = B._fq || []; B._fqs = B._fqs || new Set();   // beginstand onthouden, zodat het krommen niet elke frame optelt
+  ['Index', 'Middle', 'Ring', 'Pinky'].forEach((f, fi) => [1, 2, 3].forEach(i => { const b = B[side + 'Hand' + f + i]; if (b && !B._fqs.has(b)) { B._fqs.add(b); B._fq.push([b, b.quaternion.clone()]); } if (b) rotWorld(b, ax, sg * k * (i === 1 ? .7 + fi * .08 : .85)); }));
+}
+const SIP_T = 5.9;
+function startSip(p, h) {
+  const g = h.drink, box = new THREE.Box3().setFromObject(g), holder = p.holder;
+  const homeL = holder.worldToLocal(g.position.clone()), sx = homeL.x > 0 ? 1 : -1;
+  p.sip = { t0: performance.now(), home: g.position.clone(), rotY: g.rotation.y, homeQ: g.quaternion.clone(), homeL, sx, side: sx > 0 ? 'Left' : 'Right',
+    H: Math.min(.16, (box.max.y - box.min.y) / U), r: Math.min(.045, Math.max(.02, (box.max.x - box.min.x) / 2 / U * .9)) };
 }
 function personGesture(seat, kind, dur) { const p = people[seat]; if (!p) return; p.gesture = kind; p.gT = performance.now(); }
 const EMO_GESTURE = { '😂': 'laugh', '🤣': 'laugh', '😎': 'cool', '🔥': 'cheer', '🎉': 'cheer', '🥳': 'cheer', '💪': 'flex', '👏': 'clap', 'Bon hunga!': 'cheer', '😤': 'bang', '😡': 'bang', '😭': 'cry', '🙈': 'peek', '😱': 'shock', '🤯': 'shock', 'Kapot!': 'talk', 'Hala!': 'talk', 'Pas!': 'talk', 'Pas pas!': 'talk', '🙏': 'pray', '🤫': 'shh', '😴': 'sleep', '💥': 'bang' };
