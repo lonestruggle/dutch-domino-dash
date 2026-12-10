@@ -125,38 +125,30 @@ const Auth = () => {
 
     setIsLoading(true);
     try {
-      let loginEmail = email;
+      let error: unknown = null;
 
-      // Check if input is username (doesn't contain @)
       if (!email.includes('@')) {
-        console.log('Input appears to be username, looking up email...');
-        
-        // Get email from database using the RPC function
-        const { data: foundEmail, error: lookupError } = await supabase.rpc('get_email_by_username', {
-          _username: email
+        // Inloggen met je naam: de server zoekt het e-mailadres op en logt in.
+        // Het e-mailadres komt nooit in de browser.
+        const { data, error: fnError } = await supabase.functions.invoke('login-naam', {
+          body: { name: email.trim(), password },
         });
-
-        if (lookupError || !foundEmail) {
-          console.log('Username not found:', lookupError);
-          toast({
-            title: t('auth.toast.loginFailed'),
-            description: t('auth.toast.wrongCredentials'),
-            variant: "destructive",
+        if (fnError || !data?.ok || !data.access_token) {
+          error = fnError || new Error('login');
+        } else {
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
           });
-          return;
+          error = sessionError;
         }
-
-        loginEmail = foundEmail;
-        console.log('Found email for username:', loginEmail);
+      } else {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        error = signInError;
       }
-
-      console.log('Calling supabase.auth.signInWithPassword...');
-      const { error } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
-        password,
-      });
-
-      console.log('Sign in result:', { error });
 
       if (error) {
         console.log('Sign in error:', error);

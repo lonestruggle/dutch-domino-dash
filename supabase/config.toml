@@ -44,3 +44,6 @@ verify_jwt = true
 
 [functions.wegi]
 verify_jwt = true
+
+[functions.login-naam]
+verify_jwt = false
