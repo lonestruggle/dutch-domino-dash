@@ -1,11 +1,10 @@
 // Wegi v2: de rand om lobby, ranglijst, profiel en beheer. Regelt ook inloggen en je spelersnaam kiezen.
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { DominoIcon } from '@/components/DominoIcon';
 import { useWegiMe } from '@/lib/wegi/useWegiMe';
 import { wegi, type WdPlayer } from '@/lib/wegi/api';
@@ -34,27 +33,26 @@ export function WegiLayout({ children, title }: { children: (c: WegiCtx) => Reac
   else if (me && me.status === 'geband') body = <p>{t('wegiLobby.geband')}</p>;
   else body = children({ me: me!, settings, admin, uid: user.id, reload });
 
-  const tab = ({ isActive }: { isActive: boolean }) => `px-3 py-1.5 rounded-md text-sm ${isActive ? 'bg-white/20 font-semibold' : 'hover:bg-white/10'}`;
+  // Dagbonus: alleen zichtbaar zolang je hem vandaag (Nederlandse tijd) nog niet hebt gehaald
+  const nlDay = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });   // JJJJ-MM-DD, zoals de server
+  const raw = String(me?.bonus_day || '');
+  const lastBonus = raw.includes('T') ? nlDay(new Date(raw)) : raw.slice(0, 10);
+  const bonusOpen = !!me && lastBonus !== nlDay(new Date());
   return (
     <div className="relative isolate min-h-screen text-white">
       <WegiBackground />
       <header className="border-b border-white/15 bg-black/25 backdrop-blur">
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
-          <Link to="/" className="flex items-center gap-2"><DominoIcon className="h-7 w-7 text-white" size={28} /><b className="text-lg">Wegi Domino</b></Link>
-          <nav className="flex flex-wrap gap-1">
-            <NavLink end to="/" className={tab}>{t('wegiLobby.home')}</NavLink>
-            <NavLink end to="/wegi" className={tab}>{t('wegiLobby.lobby')}</NavLink>
-            <NavLink to="/wegi/ranglijst" className={tab}>{t('wegiLobby.ranglijst')}</NavLink>
-            <NavLink to="/wegi/profiel" className={tab}>{t('wegiLobby.profiel')}</NavLink>
-            {admin ? <NavLink to="/wegi/beheer" className={tab}>{t('wegiLobby.beheer')}</NavLink> : null}
-          </nav>
-          <div className="flex items-center gap-2">
-            {me ? <>
-              <span className="rounded-full bg-white/10 px-3 py-1 text-sm">{me.name} · 🪙 {fmt(me.coins)}</span>
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(async () => { const r = await wegi<{ amount: number }>('bonus'); toast.success(t('wegiTafel.bonusOk', { n: fmt(r.amount) })); await reload(); })}>{t('wegiTafel.dagbonus')}</Button>
-            </> : null}
-            <LanguageSwitcher variant="light" />
+          <div className="flex items-center gap-3">
+            <span className="flex items-center gap-2"><DominoIcon className="h-7 w-7 text-white" size={28} /><b className="text-lg">Wegi Domino</b></span>
+            <Link to="/" className="px-3 py-1.5 rounded-md text-sm hover:bg-white/10 border border-white/20">{t('wegiLobby.home')}</Link>
           </div>
+          {me ? (
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-white/10 px-3 py-1 text-sm">{me.name} · 🪙 {fmt(me.coins)}</span>
+              {bonusOpen ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(async () => { const r = await wegi<{ amount: number }>('bonus'); toast.success(t('wegiTafel.bonusOk', { n: fmt(r.amount) })); await reload(); })}>{t('wegiTafel.dagbonus')}</Button> : null}
+            </div>
+          ) : null}
         </div>
       </header>
       <main className="max-w-5xl mx-auto p-4 md:p-6 flex flex-col gap-4">

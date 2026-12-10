@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { supabase } from '@/integrations/supabase/client';
-import { Users, UserCircle, LogOut, LogIn, UserPlus, Dices } from 'lucide-react';
+import { Users, UserCircle, LogOut, LogIn, UserPlus, Dices, Shield } from 'lucide-react';
 import { DominoIcon } from '@/components/DominoIcon';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
@@ -17,6 +17,12 @@ export default function Home() {
   const { user, signOut, isAuthenticated } = useAuth();
   const { trackPageView } = useAnalytics();
   const [username, setUsername] = useState<string>('');
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (!user) { setIsAdmin(false); return; }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase.rpc as any)('has_role', { _user_id: user.id, _role: 'admin' }).then((r: { data: boolean }) => setIsAdmin(!!r.data), () => setIsAdmin(false));
+  }, [user]);
   const { t, i18n } = useTranslation();
   const lang = (i18n.resolvedLanguage || i18n.language || 'nl').slice(0, 2);
 
@@ -94,6 +100,12 @@ export default function Home() {
                       <UserCircle className="mr-2 h-4 w-4" />
                       {t('nav.profile')}
                     </Button>
+                    {isAdmin ? (
+                      <Button variant="outline" size="sm" onClick={() => navigate('/wegi/beheer')} className="w-full sm:w-auto border-white/30 bg-white/10 text-white hover:bg-white/20">
+                        <Shield className="mr-2 h-4 w-4" />
+                        {t('wegiLobby.beheer')}
+                      </Button>
+                    ) : null}
                     <Button variant="outline" size="sm" onClick={handleSignOut} className="w-full sm:w-auto border-white/30 bg-white/10 text-white hover:bg-white/20">
                       <LogOut className="mr-2 h-4 w-4" />
                       {t('nav.logout')}
