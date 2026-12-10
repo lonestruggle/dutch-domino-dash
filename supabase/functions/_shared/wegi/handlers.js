@@ -8,6 +8,19 @@ const LEVELS = ['makkelijk', 'normaal', 'moeilijk', 'expert'];
 const IDLE_MS = 2 * 3600e3;
 const fail = msg => { throw new S.GameError(msg); };
 const today = now => new Date(now).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });   // JJJJ-MM-DD in Nederlandse tijd
+// avatar-instellingen: alleen namen (letters, cijfers, - en _), ja/nee, getallen en korte lijstjes namen
+const cleanAvatar = (cfg) => {
+  if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) fail('Ongeldige avatar.');
+  const word = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(v);
+  const out = {};
+  for (const [k, v] of Object.entries(cfg).slice(0, 40)) {
+    if (!/^[A-Za-z][A-Za-z0-9]{0,19}$/.test(k)) continue;
+    if (word(v) || typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1000) out[k] = Math.round(v * 1000) / 1000;
+    else if (Array.isArray(v)) out[k] = v.filter(word).slice(0, 12);
+  }
+  return out;
+};
 const WATCH_MS = 20000;   // een kijker telt mee tot 20 s na zijn laatste melding
 const cleanName = n => String(n || '').trim().replace(/\s+/g, ' ');
 const needCoins = t => Wega.worstHand(t.stake || 10, t.pass_fee || 1, 4);
@@ -188,6 +201,18 @@ export function makeHandlers(db, now = () => Date.now()) {
       });
     },
 
+    // ---------- avatar ----------
+    // Je eigen avatar bewaren, zodat iedereen aan tafel hem ziet. Mag als beheerder, of als avatars voor iedereen aan staan.
+    // Alleen bekende vormen: korte namen, ja/nee, getallen en lijstjes namen. Geen vrije tekst of links.
+    async avatar(uid, { cfg }) {
+      const p = await db.player(uid); if (!p) fail('Kies eerst je naam in de lobby.');
+      const set = await db.settings();
+      if (!set.avatars_for_all && !(await db.isAdmin(uid))) fail('Avatars staan nog niet aan voor iedereen.');
+      const clean = cfg == null ? null : cleanAvatar(cfg);
+      await db.setAvatar(uid, clean);
+      return { ok: true, avatar: clean };
+    },
+
     // ---------- meekijken ----------
     // Iedereen aan of bij een tafel meldt zich om de paar seconden. Terug: hoeveel (zichtbare) kijkers er zijn.
     // Een kijker mag alleen als de tafel kijkers toestaat, of als hij beheerder is. Alleen een beheerder mag onzichtbaar kijken.
@@ -236,6 +261,7 @@ export function makeHandlers(db, now = () => Date.now()) {
         start_coins: Math.max(0, Math.min(100000, Number(a.start_coins ?? cur.start_coins) || 0)),
         daily_bonus: Math.max(0, Math.min(100000, Number(a.daily_bonus ?? cur.daily_bonus) || 0)),
         wega_stakes: nums(a.wega_stakes, cur.wega_stakes), wega_claim_secs: nums(a.wega_claim_secs, cur.wega_claim_secs).filter(n => n <= 30),
+        avatars_for_all: a.avatars_for_all ?? cur.avatars_for_all ?? false,
       };
       await db.saveSettings(s, a.invite_code != null ? String(a.invite_code).trim().slice(0, 40) : null);
       await db.adminLog(uid, 'instellingen', null, s);

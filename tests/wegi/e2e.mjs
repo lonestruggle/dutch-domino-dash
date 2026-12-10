@@ -125,6 +125,22 @@ ok('speler kan geen beheerder maken', (await tryErr(() => H.adminRole(A, { playe
 await H.adminRole(C, { player: A, admin: true }); ok('beheerder maakt beheerder', await db.isAdmin(A));
 await H.adminRole(C, { player: A, admin: false }); ok('beheerder neemt rechten af', !(await db.isAdmin(A)));
 ok('eigen rechten niet veranderen', (await tryErr(() => H.adminRole(C, { player: C, admin: false }))) === 'Je kunt je eigen beheerdersrechten niet veranderen.');
+// --- avatars
+ok('avatar: speler mag nog niet', (await tryErr(() => H.avatar(A, { cfg: { model: 'man' } }))) === 'Avatars staan nog niet aan voor iedereen.');
+const av = (await H.avatar(C, { cfg: { model: 'man', skin: 'donker', beard: true, size: 1.5, acc: ['ketting', '<script>', 'horloge'], url: 'https://x.y/z', evil: { a: 1 }, '__proto__x': 'a' } })).avatar;
+ok('avatar: beheerder slaat op, alleen nette waarden', JSON.stringify(av) === JSON.stringify({ model: 'man', skin: 'donker', beard: true, size: 1.5, acc: ['ketting', 'horloge'] }), JSON.stringify(av));
+const sortK = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
+ok('avatar: staat bij de speler', sortK((await db.player(C)).avatar) === sortK(av));
+ok('avatar: onzin geweigerd', (await tryErr(() => H.avatar(C, { cfg: 'tekst' }))) === 'Ongeldige avatar.');
+await H.adminSettings(C, { avatars_for_all: true });
+ok('avatar: voor iedereen aan', (await db.settings()).avatars_for_all === true);
+await H.avatar(A, { cfg: { model: 'vrouw', skin: 'licht' } });
+ok('avatar: speler slaat op als het aan staat', (await db.player(A)).avatar.model === 'vrouw');
+ok('avatar: spelers lezen elkaars avatar', (await asUser(B, 'select avatar from wd_players where user_id=$1', [A]))[0].avatar.skin === 'licht');
+ok('avatar: zelf schrijven kan niet', !!(await asUser(A, "update wd_players set avatar='{\"model\":\"x\"}' where user_id=$1", [A]).then(() => null, e => e)) || (await db.player(A)).avatar.model === 'vrouw');
+await H.avatar(A, { cfg: null }); ok('avatar: wissen', (await db.player(A)).avatar === null);
+await H.adminSettings(C, { avatars_for_all: false });
+ok('avatar: weer alleen beheerders', (await tryErr(() => H.avatar(A, { cfg: { model: 'man' } }))) === 'Avatars staan nog niet aan voor iedereen.');
 // --- slapende tafel
 const t3 = (await H.createTable(A, { mode: 'klassiek' })).table; await db.q("update wd_tables set active_at = to_timestamp($1/1000.0) - interval '3 hours' where id=$2", [NOW, t3]);
 const sw = await H.sweep(); ok('slapende tafel dicht', (await db.table(t3)).status === 'closed' && (await db.table(t3)).reason === 'inactief');

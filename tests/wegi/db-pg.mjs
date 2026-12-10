@@ -33,6 +33,7 @@ export async function pgDb() {
     async isAdmin(uid) { return (await q("select has_role($1,'admin') as a", [uid]))[0].a; },
     async adminLog(actor, action, target, details) { await q('insert into wd_admin_log(actor,action,target,details) values($1,$2,$3,$4)', [actor, action, target, details ? JSON.stringify(details) : null]); },
     async saveSettings(s, code) { const k = Object.keys(s); await q(`update wd_settings set ${k.map((x, i) => `${x}=$${i + 1}`).join(',')} where id=1`, k.map(x => s[x])); if (code) await q('update wd_settings_secret set invite_code=$1', [code]); },
+    async setAvatar(uid, avatar) { await q('update wd_players set avatar=$2, updated_at=now() where user_id=$1', [uid, avatar == null ? null : JSON.stringify(avatar)]); },
     async setStatus(uid, status) { await q('update wd_players set status=$2 where user_id=$1', [uid, status]); },
     async closeIdle(before) { return (await q('select wd_close_idle($1) as n', [before]))[0].n; },
   };

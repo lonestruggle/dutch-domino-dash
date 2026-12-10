@@ -247,7 +247,7 @@ body{background:#1b1430}
   <div class="panoAdd"><input id="panoName" maxlength="40" placeholder="Naam, bv. Willemstad – Punda" aria-label="Naam van de achtergrond"><button id="panoBtn" class="btn small">+ 360°-foto</button><input type="file" id="panoFile" accept="image/*" hidden></div>
   <p class="panoCredit hidden" id="panoCredit"></p>
   <p class="panoHint">Eigen achtergrond: een 360°-foto (verhouding 2:1) van je stad of wijk. Maak hem met de 360°/fotosfeer-stand van je telefoon of een 360-camera. <button id="panoDel" class="linkBtn hidden">Deze achtergrond verwijderen</button></p>
-  <div id="avatarBox"><h3>Avatars <span style="font-size:11px;font-weight:800;color:#2a1c00;background:#FFD34A;border-radius:6px;padding:1px 6px">alleen admin</span></h3>
+  <div id="avatarBox"><h3>Avatars <span id="avatarAdminTag" style="font-size:11px;font-weight:800;color:#2a1c00;background:#FFD34A;border-radius:6px;padding:1px 6px">alleen admin</span></h3>
   <div class="chips" id="swAvatars" style="margin:0 2px 6px"></div>
   <button class="upload" id="openStudio" style="width:100%;border:0;color:#fff;font:inherit;font-weight:700">🧍 Avatar-studio openen (jij en de andere spelers)</button></div>
   <h3>Niveau van de bots</h3>
@@ -713,6 +713,8 @@ const PIPS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2
 /* ---------- instellingen (onthouden in deze browser) ---------- */
 const SET = { table: 'walnoot', tile: 'ivoor', back: 'w-groen', backImg: null, mood: 'avond', music: true, vol: .5 };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('wegi3d_set') || '{}')); } catch (e) {}
+// avatars online (zie personCfg); hier bovenaan zodat alles het meteen kan gebruiken
+var AV = { net: false, all: false, g: [null, null, null, null], bot: [false, false, false, false], my: 0, saveT: 0 };
 function saveSet() { try { localStorage.setItem('wegi3d_set', JSON.stringify(SET)); } catch (e) { /* plaatje te groot of opslag uit */ } }
 function seeded(seed) { let s = seed * 9973 + 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function marble(g, w, h, base, vein, seed, n = 9) {
@@ -2110,7 +2112,8 @@ async function applyTableModel() {
 function moodPreview(id) { return `assets/${id}-thumb.jpg`; }
 let editSeat = 0;
 function buildPeopleEditor() {
-  [...$('pTabs').children].forEach(b => { b.classList.toggle('on', +b.dataset.s === editSeat); b.onclick = () => { editSeat = +b.dataset.s; buildPeopleEditor(); if (studio.open) studioShow(editSeat); }; });
+  if (!canEditSeat(editSeat)) editSeat = 0;
+  [...$('pTabs').children].forEach(b => { b.hidden = !canEditSeat(+b.dataset.s); b.classList.toggle('on', +b.dataset.s === editSeat); b.onclick = () => { editSeat = +b.dataset.s; buildPeopleEditor(); if (studio.open) studioShow(editSeat); }; });
   const cfg = personCfg(editSeat), box = $('pEdit'); box.innerHTML = '';
   const hex = h => '#' + new THREE.Color(h).getHexString();
   const row = (label, key, entries, dot) => {
@@ -2139,10 +2142,18 @@ function buildPeopleEditor() {
 }
 let personBusy = Promise.resolve();
 function setPerson(seat, key, val) {
+  if (!canEditSeat(seat)) return;
   if (key === 'acc') { const cur = personCfg(seat).acc || []; val = cur.includes(val) ? cur.filter(x => x !== val) : [...cur, val]; }
-  SET.people = SET.people || {}; SET.people[seat] = Object.assign({}, SET.people[seat] || {}, { [key]: val });
-  if (key === 'model') { const hairs = HAIRS[val]; if (!hairs[personCfg(seat).hair]) SET.people[seat].hair = Object.keys(hairs)[0]; }
-  saveSet(); buildPeopleEditor(); sTick();
+  if (AV.net && seat === 0) {   // je eigen avatar: bewaren op de server (na een korte pauze, zodat niet elke klik apart gaat)
+    const g = avG(0), cur = Object.assign({}, personCfg(0), { [key]: val });   // altijd de hele avatar bewaren
+    if (key === 'model') { const hairs = HAIRS[val]; if (!hairs[personCfg(0).hair]) cur.hair = Object.keys(hairs)[0]; }
+    AV.g[g] = cur; clearTimeout(AV.saveT); AV.saveT = setTimeout(() => netPost({ type: 'avatar', cfg: AV.g[avG(0)] }), 700);
+  } else {
+    SET.people = SET.people || {}; SET.people[seat] = Object.assign({}, SET.people[seat] || {}, { [key]: val });
+    if (key === 'model') { const hairs = HAIRS[val]; if (!hairs[personCfg(seat).hair]) SET.people[seat].hair = Object.keys(hairs)[0]; }
+    saveSet();
+  }
+  buildPeopleEditor(); sTick();
   personBusy = personBusy.then(() => Promise.all([buildPerson(seat), studio.open ? studioShow(seat) : null])).catch(e => console.warn(e));
 }
 /* ---------- avatar-studio: je personage staat op een podium en draait, terwijl je het aanpast ---------- */
@@ -2209,7 +2220,7 @@ function chipRow(id, entries, key, def, after) {
 }
 function buildChangaRow() {
   chipRow('swLang', [['nl', '🇳🇱 Nederlands'], ['en', '🇬🇧 English']], 'lang', 'nl', () => setLang(SET.lang));
-  chipRow('swAvatars', [[true, '🧍 Aan'], [false, '🚫 Uit (lege stoelen)']], 'avatars', false, applyAvatars); applyAdminUi();
+  chipRow('swAvatars', [[true, '🧍 Aan'], [false, '🚫 Uit (lege stoelen)']], 'avatars', AV.net, applyAvatars); applyAdminUi();
   chipRow('swPass', Object.entries(PASS_FX), 'passFx', 'random');
   chipRow('swBotLevel', Object.entries(BOT_LEVELS), 'botLevel', 'normaal');
   { const box = $('swBotPer'); box.innerHTML = '';
@@ -2373,7 +2384,20 @@ const CUSHION = { auto: 'Automatisch', aan: 'Aan', uit: 'Uit' };
 const OUTER = { geen: 'Geen', tanktop: 'Tanktop', bodywarmer: 'Bodywarmer', trui: 'Trui', hoodie: 'Hoodie', jas: 'Jas', langejas: 'Lange jas' };
 const ACCS = { bril: '🕶️ Zonnebril', ketting: '📿 Ketting', horloge: '⌚ Horloge', armband: '💛 Armband', oorbellen: '✨ Oorbellen', bandana: '🏴‍☠️ Bandana', sjaal: '🧣 Sjaal', rugzak: '🎒 Rugzak', koptelefoon: '🎧 Koptelefoon' };
 const MODEL_FILE = { man: 'assets/man.glb', vrouw: 'assets/michelle.glb' };
-function personCfg(seat) { return Object.assign({ size: 'normaal', cushion: 'auto', outer: 'geen', outerColor: 'zwart', outerPat: 'effen', acc: [] }, PEOPLE_DEFAULT[seat], (SET.people || {})[seat] || {}); }
+// Online (net=1): de avatars komen van de server. AV.g = per stoel van de server de avatar van die speler (of null),
+// AV.bot = welke stoelen bots zijn. Je eigen avatar (stoel 0) bewaar je op de server, zodat iedereen hem ziet.
+const avG = l => (l + AV.my) % 4;
+function personCfg(seat) {
+  const base = { size: 'normaal', cushion: 'auto', outer: 'geen', outerColor: 'zwart', outerPat: 'effen', acc: [] };
+  if (AV.net) {
+    const g = avG(seat), srv = AV.g[g];
+    // een echte speler: zijn eigen avatar; ontbreekt er iets, dan het standaarduiterlijk van zijn vaste stoel, zodat iedereen hetzelfde ziet
+    if (seat === 0 || !AV.bot[g]) return Object.assign(base, PEOPLE_DEFAULT[g], srv || {});
+  }
+  return Object.assign(base, PEOPLE_DEFAULT[seat], (SET.people || {})[seat] || {});   // een bot (of oefenen): zoals ingesteld in deze browser
+}
+// mag deze stoel in de studio aangepast worden?  online: jijzelf, en als beheerder ook de bots
+function canEditSeat(seat) { if (!AV.net) return true; if (seat === 0) return true; return IS_ADMIN && AV.bot[avG(seat)]; }
 const people = [];
 const gltfCache = {};
 const VV = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
@@ -2740,8 +2764,12 @@ async function buildPerson(seat) {
 }
 // Avatars staan tijdelijk uit. Alleen een admin kan ze aanzetten (op de echte site: canAccessDevTools).
 let IS_ADMIN = window.top === window || /[?&]admin=1/.test(location.search);
-const avatarsOn = () => IS_ADMIN && SET.avatars === true;
-function applyAdminUi() { const b = document.getElementById('avatarBox'); if (b) b.hidden = !IS_ADMIN; }
+const avatarsAllowed = () => IS_ADMIN || AV.all;
+const avatarsOn = () => avatarsAllowed() && (SET.avatars ?? AV.net) === true;
+function applyAdminUi() {
+  const b = document.getElementById('avatarBox'); if (b) b.hidden = !avatarsAllowed();
+  const tag = document.getElementById('avatarAdminTag'); if (tag) tag.hidden = AV.all;
+}
 // Zonder avatars: alleen lege stoelen rond de tafel.
 const emptyChairs = [];
 function applyAvatars() {
@@ -4789,6 +4817,20 @@ async function netKick() {
     }
   } finally { netRunning = false; }
 }
+// avatars van de server verwerken; bij een wijziging alleen die persoon opnieuw opbouwen
+function avatarMsg(m, first) {
+  AV.net = true; AV.all = !!m.avatarsAll;
+  if (typeof m.mySeat === 'number') AV.my = Math.max(0, m.mySeat);
+  const key = x => JSON.stringify(x ? Object.keys(x).sort().map(k => [k, x[k]]) : null);   // volgorde van velden telt niet
+  const old = AV.g.map(key), oldBot = AV.bot.slice();
+  AV.g = [0, 1, 2, 3].map(g => (Array.isArray(m.avatars) && m.avatars[g] && typeof m.avatars[g] === 'object') ? m.avatars[g] : null);
+  AV.bot = [0, 1, 2, 3].map(g => !!(Array.isArray(m.bots) && m.bots[g]));
+  if (first || !avatarsOn()) return;
+  for (let l = 0; l < 4; l++) {
+    const g = avG(l); if (l === 0 && studio.open) continue;   // je bent je eigen avatar aan het aanpassen
+    if (old[g] !== key(AV.g[g]) || oldBot[g] !== AV.bot[g]) { if (OFF(l)) continue; personBusy = personBusy.then(() => buildPerson(l)).catch(e => console.warn(e)); }
+  }
+}
 addEventListener('message', e => {
   const m = e.data; if (!m || !m.wegi || e.source !== parent) return;
   if (m.type === 'init') {
@@ -4796,7 +4838,7 @@ addEventListener('message', e => {
     NET.emptyG = Array.isArray(m.empty) ? m.empty.map(Boolean) : [false, false, false, false];
     $('score').style.display = NET.mode === 'wega' ? 'none' : '';   // Wega: geen wij/zij-stand maar een teller per speler (zie showTally)
     if (m.lang && typeof setLang === 'function') try { setLang(m.lang); } catch (err) { }
-    IS_ADMIN = !!m.admin; applyAdminUi(); applyAvatars();
+    IS_ADMIN = !!m.admin; avatarMsg(m, true); applyAdminUi(); applyAvatars();
     (m.names || []).forEach((n, g) => { NAMES[g2l(g)] = n; });
     $('start').hidden = true; $('hint').classList.add('hidden'); if (SET.music) setMusic(true);
     if (m.bgs) setSharedBgs(m.bgs);
@@ -4804,6 +4846,7 @@ addEventListener('message', e => {
   } else if (m.type === 'bgs') setSharedBgs(m.bgs);
   else if (m.type === 'coins') { NET.coins = +m.n || 0; const h0 = HOLDERS.find(h => h.seat === 0); if (h0 && h0.type === 'munten') setDrink(h0, 'munten', true); }
   else if (m.type === 'state') netState(m.st);
+  else if (m.type === 'avatars') { const wasOn = avatarsOn(); avatarMsg(m, false); applyAdminUi(); if (wasOn !== avatarsOn()) applyAvatars(); }
   else if (m.type === 'chat') { const l = g2l(m.seat); if (l !== 0 || NET.spec) { sPop(); bubble(l, m.text, true); } }
 });
 if (/[?&]net=1/.test(location.search)) { $('start').hidden = true; netPost({ type: 'ready' }); }

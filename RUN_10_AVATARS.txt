@@ -1,0 +1,14 @@
+-- Wegi Domino – avatars op de server.
+-- 1) Elke speler heeft een avatar (wat je in de avatar-studio kiest). Iedereen aan tafel ziet hem.
+--    Alleen de server schrijft hem (actie "avatar"), na controle; spelers lezen hem net als je naam.
+-- 2) Beheer-instelling "Avatars voor iedereen": uit = alleen beheerders hebben een avatar.
+
+BEGIN;
+
+ALTER TABLE public.wd_players ADD COLUMN IF NOT EXISTS avatar jsonb;
+ALTER TABLE public.wd_players DROP CONSTRAINT IF EXISTS wd_players_avatar_size;
+ALTER TABLE public.wd_players ADD CONSTRAINT wd_players_avatar_size CHECK (avatar IS NULL OR (jsonb_typeof(avatar) = 'object' AND pg_column_size(avatar) < 4000));
+
+ALTER TABLE public.wd_settings ADD COLUMN IF NOT EXISTS avatars_for_all boolean NOT NULL DEFAULT false;
+
+COMMIT;

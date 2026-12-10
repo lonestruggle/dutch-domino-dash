@@ -674,6 +674,8 @@
     "achtergrond": "Lobby and game background",
     "achtergrondUitleg": "A link to a photo, or upload one. Empty = the default domino photo.",
     "uploaden": "Upload photo",
-    "standaard": "Default photo"
+    "standaard": "Default photo",
+    "avatars_for_all": "Avatars for everyone",
+    "avatarsUitleg": "Off: only admins have an avatar at the table. On: everyone makes their own avatar in the avatar studio (⚙️ at the table) and everyone sees each other's avatar."
   }
 }

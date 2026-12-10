@@ -39,7 +39,7 @@ function Settings({ c }: { c: WegiCtx }) {
     if (!s) return;
     wdb.from('wd_settings_secret').select('invite_code').eq('id', 1).maybeSingle().then((r: { data: { invite_code: string } | null }) => {
       setF({
-        registration_open: s.registration_open, online_allowed: s.online_allowed, bots_allowed: s.bots_allowed, wega_enabled: s.wega_enabled,
+        registration_open: s.registration_open, online_allowed: s.online_allowed, bots_allowed: s.bots_allowed, wega_enabled: s.wega_enabled, avatars_for_all: !!s.avatars_for_all,
         start_coins: String(s.start_coins), daily_bonus: String(s.daily_bonus), wega_stakes: s.wega_stakes.join(', '), wega_claim_secs: s.wega_claim_secs.join(', '),
         invite_code: r.data ? r.data.invite_code : '',
       });
@@ -50,7 +50,8 @@ function Settings({ c }: { c: WegiCtx }) {
   const tx = (k: string) => <label key={k} className="flex flex-col text-xs gap-1 text-white/80">{t('wegiBeheer.' + k)}<Input className="text-black h-9" value={String(f[k])} onChange={e => setF({ ...f, [k]: e.target.value })} /></label>;
   return (
     <form className={card + ' flex flex-col gap-3 max-w-xl'} onSubmit={e => { e.preventDefault(); run(async () => { await wegi('adminSettings', f); await c.reload(); }, t('wegiBeheer.opgeslagen')); }}>
-      {['registration_open', 'online_allowed', 'bots_allowed', 'wega_enabled'].map(sw)}
+      {['registration_open', 'online_allowed', 'bots_allowed', 'wega_enabled', 'avatars_for_all'].map(sw)}
+      <p className="text-xs text-white/60 -mt-2">{t('wegiBeheer.avatarsUitleg')}</p>
       <div className="grid sm:grid-cols-2 gap-3">{['start_coins', 'daily_bonus', 'wega_stakes', 'wega_claim_secs', 'invite_code'].map(tx)}</div>
       <p className="text-xs text-white/60">{t('wegiBeheer.uitlegLijst')}</p>
       <div><Button type="submit">{t('wegiBeheer.opslaan')}</Button></div>

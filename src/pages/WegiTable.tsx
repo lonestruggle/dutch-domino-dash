@@ -155,6 +155,15 @@ function frameState(st: PublicState, mySeat: number, hand: MyHand | null, all: M
   return c;
 }
 
+// Per stoel (vaste volgorde van de server): de avatar van de speler, of null voor een bot of lege stoel
+function avatarMsg(st: PublicState, v: V) {
+  return {
+    avatars: st.seats.map(x => (x && x.kind === 'human' && x.uid ? v.avatars[x.uid] || null : null)),
+    bots: st.seats.map(x => !!x && x.kind !== 'human'),
+    avatarsAll: v.avatarsAll,
+  };
+}
+
 function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boolean; eye: Eye; lang: 'nl' | 'en' }) {
   const { t } = useTranslation();
   const nav = useNavigate();
@@ -177,6 +186,10 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
     lastSent.current = key; post({ type: 'state', st: view });
   }, [view, v.rev, v.hand, post]);
   useEffect(() => { if (v.me) post({ type: 'coins', n: v.me.coins }); }, [v.me, post]);
+  // avatars van de spelers aan tafel: bij elke wijziging naar de 3D-tafel
+  const avKey = JSON.stringify(avatarMsg(st, v));
+  const lastAv = useRef('');
+  useEffect(() => { if (!ready.current || avKey === lastAv.current) return; lastAv.current = avKey; post({ type: 'avatars', ...avatarMsg(st, vr.current) }); }, [avKey, post]);
 
   const act = useCallback(async (a: Record<string, unknown>) => {
     try { await wegi('act', { table: tb.id, act: a }); vr.current.reload(); }
@@ -195,9 +208,13 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
       if (m.type === 'ready') {
         ready.current = true; lastSent.current = '';
         const f = frameState(s, cur.mySeat, cur.hand, cur.allHands);
-        post({ type: 'init', lang, admin, blind: !(cur.mySeat < 0 && cur.allHands), mySeat: cur.mySeat,
+        post({ type: 'init', lang, admin, blind: !(cur.mySeat < 0 && cur.allHands), mySeat: cur.mySeat, ...avatarMsg(s, cur),
           names: s.seats.map(x => seatName(x, cur.names)), empty: s.seats.map(x => !x),
           target: s.target, mode: s.mode, stake: s.stake || 0, coins: cur.me ? cur.me.coins : 0, st: f || undefined });
+        return;
+      }
+      if (m.type === 'avatar' && cur.mySeat >= 0) {   // je eigen avatar bewaren, zodat iedereen hem ziet
+        wegi('avatar', { cfg: m.cfg ?? null }).then(() => vr.current.reload(), (e) => toast.error((e as Error).message));
         return;
       }
       if (cur.mySeat < 0) return;   // meekijken: niets versturen

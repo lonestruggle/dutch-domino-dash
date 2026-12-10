@@ -674,6 +674,8 @@
     "achtergrond": "Achtergrond lobby en spel",
     "achtergrondUitleg": "Een link naar een foto, of upload er een. Leeg = de standaard dominofoto.",
     "uploaden": "Foto uploaden",
-    "standaard": "Standaardfoto"
+    "standaard": "Standaardfoto",
+    "avatars_for_all": "Avatars voor iedereen",
+    "avatarsUitleg": "Uit: alleen beheerders hebben een avatar aan tafel. Aan: iedereen maakt zijn eigen avatar in de avatar-studio (⚙️ aan tafel) en iedereen ziet elkaars avatar."
   }
 }

@@ -41,6 +41,7 @@ export function supabaseDb(sb) {
     async isAdmin(uid) { return !!must(await sb.rpc('has_role', { _user_id: uid, _role: 'admin' })); },
     async adminLog(actor, action, target, details) { must(await sb.from('wd_admin_log').insert({ actor, action, target, details: details || null })); },
     async saveSettings(s, code) { must(await sb.from('wd_settings').update({ ...s, updated_at: new Date().toISOString() }).eq('id', 1)); if (code) must(await sb.from('wd_settings_secret').update({ invite_code: code }).eq('id', 1)); },
+    async setAvatar(uid, avatar) { must(await sb.from('wd_players').update({ avatar, updated_at: new Date().toISOString() }).eq('user_id', uid)); },
     async setStatus(uid, status) { must(await sb.from('wd_players').update({ status }).eq('user_id', uid)); },
     async closeIdle(beforeIso) { return must(await sb.rpc('wd_close_idle', { _before: beforeIso })); },
   };
