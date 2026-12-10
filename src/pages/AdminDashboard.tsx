@@ -21,6 +21,7 @@ import {
   Users, BarChart3, Shield, Activity, UserX, Crown, Search, Calendar, Mail, 
   Settings, Edit, RotateCcw, Key, UserCheck, UserMinus, ShieldCheck, Star, Zap, Copy, LogOut, Image as ImageIcon, FileText
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { GameLogsViewer } from '@/components/admin/GameLogsViewer';
 import { CoinsManager } from '@/components/admin/CoinsManager';
 import {
@@ -97,6 +98,7 @@ interface Lobby {
 const AdminDashboard = () => {
   const { user, session, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { toast } = useToast();
   const { settings, getSetting, updateSetting, loading: settingsLoading } = useAppSettings();
   const [isAdmin, setIsAdmin] = useState(false);
@@ -947,38 +949,22 @@ const [manageUser, setManageUser] = useState<UserProfile | null>(null);
             <div>
               <h1 className="text-3xl font-bold flex items-center gap-2">
                 <Crown className="h-8 w-8 text-yellow-500" />
-                Admin Dashboard
+                {t('wegiBeheer.accounts')}
               </h1>
-              <p className="text-muted-foreground">Wegi Domino Beheer</p>
+              <p className="text-muted-foreground">Wegi Domino</p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => navigate('/')} className="w-full sm:w-auto">
-              Terug naar Site
+            <Button variant="outline" size="sm" onClick={() => navigate('/wegi/beheer')} className="w-full sm:w-auto">
+              {t('wegiBeheer.terugNaarBeheer')}
             </Button>
           </div>
         </div>
 
-        <Tabs defaultValue="overview" className="space-y-6">
+        <Tabs defaultValue="users" className="space-y-6">
           <div className="overflow-x-auto">
-            <TabsList className="inline-flex h-auto w-max min-w-full gap-1 md:grid md:w-full md:grid-cols-5 lg:grid-cols-10">
-            <TabsTrigger value="overview" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
-              <BarChart3 className="h-4 w-4" />
-              Overzicht
-            </TabsTrigger>
+            <TabsList className="inline-flex h-auto w-max min-w-full gap-1 md:grid md:w-full md:grid-cols-5">
             <TabsTrigger value="users" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <Users className="h-4 w-4" />
               Gebruikers
-            </TabsTrigger>
-            <TabsTrigger value="lobbies" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
-              <Users className="h-4 w-4" />
-              Lobbies
-            </TabsTrigger>
-            <TabsTrigger value="backgrounds" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
-              <ImageIcon className="h-4 w-4" />
-              Frame BG
-            </TabsTrigger>
-            <TabsTrigger value="table-backgrounds" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
-              <ImageIcon className="h-4 w-4" />
-              Tafel BG
             </TabsTrigger>
             <TabsTrigger value="moderation" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <Shield className="h-4 w-4" />
@@ -988,25 +974,9 @@ const [manageUser, setManageUser] = useState<UserProfile | null>(null);
               <Activity className="h-4 w-4" />
               Analytics
             </TabsTrigger>
-            <TabsTrigger value="scoreboard" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
-              <Crown className="h-4 w-4" />
-              Scoreboard
-            </TabsTrigger>
             <TabsTrigger value="invitations" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <Mail className="h-4 w-4" />
               Uitnodigingen
-            </TabsTrigger>
-            <TabsTrigger value="coins" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
-              <Star className="h-4 w-4" />
-              Coins
-            </TabsTrigger>
-            <TabsTrigger value="game-logs" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
-              <FileText className="h-4 w-4" />
-              Game Logs
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
-              <Settings className="h-4 w-4" />
-              Instellingen
             </TabsTrigger>
             <TabsTrigger value="roles" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
               <ShieldCheck className="h-4 w-4" />

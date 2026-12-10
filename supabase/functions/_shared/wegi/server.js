@@ -142,6 +142,7 @@ export function effects(prev, st) {
       if (b) book.push({ uid: b, amount: p.real, reason: p.why || 'betaling', hand: st.handNo });
     });
   }
+  if (st.shut) return { book, stats };   // gesloten tafel: alleen de inleg terug, telt niet mee
   const ended = st.result && (!prev || prev.phase !== st.phase || prev.handNo !== st.handNo) && (st.phase === 'handEnd' || st.phase === 'gameEnd');
   if (ended) {
     const r = st.result, seats = st.seats.map((x, s) => uidOf(s) ? s : -1).filter(s => s >= 0);

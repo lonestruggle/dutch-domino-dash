@@ -42,12 +42,13 @@ export function makeHandlers(db, now = () => Date.now()) {
 
   const H = {
     // ---------- account ----------
-    async register(uid, { name, code }) {
+    // je spelersnaam is altijd je accountnaam (de gebruikersnaam van je account)
+    async register(uid, { code }) {
       if (await db.player(uid)) fail('Je hebt al een account.');
-      const set = await db.settings(), nm = cleanName(name);
-      if (nm.length < 2 || nm.length > 18) fail('Kies een naam van 2 tot 18 tekens.');
+      const set = await db.settings(), nm = cleanName(await db.accountName(uid));
+      if (nm.length < 2 || nm.length > 32) fail('Je accountnaam moet 2 tot 32 tekens hebben. Vraag een beheerder om hulp.');
       if (!set.registration_open) { const sec = await db.inviteCode(); if (String(code || '').trim().toUpperCase() !== String(sec || '').toUpperCase()) fail('Die uitnodigingscode klopt niet.'); }
-      if (await db.nameTaken(nm, uid)) fail('Die naam is al bezet.');
+      if (await db.nameTaken(nm, uid)) fail('Je accountnaam is al in gebruik als spelersnaam. Vraag een beheerder om hulp.');
       await db.insertPlayer(uid, nm);
       if (set.start_coins > 0) await db.book(uid, set.start_coins, 'startsaldo');
       return { ok: true };
@@ -179,8 +180,8 @@ export function makeHandlers(db, now = () => Date.now()) {
       return withGame(id, (st) => {
         const seat = S.seatOf(st, uid);
         let n;
-        if (st.mode === 'wega') n = seat >= 0 ? Wega.stop(st, seat) : Object.assign(JSON.parse(JSON.stringify(st)), { over: true, overText: 'De eigenaar heeft het spel gestopt.' });
-        else n = seat >= 0 ? Game.stop(st, seat) : Object.assign(JSON.parse(JSON.stringify(st)), { phase: 'gameEnd', winner: -1, stopped: -1 });
+        if (st.mode === 'wega') n = seat >= 0 ? Wega.stop(st, seat) : Wega.close(st, 'De eigenaar heeft het spel gestopt.');
+        else n = seat >= 0 ? Game.stop(st, seat) : Game.close(st, 'De eigenaar heeft het spel gestopt.');
         if (!n) return null;
         return { st: n, eff: S.effects(st, n), patch: { status: 'closed', reason: 'gestopt' } };
       });
@@ -189,7 +190,17 @@ export function makeHandlers(db, now = () => Date.now()) {
     // ---------- beheer ----------
     async adminClose(uid, { table: id }) {
       if (!(await db.isAdmin(uid))) fail('Alleen voor beheerders.');
-      await table(id); await db.updateTable(id, { status: 'closed', reason: 'beheer' }); await db.adminLog(uid, 'tafel sluiten', id);
+      const t = await table(id);
+      if (t.status === 'playing') {
+        // een lopend spel: netjes afsluiten, de inleg van de lopende hand gaat terug
+        const r = await withGame(id, (st) => {
+          const n = st.mode === 'wega' ? Wega.close(st, 'Een beheerder heeft de tafel gesloten.') : Game.close(st, 'Een beheerder heeft de tafel gesloten.');
+          if (!n) return null;
+          return { st: n, eff: S.effects(st, n), patch: { status: 'closed', reason: 'beheer' } };
+        }).catch(() => null);
+        if (!r || !r.changed) await db.updateTable(id, { status: 'closed', reason: 'beheer' });
+      } else if (t.status !== 'closed') await db.updateTable(id, { status: 'closed', reason: 'beheer' });
+      await db.adminLog(uid, 'tafel sluiten', id);
       return { ok: true };
     },
     async adminSettings(uid, a) {

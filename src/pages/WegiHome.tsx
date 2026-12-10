@@ -47,6 +47,21 @@ function Lobby({ c }: { c: WegiCtx }) {
     nav('/wegi/tafel/' + tb.id);
   });
 
+  // Sluiten: de eigenaar stopt (zoals in de tafel), een beheerder sluit zonder boete. Twee keer tikken om te bevestigen.
+  const [armed, setArmed] = useState<{ id: string; until: number } | null>(null);
+  const canClose = (tb: WdTable) => tb.host === c.uid || c.admin;
+  const close = (tb: WdTable) => {
+    if (armed && armed.id === tb.id && Date.now() < armed.until) {
+      setArmed(null);
+      run(async () => { await wegi(tb.host === c.uid ? 'stop' : 'adminClose', { table: tb.id }); toast.success(t('wegiLobby.gesloten')); await load(); });
+      return;
+    }
+    setArmed({ id: tb.id, until: Date.now() + 6000 });
+    toast(tb.host === c.uid && tb.status === 'playing' && tb.mode === 'wega' ? t('wegiLobby.zekerSluitenBoete') : t('wegiLobby.zekerSluiten'));
+    setTimeout(() => setArmed(a => (a && a.id === tb.id && Date.now() >= a.until ? null : a)), 6100);
+  };
+  const closeProps = (tb: WdTable) => canClose(tb) ? { onClose: () => close(tb), closeArmed: !!armed && armed.id === tb.id && Date.now() < armed.until } : {};
+
   const open = tables.filter(x => x.status === 'open'), playing = tables.filter(x => x.status === 'playing');
   const offline = c.settings && !c.settings.online_allowed;
   return (
@@ -55,13 +70,13 @@ function Lobby({ c }: { c: WegiCtx }) {
       <NewTable c={c} busy={busy} onCreate={a => run(async () => { const r = await wegi<{ table: string }>('createTable', a); nav('/wegi/tafel/' + r.table); })} />
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-bold">{t('wegiLobby.openTafels')}</h2>
-        {open.length ? open.map(tb => <TableRow key={tb.id} tb={tb} names={names} mine={mineAt(tb)} busy={busy}
+        {open.length ? open.map(tb => <TableRow key={tb.id} tb={tb} names={names} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
           action={mineAt(tb) ? t('wegiLobby.naarTafel') : t('wegiLobby.aanschuiven')} onAction={() => join(tb)} />)
           : <p className="text-sm text-white/60">{t('wegiTafel.geenTafels')}</p>}
       </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-bold">{t('wegiLobby.bezig')}</h2>
-        {playing.length ? playing.map(tb => <TableRow key={tb.id} tb={tb} names={names} mine={mineAt(tb)} busy={busy}
+        {playing.length ? playing.map(tb => <TableRow key={tb.id} tb={tb} names={names} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
           action={mineAt(tb) ? t('wegiLobby.terug') : t('wegiLobby.meekijken')} onAction={() => nav('/wegi/tafel/' + tb.id)} />)
           : <p className="text-sm text-white/60">{t('wegiLobby.niemandSpeelt')}</p>}
       </section>
@@ -69,7 +84,7 @@ function Lobby({ c }: { c: WegiCtx }) {
   );
 }
 
-function TableRow({ tb, names, mine, busy, action, onAction }: { tb: WdTable; names: Record<string, string>; mine: boolean; busy: boolean; action: string; onAction: () => void }) {
+function TableRow({ tb, names, mine, busy, action, onAction, onClose, closeArmed }: { tb: WdTable; names: Record<string, string>; mine: boolean; busy: boolean; action: string; onAction: () => void; onClose?: () => void; closeArmed?: boolean }) {
   const { t } = useTranslation();
   const seats = tb.seats || [null, null, null, null];
   const who = (s: Seat) => !s ? t('wegiTafel.vrij') : s.kind === 'bot' ? `🤖 ${s.name}` : (names[s.uid] || '…');
@@ -86,6 +101,7 @@ function TableRow({ tb, names, mine, busy, action, onAction }: { tb: WdTable; na
       <div className="flex items-center gap-2">
         <span className="text-sm text-white/70">{seats.filter(Boolean).length}/4</span>
         <Button size="sm" disabled={busy} onClick={onAction}>{action}</Button>
+        {onClose ? <Button size="sm" variant={closeArmed ? 'destructive' : 'outline'} className={closeArmed ? '' : 'border-white/30 bg-white/10 text-white hover:bg-white/20'} disabled={busy} onClick={onClose}>{closeArmed ? t('wegiTafel.zeker') : t('wegiLobby.sluiten')}</Button> : null}
       </div>
     </div>
   );

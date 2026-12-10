@@ -8,6 +8,7 @@ export function supabaseDb(sb) {
     async settings() { return must(await sb.from('wd_settings').select('*').eq('id', 1).single()); },
     async inviteCode() { return must(await sb.from('wd_settings_secret').select('invite_code').eq('id', 1).single()).invite_code; },
     async nameTaken(name, uid) { const rows = must(await sb.from('wd_players').select('user_id,name').ilike('name', name.replace(/[%_\\]/g, c => '\\' + c))); return rows.some(r => r.user_id !== uid && r.name.trim().toLowerCase() === name.toLowerCase()); },
+    async accountName(uid) { const r = must(await sb.from('profiles').select('username').eq('user_id', uid).maybeSingle()); return r ? r.username : ''; },
     async insertPlayer(uid, name) { must(await sb.from('wd_players').insert({ user_id: uid, name })); },
     async book(uid, amount, reason, table = null, hand = null) { return must(await sb.rpc('wd_book_coins', { _uid: uid, _amount: amount, _reason: reason, _table: table, _hand: hand })); },
     async setBonusDay(uid, day, prev) {

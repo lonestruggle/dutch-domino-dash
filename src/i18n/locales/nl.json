@@ -594,7 +594,17 @@
       "te laat geclaimd": "Te laat geclaimd",
       "spel verlaten": "Spel verlaten",
       "spel gestopt": "Spel gestopt"
-    }
+    },
+    "home": "Home",
+    "sluiten": "Sluiten",
+    "gesloten": "Tafel gesloten.",
+    "zekerSluiten": "Weet je het zeker? Tik nog een keer op Sluiten.",
+    "zekerSluitenBoete": "Loopt er een hand, dan gaat de pot terug en betaal jij iedereen de potprijs. Tik nog een keer op Sluiten.",
+    "zekerSluitenBeheer": "Je sluit deze tafel als beheerder: de inleg van de lopende hand gaat terug naar iedereen. Tik nog een keer op Sluiten.",
+    "codeNodig": "Uitnodigingscode",
+    "codeUitleg": "Je speelt onder je accountnaam. Vul de uitnodigingscode in om mee te doen.",
+    "aanmeldenMislukt": "Aanmelden voor de lobby lukte niet. De reden staat in de melding.",
+    "opnieuw": "Opnieuw proberen"
   },
   "wegiBeheer": {
     "geenToegang": "Alleen voor beheerders.",
@@ -625,6 +635,8 @@
     "blokkeer": "Blokkeren",
     "deblokkeer": "Deblokkeren",
     "sluit": "Sluiten",
-    "gesloten": "Tafel gesloten"
+    "gesloten": "Tafel gesloten",
+    "accounts": "Accounts",
+    "terugNaarBeheer": "Terug naar Beheer"
   }
 }

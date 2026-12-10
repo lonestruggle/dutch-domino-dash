@@ -1,5 +1,5 @@
 // Wegi v2: de rand om lobby, ranglijst, profiel en beheer. Regelt ook inloggen en je spelersnaam kiezen.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -30,7 +30,7 @@ export function WegiLayout({ children, title }: { children: (c: WegiCtx) => Reac
       <div className="flex gap-2"><Button asChild><Link to="/auth">{t('wegiTafel.inloggen')}</Link></Button><Button asChild variant="outline" className="bg-transparent text-white border-white/40"><Link to="/auth?tab=signup">{t('wegiLobby.registreren')}</Link></Button></div>
     </div>
   );
-  else if (me === null) body = <Register needCode={settings ? !settings.registration_open : false} busy={busy} onSubmit={(name, code) => run(async () => { await wegi('register', { name, code }); await reload(); toast.success(t('wegiLobby.welkom', { n: fmt(settings?.start_coins || 0) })); })} />;
+  else if (me === null) body = <Register needCode={settings ? !settings.registration_open : null} busy={busy} onSubmit={(code) => run(async () => { await wegi('register', { code }); await reload(); toast.success(t('wegiLobby.welkom', { n: fmt(settings?.start_coins || 0) })); })} />;
   else if (me && me.status === 'geband') body = <p>{t('wegiLobby.geband')}</p>;
   else body = children({ me: me!, settings, admin, uid: user.id, reload });
 
@@ -42,6 +42,7 @@ export function WegiLayout({ children, title }: { children: (c: WegiCtx) => Reac
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
           <Link to="/" className="flex items-center gap-2"><DominoIcon className="h-7 w-7 text-white" size={28} /><b className="text-lg">Wegi Domino</b></Link>
           <nav className="flex flex-wrap gap-1">
+            <NavLink end to="/" className={tab}>{t('wegiLobby.home')}</NavLink>
             <NavLink end to="/wegi" className={tab}>{t('wegiLobby.lobby')}</NavLink>
             <NavLink to="/wegi/ranglijst" className={tab}>{t('wegiLobby.ranglijst')}</NavLink>
             <NavLink to="/wegi/profiel" className={tab}>{t('wegiLobby.profiel')}</NavLink>
@@ -64,15 +65,30 @@ export function WegiLayout({ children, title }: { children: (c: WegiCtx) => Reac
   );
 }
 
-function Register({ needCode, busy, onSubmit }: { needCode: boolean; busy: boolean; onSubmit: (name: string, code: string) => void }) {
+// Je spelersnaam is je accountnaam: zonder uitnodigingscode word je meteen aangemeld.
+function Register({ needCode, busy, onSubmit }: { needCode: boolean | null; busy: boolean; onSubmit: (code: string) => void }) {
   const { t } = useTranslation();
-  const [name, setName] = useState(''), [code, setCode] = useState('');
+  const [code, setCode] = useState('');
+  const auto = useRef(false);
+  const [tried, setTried] = useState(false);
+  useEffect(() => {
+    if (needCode === false && !auto.current) { auto.current = true; setTried(true); onSubmit(''); }
+  }, [needCode, onSubmit]);
+  if (needCode !== true) {
+    // lukt het aanmelden niet (bijvoorbeeld omdat je naam al bezet is), dan staat de reden in de melding
+    if (tried && !busy) return (
+      <div className="flex flex-col gap-3 items-start rounded-xl bg-black/30 p-5 max-w-sm">
+        <p>{t('wegiLobby.aanmeldenMislukt')}</p>
+        <Button onClick={() => onSubmit('')}>{t('wegiLobby.opnieuw')}</Button>
+      </div>
+    );
+    return <p className="text-white/70">{t('wegiTafel.laden')}</p>;
+  }
   return (
-    <form className="flex flex-col gap-3 w-full max-w-sm rounded-xl bg-black/30 p-5" onSubmit={e => { e.preventDefault(); onSubmit(name, code); }}>
-      <h2 className="text-xl font-bold">{t('wegiTafel.kiesNaam')}</h2>
-      <p className="text-sm text-white/70">{t('wegiTafel.kiesNaamUitleg')}</p>
-      <Input className="text-black" value={name} onChange={e => setName(e.target.value)} placeholder={t('wegiTafel.naam')} maxLength={18} required minLength={2} />
-      {needCode ? <Input className="text-black" value={code} onChange={e => setCode(e.target.value)} placeholder={t('wegiTafel.code')} required /> : null}
+    <form className="flex flex-col gap-3 w-full max-w-sm rounded-xl bg-black/30 p-5" onSubmit={e => { e.preventDefault(); onSubmit(code); }}>
+      <h2 className="text-xl font-bold">{t('wegiLobby.codeNodig')}</h2>
+      <p className="text-sm text-white/70">{t('wegiLobby.codeUitleg')}</p>
+      <Input className="text-black" value={code} onChange={e => setCode(e.target.value)} placeholder={t('wegiTafel.code')} required />
       <Button type="submit" disabled={busy}>{t('wegiTafel.verder')}</Button>
     </form>
   );

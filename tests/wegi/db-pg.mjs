@@ -11,6 +11,7 @@ export async function pgDb() {
     async settings() { return (await q('select * from wd_settings where id=1'))[0]; },
     async inviteCode() { return (await q('select invite_code from wd_settings_secret where id=1'))[0].invite_code; },
     async nameTaken(n, uid) { return (await q('select 1 from wd_players where lower(btrim(name))=lower(btrim($1)) and user_id<>$2', [n, uid])).length > 0; },
+    async accountName(uid) { return ((await q('select username from profiles where user_id=$1', [uid]))[0] || {}).username || ''; },
     async insertPlayer(uid, name) { await q('insert into wd_players(user_id,name) values($1,$2)', [uid, name]); },
     async book(uid, amount, reason, table = null, hand = null) { return (await q('select wd_book_coins($1,$2,$3,$4,$5) as n', [uid, amount, reason, table, hand]))[0].n; },
     async setBonusDay(uid, day, prev) { const r = await q('update wd_players set bonus_day=$2 where user_id=$1 and bonus_day is not distinct from $3 returning 1', [uid, day, prev]); return r.length === 1; },

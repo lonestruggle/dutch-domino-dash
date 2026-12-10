@@ -594,7 +594,17 @@
       "te laat geclaimd": "Claimed too late",
       "spel verlaten": "Left the game",
       "spel gestopt": "Game stopped"
-    }
+    },
+    "home": "Home",
+    "sluiten": "Close",
+    "gesloten": "Table closed.",
+    "zekerSluiten": "Are you sure? Tap Close again.",
+    "zekerSluitenBoete": "If a hand is in progress, the pot goes back and you pay everyone the stake. Tap Close again.",
+    "zekerSluitenBeheer": "You are closing this table as an admin: everyone gets their stake for the current hand back. Tap Close again.",
+    "codeNodig": "Invitation code",
+    "codeUitleg": "You play under your account name. Enter the invitation code to join.",
+    "aanmeldenMislukt": "Joining the lobby did not work. The reason is shown in the message.",
+    "opnieuw": "Try again"
   },
   "wegiBeheer": {
     "geenToegang": "Admins only.",
@@ -625,6 +635,8 @@
     "blokkeer": "Block",
     "deblokkeer": "Unblock",
     "sluit": "Close",
-    "gesloten": "Table closed"
+    "gesloten": "Table closed",
+    "accounts": "Accounts",
+    "terugNaarBeheer": "Back to Admin"
   }
 }

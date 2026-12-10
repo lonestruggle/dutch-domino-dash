@@ -9,4 +9,5 @@ GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
 CREATE TYPE public.app_role AS ENUM ('admin','moderator','user');
 CREATE TABLE public.user_roles (user_id uuid, role app_role);
 CREATE FUNCTION public.has_role(_user_id uuid, _role app_role) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id=_user_id AND role=_role) $$;
+CREATE TABLE public.profiles (user_id uuid PRIMARY KEY, username text UNIQUE NOT NULL);
 CREATE PUBLICATION supabase_realtime;

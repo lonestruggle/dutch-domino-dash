@@ -8,16 +8,19 @@ const tryErr = async f => { try { await f(); return null; } catch (e) { return e
 const A = '00000000-0000-0000-0000-0000000000a1', B = '00000000-0000-0000-0000-0000000000b1', C = '00000000-0000-0000-0000-0000000000c1', D = '00000000-0000-0000-0000-0000000000d1';
 await db.q('reset role'); await db.q('insert into auth.users values ($1),($2),($3),($4) on conflict do nothing', [A, B, C, D]); await db.q("insert into user_roles values ($1,'admin')", [C]); await db.q('set role service_role');
 // --- account
-await H.register(A, { name: 'Anna' }); await H.register(B, { name: 'Bob' }); await H.register(C, { name: 'Chef' });
-ok('dubbele naam geweigerd', (await tryErr(() => H.register(D, { name: ' anna ' }))) === 'Die naam is al bezet.');
-ok('tweede account geweigerd', !!(await tryErr(() => H.register(A, { name: 'Anna2' }))));
+await db.q('reset role'); await db.q("insert into profiles values ($1,'Anna'),($2,'Bob'),($3,'Chef'),($4,' anna ') on conflict do nothing", [A, B, C, D]); await db.q('set role service_role');
+await H.register(A, { name: 'iets anders' }); await H.register(B, {}); await H.register(C, {});
+ok('spelersnaam = accountnaam', (await db.player(A)).name === 'Anna' && (await db.player(B)).name === 'Bob', (await db.player(A)).name);
+ok('accountnaam al bezet geweigerd', (await tryErr(() => H.register(D, {}))) === 'Je accountnaam is al in gebruik als spelersnaam. Vraag een beheerder om hulp.');
+await db.q('reset role'); await db.q("update profiles set username='Dirk' where user_id=$1", [D]); await db.q('set role service_role');
+ok('tweede account geweigerd', !!(await tryErr(() => H.register(A, {}))));
 ok('startsaldo 500', (await db.player(A)).coins === 500);
 await H.bonus(A); ok('dagbonus', (await db.player(A)).coins === 600);
 ok('tweede dagbonus geweigerd', !!(await tryErr(() => H.bonus(A))));
 NOW += 24 * 3600e3; await H.bonus(A); ok('dagbonus volgende dag', (await db.player(A)).coins === 700);
 await H.adminSettings(C, { registration_open: false, invite_code: 'GEHEIM' });
-ok('code nodig', (await tryErr(() => H.register(D, { name: 'Dirk', code: 'fout' }))) === 'Die uitnodigingscode klopt niet.');
-await H.register(D, { name: 'Dirk', code: 'geheim' }); ok('met goede code', !!(await db.player(D)));
+ok('code nodig', (await tryErr(() => H.register(D, { code: 'fout' }))) === 'Die uitnodigingscode klopt niet.');
+await H.register(D, { code: 'geheim' }); ok('met goede code', !!(await db.player(D)));
 ok('niet-beheerder mag geen instellingen', (await tryErr(() => H.adminSettings(A, { start_coins: 9999 }))) === 'Alleen voor beheerders.');
 // --- Wega met 2 mensen
 const t1 = (await H.createTable(A, { mode: 'wega', stake: 25, passPct: 50, claimSec: 3 })).table;
@@ -78,6 +81,27 @@ const sumAfter = (await db.player(A)).coins + (await db.player(B)).coins;
 ok('na afloop geen coins in de lucht', sumAfter === coins0 + 50, `${sumAfter} vs ${coins0 + 50}`);
 ok('Anna kan niet stoppen bij een andere tafel', !!(await tryErr(() => H.stop(A, { table: t2 }))));
 await H.stop(D, { table: t2 }); ok('eigenaar stopt', (await db.table(t2)).status === 'closed');
+// --- accountnaam wijzigt: spelersnaam gaat mee
+await db.q('reset role'); await db.q("update profiles set username='Anneke' where user_id=$1", [A]); await db.q('set role service_role');
+ok('naam gaat mee met account', (await db.player(A)).name === 'Anneke', (await db.player(A)).name);
+// --- beheerder sluit een lopend Wega-spel: inleg terug, telt niet mee
+const before4 = (await db.player(A)).coins + (await db.player(B)).coins, games4 = (await db.player(A)).games;
+const t4 = (await H.createTable(A, { mode: 'wega', stake: 25, passPct: 50, claimSec: 3 })).table;
+await H.sit(B, { table: t4, seat: 2 }); await H.start(A, { table: t4 });
+ok('inleg betaald', (await db.player(A)).coins + (await db.player(B)).coins === before4 - 50);
+ok('niet-beheerder kan niet sluiten', (await tryErr(() => H.adminClose(B, { table: t4 }))) === 'Alleen voor beheerders.');
+await H.adminClose(C, { table: t4 });
+const t4r = await db.table(t4), sec4 = (await db.game(t4)).secret;
+ok('beheerder sluit: tafel dicht', t4r.status === 'closed' && t4r.reason === 'beheer', t4r.status + '/' + t4r.reason);
+ok('beheerder sluit: inleg terug', (await db.player(A)).coins + (await db.player(B)).coins === before4, `${(await db.player(A)).coins + (await db.player(B)).coins} vs ${before4}`);
+ok('beheerder sluit: spel voorbij, pot leeg', sec4.over === true && !sec4.pot);
+ok('beheerder sluit: telt niet mee', (await db.player(A)).games === games4);
+const led4 = await db.q('select user_id, sum(amount)::int s from wd_coin_ledger group by user_id');
+const pl4 = Object.fromEntries((await db.q('select user_id, coins from wd_players')).map(r => [r.user_id, r.coins]));
+ok('grootboek klopt met coins', led4.every(r => pl4[r.user_id] === r.s));
+// --- beheerder sluit een open tafel
+const t5 = (await H.createTable(B, { mode: 'klassiek' })).table; await H.adminClose(C, { table: t5 });
+ok('beheerder sluit open tafel', (await db.table(t5)).status === 'closed');
 // --- slapende tafel
 const t3 = (await H.createTable(A, { mode: 'klassiek' })).table; await db.q("update wd_tables set active_at = to_timestamp($1/1000.0) - interval '3 hours' where id=$2", [NOW, t3]);
 const sw = await H.sweep(); ok('slapende tafel dicht', (await db.table(t3)).status === 'closed' && (await db.table(t3)).reason === 'inactief');

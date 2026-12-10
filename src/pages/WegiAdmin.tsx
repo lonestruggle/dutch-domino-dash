@@ -21,7 +21,7 @@ function Admin({ c }: { c: WegiCtx }) {
   const b = (k: Tab) => <Button key={k} size="sm" variant={tab === k ? 'default' : 'secondary'} onClick={() => setTab(k)}>{t('wegiBeheer.tab.' + k)}</Button>;
   return (
     <>
-      <div className="flex gap-2 flex-wrap">{(['instellingen', 'spelers', 'tafels', 'log'] as Tab[]).map(b)}</div>
+      <div className="flex gap-2 flex-wrap">{(['instellingen', 'spelers', 'tafels', 'log'] as Tab[]).map(b)}<Button size="sm" variant="secondary" asChild><Link to="/admin">{t('wegiBeheer.accounts')} →</Link></Button></div>
       {tab === 'instellingen' ? <Settings c={c} /> : tab === 'spelers' ? <Players /> : tab === 'tafels' ? <Tables /> : <Log />}
     </>
   );

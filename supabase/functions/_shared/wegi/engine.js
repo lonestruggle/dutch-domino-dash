@@ -328,7 +328,15 @@ const Game = (() => {
     st.log = [`${seatName(st, seat)} stopte de partij: ${teamName(st, win)} wint.`].concat(st.log).slice(0, 6);
     return st;
   }
-  return { newGame, options, play, pass, nextHand, botMove, stop, TEAM, pips, teamName, seatName };
+  // de tafel wordt gesloten (beheerder, of de eigenaar die niet meespeelt): niemand wint, telt niet mee
+  function close(st0, text) {
+    if (st0.phase === 'gameEnd') return null;
+    const st = JSON.parse(JSON.stringify(st0));
+    st.phase = 'gameEnd'; st.winner = -1; st.stopped = -1; st.shut = true;
+    st.log = [text].concat(st.log).slice(0, 6);
+    return st;
+  }
+  return { newGame, options, play, pass, nextHand, botMove, stop, close, TEAM, pips, teamName, seatName };
 })();
 
 /* Wega di sen – domino om coins (ieder voor zich)
@@ -564,6 +572,18 @@ const Wega = (() => {
     st.over = true; st.overText = `${nm} heeft het spel gestopt.`;
     return st;
   }
+  // de tafel wordt gesloten (beheerder, of de eigenaar die niet meespeelt): geen boete, de inleg van de lopende hand gaat terug
+  function close(st0, text) {
+    if (st0.over) return null;
+    const st = clone(st0);
+    if (inHand(st0)) {
+      if (st0.phase === 'play') st.moves.push({ s: -1, t: 'q' });
+      takePot(st, null);
+      st.result = { kind: 'gesloten', seat: -1, text }; end(st);
+    } else st.log = [text].concat(st.log).slice(0, 6);
+    st.over = true; st.shut = true; st.overText = text;
+    return st;
+  }
   // hoeveel kan één hand je hooguit kosten? (inleg + changa tegen + passen, of een boete aan iedereen)
   function worstHand(stake, passFee, players) { return Math.max((Math.max(2, players || 4) - 1) * stake, 2 * stake + 5 * passFee); }
   function botMove(st, seat, level) {
@@ -575,7 +595,7 @@ const Wega = (() => {
     const i = hand.indexOf(o.t), r = Math.random();
     return play(st, seat, i, o.side, r < .05 ? 'mega' : r < .22 ? 'slam' : r < .4 ? 'glide' : 'normal');
   }
-  return { READY_MS, BANNER_MS, act, official, leave, stop, markReady, forceReady, worstHand, newGame, options, play, pass, foul, claim, callTimeout, called, holderOf, nextHand, botMove, markPicked, forceStart, CALLS };
+  return { READY_MS, BANNER_MS, act, official, leave, stop, close, markReady, forceReady, worstHand, newGame, options, play, pass, foul, claim, callTimeout, called, holderOf, nextHand, botMove, markPicked, forceStart, CALLS };
 })();
 
 return { BotAI, Game, Wega };

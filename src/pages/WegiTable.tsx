@@ -195,13 +195,13 @@ function Table3D({ v, uid, admin, lang }: { v: V; uid: string; admin: boolean; l
   const isOver = st.over || st.phase === 'gameEnd' || tb.status !== 'playing';
   const inHand = st.phase === 'claim' || st.phase === 'play';
   const wegaFine = fmt((st.stake || 0) * Math.max(1, st.seats.filter(Boolean).length - 1));
-  const armText = (bid: string) => bid === 'leave'
+  const armText = (bid: string) => bid === 'close' ? t('wegiLobby.zekerSluitenBeheer') : bid === 'leave'
     ? (st.mode === 'wega' ? t('wegiTafel.zekerBoete', { n: wegaFine }) + (inHand ? ' ' + t('wegiTafel.enHand') : '') : t('wegiTafel.zekerPartij'))
     : (st.mode === 'wega' ? (inHand && me >= 0 ? t('wegiTafel.zekerBoete', { n: wegaFine }) : t('wegiTafel.zekerStop')) : (me >= 0 ? t('wegiTafel.zekerTeam') : t('wegiTafel.zekerStop')));
   const tap = async (bid: string) => {
     if (armed && armed.id === bid && Date.now() < armed.until) {
       setArmed(null);
-      try { await wegi(bid === 'leave' ? 'leave' : 'stop', { table: tb.id }); nav('/wegi'); } catch (e) { toast.error((e as Error).message); }
+      try { await wegi(bid === 'leave' ? 'leave' : bid === 'close' ? 'adminClose' : 'stop', { table: tb.id }); nav('/wegi'); } catch (e) { toast.error((e as Error).message); }
       return;
     }
     setArmed({ id: bid, until: Date.now() + 6000 }); toast(armText(bid) + ' · ' + t('wegiTafel.nogEens'));
@@ -225,6 +225,7 @@ function Table3D({ v, uid, admin, lang }: { v: V; uid: string; admin: boolean; l
           {me < 0 ? <span className="rounded-full bg-white/10 px-3 py-1">{t('wegiTafel.meekijken')}</span> : null}
           {!isOver && me >= 0 ? <Button size="sm" variant={on('leave') ? 'destructive' : 'secondary'} onClick={() => tap('leave')}>{on('leave') ? t('wegiTafel.zeker') : t('wegiTafel.verlaten')}</Button> : null}
           {!isOver && tb.host === uid ? <Button size="sm" variant={on('stop') ? 'destructive' : 'secondary'} onClick={() => tap('stop')}>{on('stop') ? t('wegiTafel.zeker') : t('wegiTafel.stoppen')}</Button> : null}
+          {!isOver && admin && tb.host !== uid ? <Button size="sm" variant={on('close') ? 'destructive' : 'secondary'} onClick={() => tap('close')}>{on('close') ? t('wegiTafel.zeker') : t('wegiLobby.sluiten')}</Button> : null}
         </div>
       </div>
       <div className="relative flex-1 min-h-[420px]">
