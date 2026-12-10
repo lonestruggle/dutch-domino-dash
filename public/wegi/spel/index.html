@@ -2541,6 +2541,197 @@ function shellGarment(src, keep, hex, pat, inflate, shrinkSrc = .7, opt = {}) {
   src.parent.add(m); m.position.copy(src.position); m.quaternion.copy(src.quaternion); m.scale.copy(src.scale);
   return m;
 }
+// ===== Kleding voor de nieuwe figuren (Quaternius) =====
+// Elk kledingstuk wordt uit het lichaam gesneden langs rechte lijnen (hals, mouw, zoom), daarna ruimer gemaakt en glad gestreken
+// (zodat je geen spieren meer door de stof ziet), en krijgt dikte aan de randen, een kraag, rits, knopen, zakken waar dat hoort.
+const QG = {
+  teeOnder: { t: .009, it: 12, hole: { d: .03, depth: .3 }, neck: { R: .072, dy: -.035, fz: .02 }, hem: .005, flare: .006 },   // shirt onder een jas: zonder mouwen (die zie je toch niet), zodat er niets door de jas prikt
+  tee:      { t: .009, it: 12, sleeve: .3, neck: { R: .072, dy: -.035, fz: .02 }, hem: .005, flare: .006 },
+  tanktop:  { t: .007, it: 10, hole: { d: .035, depth: .17 }, neck: { R: .078, dy: -.1, fz: .05 }, hem: .005, flare: .006 },
+  bodywarmer: { t: .018, it: 25, hole: { d: .01, depth: .14 }, neck: { R: .07, dy: -.01, fz: .005 }, hem: -.005, quilt: true, zip: true, collar: .05, flare: .008 },
+  trui:     { t: .017, it: 40, sleeve: .97, neck: { R: .068, dy: -.025, fz: .012 }, hem: 0, rib: true, flare: .006 },
+  hoodie:   { t: .019, it: 40, sleeve: .97, neck: { R: .075, dy: -.03, fz: .02 }, hem: 0, rib: true, pocket: true, flare: .006 },
+  jas:      { t: .022, it: 35, sleeve: .99, neck: { R: .074, dy: -.02, fz: .03 }, hem: .01, zip: true, collar: .055, skirt: -.17, flare: .01 },
+  langejas: { t: .024, it: 35, sleeve: .99, neck: { R: .076, dy: -.025, fz: .03 }, hem: .01, buttons: true, collar: .06, skirt: 'knie', flare: .01 },
+  pants:    { t: .009, it: 30, waist: .02, ankle: .05 },
+};
+function qLandmarks(src) {
+  const L = {}, bi = src.skeleton.boneInverses;
+  src.skeleton.bones.forEach((b, i) => { L[b.name.replace(/^mixamorig:?/, '')] = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(bi[i]).invert()).applyMatrix4(src.bindMatrixInverse); });
+  return L;
+}
+function qClothTex(hex, pat) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d'); const d = g.createImageData(512, 512); d.data.set(makePattern(512, 512, pat || 'effen', hex)); g.putImageData(d, 0, 0);
+  const r = seeded(5); for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '255,255,255'},.06)`; g.fillRect(r() * 512, r() * 512, 2, 2); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function qGarment(src, kind, hex, pat) {
+  const S = QG[kind]; if (!S) return null;
+  const L = qLandmarks(src), hipsY = L.Hips.y, neck = L.Neck, armX = Math.abs(L.LeftArm.x), armY = L.LeftArm.y, handX = Math.abs(L.LeftHand.x), ankleY = L.LeftFoot.y, zc = L.Hips.z;
+  const g0 = src.geometry, P0 = g0.attributes.position, N0 = g0.attributes.normal, UV0 = g0.attributes.uv, SI = g0.attributes.skinIndex, SW = g0.attributes.skinWeight;
+  // 1. waar zit stof? f >= 0 betekent: hier zit stof (f is ongeveer de afstand in meters tot de rand)
+  const fOf = (x, y, z) => {
+    if (kind === 'pants') return Math.min(hipsY + S.waist - y, y - (ankleY + S.ankle));
+    const ax = Math.abs(x);
+    let f = Math.min(neck.y + .03 - y, y - (hipsY + S.hem));
+    const dn = Math.hypot(x, z - (neck.z + S.neck.fz)); f = Math.min(f, Math.max(dn - S.neck.R, neck.y + S.neck.dy - y));
+    if (S.sleeve) f = Math.min(f, (S.sleeve - (ax - armX) / (handX - armX)) * (handX - armX));
+    if (S.hole) f = Math.min(f, Math.max(armX - S.hole.d - ax, armY - S.hole.depth - y));
+    return f;
+  };
+  // 2. knippen: driehoeken op de rand netjes afsnijden (rechte zomen in plaats van kartels)
+  const pos = [], nor = [], uv = [], ski = [], skw = [], fv = [], idx = [];
+  const add = (p, n, u, si, sw, f) => { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); uv.push(u[0], u[1]); ski.push(...si); skw.push(...sw); fv.push(f); return fv.length - 1; };
+  const vmap = new Int32Array(P0.count).fill(-1), F = new Float32Array(P0.count);
+  const bn = src.skeleton.bones.map(b => b.name.replace(/^mixamorig:?/, '')), domB = i => { let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = k === 0 ? SW.getX(i) : k === 1 ? SW.getY(i) : k === 2 ? SW.getZ(i) : SW.getW(i); if (w > bw) { bw = w; bi = k === 0 ? SI.getX(i) : k === 1 ? SI.getY(i) : k === 2 ? SI.getZ(i) : SI.getW(i); } } return bn[bi] || ''; };
+  for (let i = 0; i < P0.count; i++) { F[i] = fOf(P0.getX(i), P0.getY(i), P0.getZ(i)); if (kind === 'pants' && /Arm|Hand|Shoulder/.test(domB(i))) F[i] = -1; }   // armen en handen horen nooit bij de broek (bij de vrouw hangen ze lager)
+  const rd = (at, i) => [at.getX(i), at.getY(i), at.getZ(i), at.getW ? at.getW(i) : 0];
+  const keepV = i => { if (vmap[i] < 0) vmap[i] = add([P0.getX(i), P0.getY(i), P0.getZ(i)], [N0.getX(i), N0.getY(i), N0.getZ(i)], UV0 ? [UV0.getX(i), UV0.getY(i)] : [0, 0], rd(SI, i), rd(SW, i), F[i]); return vmap[i]; };
+  const emap = new Map();
+  const cutV = (a, b) => {
+    const key = a < b ? a * 1e6 + b : b * 1e6 + a; if (emap.has(key)) return emap.get(key);
+    const k = F[a] / (F[a] - F[b]), L2 = (at, n) => { const r = []; for (let j = 0; j < n; j++) { const va = j === 0 ? at.getX(a) : j === 1 ? at.getY(a) : j === 2 ? at.getZ(a) : at.getW(a), vb = j === 0 ? at.getX(b) : j === 1 ? at.getY(b) : j === 2 ? at.getZ(b) : at.getW(b); r.push(va + (vb - va) * k); } return r; };
+    const w = {}; for (const [v, m] of [[a, 1 - k], [b, k]]) { const s = rd(SI, v), ww = rd(SW, v); for (let j = 0; j < 4; j++) if (ww[j] > 0) w[s[j]] = (w[s[j]] || 0) + ww[j] * m; }
+    const top = Object.entries(w).sort((p, q) => q[1] - p[1]).slice(0, 4); while (top.length < 4) top.push([0, 0]); const tot = top.reduce((s, q) => s + q[1], 0) || 1;
+    const r = add(L2(P0, 3), L2(N0, 3), UV0 ? L2(UV0, 2) : [0, 0], top.map(q => +q[0]), top.map(q => q[1] / tot), 0); emap.set(key, r); return r;
+  };
+  const I0 = g0.index ? g0.index.array : [...Array(P0.count).keys()];
+  for (let t = 0; t < I0.length; t += 3) {
+    const tri = [I0[t], I0[t + 1], I0[t + 2]], ins = tri.map(i => F[i] >= 0), n = ins.filter(Boolean).length;
+    if (n === 0) continue;
+    if (n === 3) { idx.push(keepV(tri[0]), keepV(tri[1]), keepV(tri[2])); continue; }
+    for (let r = 0; r < 3; r++) {   // draai zo dat het patroon vast ligt
+      const a = tri[r], b = tri[(r + 1) % 3], c = tri[(r + 2) % 3];
+      if (n === 1 && ins[r]) { idx.push(keepV(a), cutV(a, b), cutV(a, c)); break; }
+      if (n === 2 && !ins[r]) { const ab = cutV(b, a), ac = cutV(c, a); idx.push(keepV(b), keepV(c), ac, keepV(b), ac, ab); break; }
+    }
+  }
+  const nV = fv.length;
+  // 3. dubbele punten (naden in de uv) samenvoegen voor het gladstrijken
+  const cid = new Int32Array(nV), keyMap = new Map(); let nc = 0;
+  for (let i = 0; i < nV; i++) { const k = Math.round(pos[i * 3] * 2e4) + ',' + Math.round(pos[i * 3 + 1] * 2e4) + ',' + Math.round(pos[i * 3 + 2] * 2e4); if (!keyMap.has(k)) keyMap.set(k, nc++); cid[i] = keyMap.get(k); }
+  const cp0 = new Float32Array(nc * 3), cn = new Float32Array(nc * 3), cf = new Float32Array(nc).fill(1e9), rep = new Int32Array(nc);
+  for (let i = 0; i < nV; i++) { const c = cid[i]; for (let j = 0; j < 3; j++) { cp0[c * 3 + j] = pos[i * 3 + j]; cn[c * 3 + j] += nor[i * 3 + j]; } cf[c] = Math.min(cf[c], fv[i]); rep[c] = i; }
+  for (let c = 0; c < nc; c++) { const l = Math.hypot(cn[c * 3], cn[c * 3 + 1], cn[c * 3 + 2]) || 1; for (let j = 0; j < 3; j++) cn[c * 3 + j] /= l; }
+  const nb = Array.from({ length: nc }, () => new Set()), ecount = new Map();
+  for (let t = 0; t < idx.length; t += 3) for (let r = 0; r < 3; r++) {
+    const a = cid[idx[t + r]], b = cid[idx[t + (r + 1) % 3]]; if (a === b) continue; nb[a].add(b); nb[b].add(a);
+    const k = a < b ? a * 1e7 + b : b * 1e7 + a; ecount.set(k, (ecount.get(k) || 0) + 1);
+  }
+  const bnd = new Uint8Array(nc), bEdges = [];
+  for (const [k, n] of ecount) if (n === 1) { const a = Math.floor(k / 1e7), b = k % 1e7; bnd[a] = bnd[b] = 1; bEdges.push([a, b]); }
+  // 4. ruimer maken en gladstrijken (de stof hangt over de spieren heen in plaats van erin)
+  const cp = new Float32Array(nc * 3); for (let c = 0; c < nc * 3; c++) cp[c] = cp0[c] + cn[c] * S.t;
+  const tmp = new Float32Array(nc * 3), minOff = S.t * .8;
+  for (let it = 0; it < S.it; it++) {
+    for (let c = 0; c < nc; c++) {
+      let sx = 0, sy = 0, sz = 0, n = 0;
+      for (const o of nb[c]) { if (bnd[c] && !bnd[o]) continue; sx += cp[o * 3]; sy += cp[o * 3 + 1]; sz += cp[o * 3 + 2]; n++; }
+      if (!n) { tmp.set(cp.subarray(c * 3, c * 3 + 3), c * 3); continue; }
+      tmp[c * 3] = cp[c * 3] * .35 + sx / n * .65; tmp[c * 3 + 1] = cp[c * 3 + 1] * .35 + sy / n * .65; tmp[c * 3 + 2] = cp[c * 3 + 2] * .35 + sz / n * .65;
+    }
+    for (let c = 0; c < nc; c++) {   // nooit dichter op het lichaam dan de minimale dikte
+      const d = (tmp[c * 3] - cp0[c * 3]) * cn[c * 3] + (tmp[c * 3 + 1] - cp0[c * 3 + 1]) * cn[c * 3 + 1] + (tmp[c * 3 + 2] - cp0[c * 3 + 2]) * cn[c * 3 + 2];
+      const push = d < minOff ? minOff - d : 0; for (let j = 0; j < 3; j++) cp[c * 3 + j] = tmp[c * 3 + j] + cn[c * 3 + j] * push;
+    }
+  }
+  // broek: bij knie en heupplooi wat ruimer, anders prikt het lichaam erdoor als iemand zit
+  if (kind === 'pants') for (let c = 0; c < nc; c++) {
+    const x = cp0[c * 3], y = cp0[c * 3 + 1], z = cp0[c * 3 + 2], kn = L.LeftLeg, dk = Math.hypot(Math.abs(x) - Math.abs(kn.x), y - kn.y, z - kn.z);
+    const e = .012 * Math.max(0, 1 - dk / .1) + (z > zc ? .01 * Math.max(0, 1 - Math.abs(y - (hipsY - .06)) / .08) : 0);
+    for (let j = 0; j < 3; j++) cp[c * 3 + j] += cn[c * 3 + j] * e;
+  }
+  // onderkant iets wijder: valt over de broek heen (geen geflikker waar ze elkaar raken)
+  if (S.flare) for (let c = 0; c < nc; c++) { const e = S.flare * (1 - THREE.MathUtils.clamp((cp0[c * 3 + 1] - (hipsY + S.hem)) / .07, 0, 1)); for (let j = 0; j < 3; j++) cp[c * 3 + j] += cn[c * 3 + j] * e; }
+  // bodywarmer: gewatteerde banen
+  if (S.quilt) for (let c = 0; c < nc; c++) { const y = cp0[c * 3 + 1], e = .009 * Math.sqrt(Math.abs(Math.sin((y - hipsY) * Math.PI / .075))); for (let j = 0; j < 3; j++) cp[c * 3 + j] += cn[c * 3 + j] * e; }
+  // 5. kleur per punt: boorden (rib) iets donkerder, rits als donkere lijn
+  const col = new Float32Array(nc).fill(1);
+  for (let c = 0; c < nc; c++) {
+    const x = cp0[c * 3], z = cp0[c * 3 + 2];
+    if (S.rib && cf[c] < .035) col[c] = .8 + .06 * Math.sin((x + z) * 900);
+    if ((S.zip || S.buttons) && z > zc && Math.abs(x) < (S.zip ? .006 : .004)) col[c] = S.zip ? .28 : .7;
+  }
+  const P = [], NN = [], UVo = [], SIo = [], SWo = [], C = [];
+  const out = (c, i, p) => { P.push(p[0], p[1], p[2]); NN.push(cn[c * 3], cn[c * 3 + 1], cn[c * 3 + 2]); UVo.push(uv[i * 2], uv[i * 2 + 1]); SIo.push(ski[i * 4], ski[i * 4 + 1], ski[i * 4 + 2], ski[i * 4 + 3]); SWo.push(skw[i * 4], skw[i * 4 + 1], skw[i * 4 + 2], skw[i * 4 + 3]); C.push(col[c], col[c], col[c]); return P.length / 3 - 1; };
+  const outIdx = new Int32Array(nV); for (let i = 0; i < nV; i++) { const c = cid[i]; outIdx[i] = out(c, i, [cp[c * 3], cp[c * 3 + 1], cp[c * 3 + 2]]); }
+  const I = []; for (let t = 0; t < idx.length; t++) I.push(outIdx[idx[t]]);
+  // 6. randen: dikte van de stof (naar binnen), en bij de hals een opstaande kraag
+  const band = new Map(), isNeck = c => cp0[c * 3 + 1] > neck.y - .12 && Math.hypot(cp0[c * 3], cp0[c * 3 + 2] - neck.z) < S.neck.R + .05;
+  const bandV = c => {
+    if (band.has(c)) return band.get(c);
+    const p = [cp[c * 3], cp[c * 3 + 1], cp[c * 3 + 2]];
+    for (let j = 0; j < 3; j++) p[j] -= cn[c * 3 + j] * (S.t * .9 + .002);
+    const v = out(c, rep[c], p); band.set(c, v); return v;
+  };
+  for (const [a, b] of bEdges) { const va = outIdx[rep[a]], vb = outIdx[rep[b]], a2 = bandV(a), b2 = bandV(b); I.push(va, vb, b2, va, b2, a2); }
+  // kraag: een nette opstaande ring om de hals (bij een jas open aan de voorkant)
+  const boneI = re => src.skeleton.bones.findIndex(b => re.test(b.name));
+  if (S.collar) {
+    const sp2 = boneI(/Spine2$/), nk = boneI(/Neck$/), segs = 36, gap = S.zip && kind !== 'bodywarmer' ? .3 : S.buttons ? .22 : .06, base = P.length / 3;
+    const cz = neck.z + S.neck.fz * .5, R0 = S.neck.R + .006, y0 = neck.y + S.neck.dy - .025, y1 = neck.y + S.neck.dy + S.collar;
+    for (let r = 0; r <= 2; r++) for (let k = 0; k <= segs; k++) {
+      const th = Math.PI / 2 + gap + (Math.PI * 2 - 2 * gap) * k / segs, cs = Math.cos(th), sn = Math.sin(th), u = r / 2;
+      const rr = R0 + .01 * u + (sn > 0 ? .006 : 0), y = y0 + (y1 - y0) * u;
+      P.push(rr * cs, y, cz + rr * sn); NN.push(cs, 0, sn); UVo.push(k / segs * 2, y * 3); C.push(.93, .93, .93);
+      SIo.push(sp2, nk, 0, 0); SWo.push(1 - .35 * u, .35 * u, 0, 0);
+    }
+    for (let r = 0; r < 2; r++) for (let k = 0; k < segs; k++) { const v = base + r * (segs + 1) + k, w = v + segs + 1; I.push(v, w, v + 1, v + 1, w, w + 1); }
+  }
+  // 7. buidelzak op de hoodie: een extra laag stof op de buik
+  if (S.pocket) {
+    const inPk = c => cp0[c * 3 + 2] > zc + .02 && Math.abs(cp0[c * 3]) < .12 && cp0[c * 3 + 1] > hipsY + .005 && cp0[c * 3 + 1] < hipsY + .16;
+    const pm = new Map(), pv = c => { if (!pm.has(c)) { const p = [0, 1, 2].map(j => cp[c * 3 + j] + cn[c * 3 + j] * .006); const s = col[c]; col[c] = s * .93; pm.set(c, out(c, rep[c], p)); col[c] = s; } return pm.get(c); };
+    const pe = new Map();
+    for (let t = 0; t < idx.length; t += 3) { const cs = [cid[idx[t]], cid[idx[t + 1]], cid[idx[t + 2]]]; if (!cs.every(inPk)) continue; I.push(pv(cs[0]), pv(cs[1]), pv(cs[2])); for (let r = 0; r < 3; r++) { const a = cs[r], b = cs[(r + 1) % 3], k = a < b ? a * 1e7 + b : b * 1e7 + a; pe.set(k, (pe.get(k) || 0) + 1); } }
+    for (const [k, n] of pe) if (n === 1) { const a = Math.floor(k / 1e7), b = k % 1e7; I.push(pv(a), pv(b), outIdx[rep[b]], pv(a), outIdx[rep[b]], outIdx[rep[a]]); }
+  }
+  // 8. lange jas: een rok-deel van de heup tot over de knie (hangt over beide benen, open aan de voorkant)
+  if (S.skirt) {
+    let a = 0, bf = 0, bb = 0; const yh = hipsY + S.hem;
+    for (let c = 0; c < nc; c++) if (cp0[c * 3 + 1] - yh < .05 && Math.abs(cp[c * 3]) < .3) { a = Math.max(a, Math.abs(cp[c * 3])); bf = Math.max(bf, cp[c * 3 + 2] - zc); bb = Math.max(bb, zc - cp[c * 3 + 2]); }
+    const kneeY = L.LeftLeg.y, endY = S.skirt === 'knie' ? kneeY - .06 : hipsY + S.skirt, rows = S.skirt === 'knie' ? 9 : 4, segs = 40, gap = .16, base = P.length / 3, hipI = src.skeleton.bones.findIndex(b => /Hips$/.test(b.name)), lI = src.skeleton.bones.findIndex(b => /LeftUpLeg$/.test(b.name)), rI = src.skeleton.bones.findIndex(b => /RightUpLeg$/.test(b.name));
+    // per hoogte: hoe breed/diep is het lichaam daar (beide benen samen)? De rok blijft daar altijd buiten.
+    const ext = y => { let ax = 0, zf = -1, zb = 1; for (let i = 0; i < P0.count; i++) { const py = P0.getY(i); if (Math.abs(py - y) > .025) continue; const px = Math.abs(P0.getX(i)); if (px > .32 || /Arm|Hand|Shoulder/.test(domB(i))) continue; ax = Math.max(ax, px); zf = Math.max(zf, P0.getZ(i) - zc); zb = Math.min(zb, P0.getZ(i) - zc); } return [ax, zf, -zb]; };
+    for (let r = 0; r <= rows; r++) {
+      const u = r / rows, y = yh + .025 - (yh + .025 - endY) * u, [ex, ef, eb] = ext(y);
+      const aR = Math.max(a - .002 + .05 * u * (S.skirt === 'knie' ? 1 : .5), ex + S.t + .022), fR = Math.max(bf - .004 + .02 * u, ef + S.t + .02), bR = Math.max(bb - .004 + .01 * u, eb + S.t + .02);
+      for (let s = 0; s <= segs; s++) {
+        const th = Math.PI / 2 + gap + (Math.PI * 2 - 2 * gap) * s / segs, cs = Math.cos(th), sn = Math.sin(th);
+        const x = aR * cs, z = zc + (sn > 0 ? fR : bR) * sn;
+        const wl = THREE.MathUtils.clamp(.5 + cs * 1.4, 0, 1);
+        P.push(x, y, z); NN.push(cs, 0, sn); UVo.push(s / segs * 3, y * 2); C.push(1, 1, 1);
+        // gewichten van het dichtstbijzijnde stukje lichaam overnemen: dan beweegt de rok precies mee met broek en benen
+        let bi = -1, bd = 1e9; for (let i = 0; i < P0.count; i++) { const dy = P0.getY(i) - y; if (dy > .06 || dy < -.06) continue; if (/Arm|Hand|Shoulder|(Left|Right)Leg$|Foot|Toe/.test(domB(i))) continue; const d = (P0.getX(i) - x) ** 2 + (P0.getZ(i) - z) ** 2 + dy * dy * 4; if (d < bd) { bd = d; bi = i; } }
+        // bovenaan zoals het lichaam eronder, verder naar beneden steeds meer met de bovenbenen mee (zittend: jas ligt over de schoot)
+        const k = Math.min(1, u * 2.2), w = {}, addW = (i, v) => { if (i >= 0 && v > 0) w[i] = (w[i] || 0) + v; };
+        if (bi >= 0) { addW(SI.getX(bi), SW.getX(bi) * (1 - k)); addW(SI.getY(bi), SW.getY(bi) * (1 - k)); addW(SI.getZ(bi), SW.getZ(bi) * (1 - k)); addW(SI.getW(bi), SW.getW(bi) * (1 - k)); }
+        else { addW(hipI, 1 - k); }
+        addW(hipI, k * .1); addW(lI, k * .9 * wl); addW(rI, k * .9 * (1 - wl));
+        const top = Object.entries(w).sort((p, q) => q[1] - p[1]).slice(0, 4); while (top.length < 4) top.push([0, 0]); const tot = top.reduce((a2, q) => a2 + q[1], 0) || 1;
+        SIo.push(...top.map(q => +q[0])); SWo.push(...top.map(q => q[1] / tot));
+      }
+    }
+    for (let r = 0; r < rows; r++) for (let s = 0; s < segs; s++) { const v = base + r * (segs + 1) + s, w = v + segs + 1; I.push(v, w, v + 1, v + 1, w, w + 1); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(UVo, 2));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SIo, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SWo, 4)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  geo.setIndex(I); geo.computeVertexNormals(); geo.computeBoundingSphere();
+  const m = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial({ map: qClothTex(hex, pat), vertexColors: true, roughness: S.quilt ? .55 : patRough(pat), metalness: pat === 'leer' ? .1 : 0, side: THREE.DoubleSide }));
+  m.bind(src.skeleton, src.bindMatrix); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+  src.parent.add(m); m.position.copy(src.position); m.quaternion.copy(src.quaternion); m.scale.copy(src.scale);
+  // kleine onderdelen (rits-trekker, knopen, koordjes): vast op de dichtstbijzijnde wervel
+  const B = {}; src.skeleton.bones.forEach(b => B[b.name.replace(/^mixamorig:?/, '')] = b);
+  const front = (x, y) => { let best = -1, bd = 1e9; for (let c = 0; c < nc; c++) { const d = Math.hypot(cp0[c * 3] - x, cp0[c * 3 + 1] - y) - (cp0[c * 3 + 2] > zc ? 0 : 9); if (d < bd) { bd = d; best = c; } } return new THREE.Vector3(cp[best * 3], cp[best * 3 + 1], cp[best * 3 + 2]); };
+  src.parent.updateWorldMatrix(true, true);
+  const stickAt = (obj, p, y) => { obj.position.copy(m.localToWorld(p.clone())); const bone = y > L.Spine2.y ? B.Spine2 : y > L.Spine1.y ? B.Spine1 : B.Spine; obj.updateMatrixWorld(true); bone.attach(obj); };
+  const sc = new THREE.Vector3().setFromMatrixScale(m.matrixWorld).x;
+  if (S.zip) { const pull = new THREE.Mesh(new THREE.BoxGeometry(.012 * sc, .022 * sc, .004 * sc), new THREE.MeshStandardMaterial({ color: 0xb8b8b8, metalness: .8, roughness: .3 })); const y = neck.y - (kind === 'jas' ? .1 : .08); stickAt(pull, front(0, y).add(new THREE.Vector3(0, 0, .004)), y); }
+  if (S.buttons) for (let k = 0; k < 4; k++) { const y = neck.y - .16 - k * .11; const bt = new THREE.Mesh(new THREE.CylinderGeometry(.009 * sc, .009 * sc, .004 * sc, 16), new THREE.MeshStandardMaterial({ color: 0x1c1712, roughness: .4 })); bt.rotation.x = Math.PI / 2; stickAt(bt, front(.0, y).add(new THREE.Vector3(0, 0, .003)), y); }
+  if (S.strings) [-1, 1].forEach(sx => { const y = neck.y - .06, s = new THREE.Mesh(new THREE.CylinderGeometry(.0035 * sc, .0035 * sc, .13 * sc, 6), new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: .8 })); stickAt(s, front(sx * .035, y - .07).add(new THREE.Vector3(0, 0, .005)), y); });
+  return m;
+}
 const gold = () => new THREE.MeshStandardMaterial({ color: 0xd8a838, roughness: .25, metalness: .9 });
 function fabricMat(hex, pat, rough) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); const d = g.createImageData(256, 256); d.data.set(makePattern(256, 256, pat || 'effen', hex)); g.putImageData(d, 0, 0);
@@ -2548,10 +2739,10 @@ function fabricMat(hex, pat, rough) {
   return new THREE.MeshStandardMaterial({ map: t, roughness: rough ?? patRough(pat), side: THREE.DoubleSide });
 }
 // Capuchon: zachte kom achter de nek, hangt mee met de rug.
-function addHood(ch, hex, pat) {
+function addHood(ch, hex, pat, size = 1) {
   const { B } = ch; ch.model.updateWorldMatrix(true, true);
   const n = new THREE.Vector3().setFromMatrixPosition(B.Neck.matrixWorld), sp = new THREE.Vector3().setFromMatrixPosition(B.Spine2.matrixWorld);
-  const s = n.y - sp.y;   // maat van de romp gebruiken voor de grootte
+  const s = (n.y - sp.y) * size;   // maat van de romp gebruiken voor de grootte
   const hood = new THREE.Mesh(new THREE.SphereGeometry(s * .95, 28, 16, 0, Math.PI * 2, Math.PI * .35, Math.PI * .65), fabricMat(hex, pat));
   hood.scale.set(1.15, .75, .85); hood.rotation.x = -.5; hood.position.copy(n).add(new THREE.Vector3(0, -s * .12, -s * .62));
   hood.castShadow = true; hood.updateMatrixWorld(true); B.Spine2.attach(hood);
@@ -2687,8 +2878,9 @@ async function makeCharacter(cfg) {
     // kleding: een dunne laag over het lichaam, in de gekozen kleur en het gekozen patroon
     const body = qBody[0];
     if (body) {
-      shellGarment(body, n => /^Spine|Shoulder$|^(Left|Right)Arm$/.test(n) || (cfg.outer === 'trui' || cfg.outer === 'hoodie' || cfg.outer === 'jas' || cfg.outer === 'langejas') && /ForeArm$/.test(n), CLOTH[cfg.top] ?? CLOTH.wit, cfg.topPat, .006, 0, { anyKeep: true });
-      shellGarment(body, n => /^Hips$|UpLeg$|^(Left|Right)Leg$/.test(n), CLOTH[cfg.bottom] ?? CLOTH.grijs, cfg.bottomPat, .0065, 0, { anyKeep: true });
+      const ou = cfg.outer;   // onder een trui/hoodie zie je het shirt niet; een tanktop draag je in plaats van het shirt
+      if (ou !== 'trui' && ou !== 'hoodie' && ou !== 'tanktop') qGarment(body, ou === 'jas' || ou === 'langejas' ? 'teeOnder' : 'tee', CLOTH[cfg.top] ?? CLOTH.wit, cfg.topPat);
+      qGarment(body, 'pants', CLOTH[cfg.bottom] ?? CLOTH.grijs, cfg.bottomPat);
       if (cfg.model === 'q-man' || cfg.shoes) shellGarment(body, n => /Foot$|ToeBase$/.test(n), SHOES[cfg.shoes] ?? SHOES.zwart, 'leer', .008, 0, {});
     }
   }
@@ -2718,12 +2910,13 @@ async function makeCharacter(cfg) {
     } else {
       keepTop = n => /Spine|Shoulder/.test(n) || (!sleeveless && arms(n)) || (o !== 'tanktop' && /^Hips$/.test(n));
     }
-    if (src) shellGarment(src, keepTop, hex, cfg.outerPat, Q ? infl + .006 : infl, Q ? 0 : isMan ? .9 : .5, opt);
+    if (src && Q) qGarment(src, o, hex, cfg.outerPat);
+    else if (src) shellGarment(src, keepTop, hex, cfg.outerPat, infl, isMan ? .9 : .5, opt);
     if (o === 'langejas' && !isMan && !Q) {   // vrouw: het stuk over de bovenbenen
       let bot = null; model.traverse(m => { if (m.isSkinnedMesh && !bot && /Ch03/.test(m.material.name)) bot = m; });
       if (bot) shellGarment(bot, n => /^Hips$|UpLeg/.test(n), hex, cfg.outerPat, infl * .9, .4);
     }
-    if (o === 'hoodie') addHood({ model, B }, hex, cfg.outerPat);
+    if (o === 'hoodie') addHood({ model, B }, hex, cfg.outerPat, Q ? .78 : 1);
   }
   addAccessories({ model, B, isMan }, cfg.acc || []);
   return { model, B, morphs, gl, isMan, cfg };
