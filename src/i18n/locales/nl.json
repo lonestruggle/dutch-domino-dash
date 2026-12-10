@@ -648,6 +648,10 @@
     "beheerder": "Beheerder",
     "maakBeheerder": "Maak beheerder",
     "beheerderAf": "Rechten afnemen",
-    "jij": "jij"
+    "jij": "jij",
+    "achtergrond": "Achtergrond lobby en spel",
+    "achtergrondUitleg": "Een link naar een foto, of upload er een. Leeg = de standaard dominofoto.",
+    "uploaden": "Foto uploaden",
+    "standaard": "Standaardfoto"
   }
 }

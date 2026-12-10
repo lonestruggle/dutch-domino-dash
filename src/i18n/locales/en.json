@@ -648,6 +648,10 @@
     "beheerder": "Admin",
     "maakBeheerder": "Make admin",
     "beheerderAf": "Remove rights",
-    "jij": "you"
+    "jij": "you",
+    "achtergrond": "Lobby and game background",
+    "achtergrondUitleg": "A link to a photo, or upload one. Empty = the default domino photo.",
+    "uploaden": "Upload photo",
+    "standaard": "Default photo"
   }
 }

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
+import { BG_KEY, WEGI_BG, loadWegiBg } from '@/components/wegi/WegiBackground';
 import { Input } from '@/components/ui/input';
 import { WegiLayout, fmt, card, type WegiCtx } from '@/components/wegi/WegiLayout';
 import { wdb, wegi, type WdPlayer, type WdTable } from '@/lib/wegi/api';
@@ -23,7 +24,7 @@ function Admin({ c }: { c: WegiCtx }) {
   return (
     <>
       <div className="flex gap-2 flex-wrap">{(['instellingen', 'spelers', 'tafels', 'log'] as Tab[]).map(b)}<Button size="sm" variant="secondary" asChild><Link to="/admin">{t('wegiBeheer.accounts')} →</Link></Button></div>
-      {tab === 'instellingen' ? <Settings c={c} /> : tab === 'spelers' ? <Players uid={c.uid} /> : tab === 'tafels' ? <Tables /> : <Log />}
+      {tab === 'instellingen' ? <div className="flex flex-col gap-4"><Settings c={c} /><BackgroundSetting /></div> : tab === 'spelers' ? <Players uid={c.uid} /> : tab === 'tafels' ? <Tables /> : <Log />}
     </>
   );
 }
@@ -54,6 +55,41 @@ function Settings({ c }: { c: WegiCtx }) {
       <p className="text-xs text-white/60">{t('wegiBeheer.uitlegLijst')}</p>
       <div><Button type="submit">{t('wegiBeheer.opslaan')}</Button></div>
     </form>
+  );
+}
+
+// Achtergrond van lobby en spel: een link, of een foto uploaden (zoals op de oude site)
+function BackgroundSetting() {
+  const { t } = useTranslation();
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { loadWegiBg(true).then(u => setUrl(u === WEGI_BG ? '' : u)); }, []);
+  const save = async (value: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error } = await (supabase.from as any)('app_settings').upsert({ setting_key: BG_KEY, setting_value: value || null }, { onConflict: 'setting_key' });
+    if (error) throw error;
+    await loadWegiBg(true);
+  };
+  const upload = async (file: File) => {
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    const path = `beta-bg-${Date.now()}.${ext}`;
+    const up = await supabase.storage.from('table-backgrounds').upload(path, file, { upsert: false });
+    if (up.error) throw up.error;
+    const { data: { publicUrl } } = supabase.storage.from('table-backgrounds').getPublicUrl(path);
+    await save(publicUrl); setUrl(publicUrl);
+  };
+  return (
+    <div className={card + ' flex flex-col gap-3 max-w-xl'}>
+      <h3 className="font-bold">{t('wegiBeheer.achtergrond')}</h3>
+      <p className="text-xs text-white/60">{t('wegiBeheer.achtergrondUitleg')}</p>
+      <img src={url || WEGI_BG} alt="" className="w-full max-w-sm aspect-video object-cover rounded-lg border border-white/15" />
+      <Input className="text-black" placeholder="https://…" value={url} onChange={e => setUrl(e.target.value)} />
+      <div className="flex gap-2 flex-wrap">
+        <Button disabled={busy} onClick={() => { setBusy(true); run(() => save(url.trim()), t('wegiBeheer.opgeslagen')).finally(() => setBusy(false)); }}>{t('wegiBeheer.opslaan')}</Button>
+        <Button asChild variant="secondary" disabled={busy}><label className="cursor-pointer">{t('wegiBeheer.uploaden')}<input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) { setBusy(true); run(() => upload(f), t('wegiBeheer.opgeslagen')).finally(() => setBusy(false)); } }} /></label></Button>
+        <Button variant="secondary" disabled={busy} onClick={() => { setBusy(true); run(async () => { await save(''); setUrl(''); }, t('wegiBeheer.opgeslagen')).finally(() => setBusy(false)); }}>{t('wegiBeheer.standaard')}</Button>
+      </div>
+    </div>
   );
 }
 
