@@ -10,6 +10,7 @@ import { DominoIcon } from '@/components/DominoIcon';
 import { useWegiMe } from '@/lib/wegi/useWegiMe';
 import { wegi, type WdPlayer } from '@/lib/wegi/api';
 import type { WdSettings } from '@/lib/wegi/useWegiMe';
+import { WegiBackground } from '@/components/wegi/WegiBackground';
 
 export const fmt = (n: number) => Number(n || 0).toLocaleString('nl-NL');
 
@@ -35,7 +36,8 @@ export function WegiLayout({ children, title }: { children: (c: WegiCtx) => Reac
 
   const tab = ({ isActive }: { isActive: boolean }) => `px-3 py-1.5 rounded-md text-sm ${isActive ? 'bg-white/20 font-semibold' : 'hover:bg-white/10'}`;
   return (
-    <div className="min-h-screen text-white" style={{ background: 'radial-gradient(1200px 600px at 50% -10%, #1f5f4a 0%, #0f2f27 55%, #08140f 100%)' }}>
+    <div className="relative isolate min-h-screen text-white">
+      <WegiBackground />
       <header className="border-b border-white/15 bg-black/25 backdrop-blur">
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
           <Link to="/" className="flex items-center gap-2"><DominoIcon className="h-7 w-7 text-white" size={28} /><b className="text-lg">Wegi Domino</b></Link>

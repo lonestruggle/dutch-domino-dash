@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useWegiTable } from '@/lib/wegi/useWegiTable';
+import { WegiBackground } from '@/components/wegi/WegiBackground';
 import { wegi, seatName, type PublicState, type MyHand, type Seat } from '@/lib/wegi/api';
 
 const SPEL_URL = '/wegi/spel/index.html?net=1';
@@ -27,16 +28,16 @@ export default function WegiTable() {
     (supabase.rpc as any)('has_role', { _user_id: user.id, _role: 'admin' }).then((r: { data: boolean }) => setAdmin(!!r.data)).catch(() => {});
   }, [user]);
 
-  if (authLoading) return <Shell><p className="text-muted-foreground">{t('wegiTafel.laden')}</p></Shell>;
+  if (authLoading) return <Shell><p className="text-white/70">{t('wegiTafel.laden')}</p></Shell>;
   if (!user) return <Shell><p>{t('wegiTafel.eerstInloggen')}</p><Button asChild><Link to="/auth">{t('wegiTafel.inloggen')}</Link></Button></Shell>;
-  if (v.loading) return <Shell><p className="text-muted-foreground">{t('wegiTafel.laden')}</p></Shell>;
+  if (v.loading) return <Shell><p className="text-white/70">{t('wegiTafel.laden')}</p></Shell>;
   if (v.missing || !v.table) return <Shell><h2 className="text-xl font-bold">{t('wegiTafel.bestaatNiet')}</h2><Button asChild><Link to="/wegi">{t('wegiTafel.naarLobby')}</Link></Button></Shell>;
 
   const tb = v.table;
   if (tb.status === 'closed') return (
     <Shell>
       <h2 className="text-xl font-bold">{t('wegiTafel.gesloten')}</h2>
-      <p className="text-muted-foreground">{t('wegiTafel.reden.' + (tb.reason || 'inactief'), { defaultValue: '' })}</p>
+      <p className="text-white/70">{t('wegiTafel.reden.' + (tb.reason || 'inactief'), { defaultValue: '' })}</p>
       {v.st?.log?.[0] ? <p className="text-sm">{String(v.st.log[0])}</p> : null}
       <Button asChild><Link to="/wegi">{t('wegiTafel.naarLobby')}</Link></Button>
     </Shell>
@@ -46,7 +47,7 @@ export default function WegiTable() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-screen bg-background text-foreground"><div className="max-w-xl mx-auto p-6 flex flex-col gap-4 items-start">{children}</div></div>;
+  return <div className="relative isolate min-h-screen text-white"><WegiBackground /><div className="max-w-xl mx-auto p-6 flex flex-col gap-4 items-start">{children}</div></div>;
 }
 
 type V = ReturnType<typeof useWegiTable>;
@@ -65,34 +66,35 @@ function WaitingRoom({ v, uid, admin, onGone }: { v: V; uid: string; admin: bool
   };
   const label = [t('wegiTafel.zuid'), t('wegiTafel.west'), t('wegiTafel.noord'), t('wegiTafel.oost')];
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="relative isolate min-h-screen text-white">
+      <WegiBackground />
       <div className="max-w-3xl mx-auto p-4 md:p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <Link to="/wegi" className="text-sm text-muted-foreground">← {t('wegiTafel.naarLobby')}</Link>
+            <Link to="/wegi" className="text-sm text-white/70">← {t('wegiTafel.naarLobby')}</Link>
             <h1 className="text-2xl font-bold">{tb.name}</h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-white/70">
               {tb.mode === 'wega'
                 ? t('wegiTafel.infoWega', { stake: fmt(tb.stake), pass: fmt(tb.pass_fee), claim: tb.claim_sec })
                 : t('wegiTafel.infoKlassiek', { target: tb.target })} · {t('wegiTafel.bots')} {tb.bot_level}
             </p>
           </div>
-          {v.me ? <span className="rounded-full bg-muted px-3 py-1 text-sm">🪙 {fmt(v.me.coins)}</span> : null}
+          {v.me ? <span className="rounded-full bg-white/10 px-3 py-1 text-sm">🪙 {fmt(v.me.coins)}</span> : null}
         </div>
-        <p className="rounded-lg border p-3 text-sm">{tb.mode === 'wega' ? t('wegiTafel.uitlegWega') : t('wegiTafel.uitlegKlassiek')}</p>
+        <p className="rounded-lg border border-white/15 bg-black/30 p-3 text-sm">{tb.mode === 'wega' ? t('wegiTafel.uitlegWega') : t('wegiTafel.uitlegKlassiek')}</p>
         <div className="grid sm:grid-cols-2 gap-3">
           {seats.map((s, i) => (
-            <div key={i} className="rounded-lg border p-3 flex items-center justify-between gap-2 min-h-[72px]">
+            <div key={i} className="rounded-lg border border-white/15 bg-black/30 p-3 flex items-center justify-between gap-2 min-h-[72px]">
               <div className="flex flex-col">
                 <b>{s ? seatName(s, v.names) + (s.kind === 'bot' ? ' 🤖' : '') : t('wegiTafel.vrij')}</b>
-                <span className="text-xs text-muted-foreground">{label[i]}{tb.mode === 'wega' ? '' : ` · ${t('wegiTafel.team')} ${i % 2 + 1}`}</span>
+                <span className="text-xs text-white/70">{label[i]}{tb.mode === 'wega' ? '' : ` · ${t('wegiTafel.team')} ${i % 2 + 1}`}</span>
               </div>
               <div className="flex gap-2">
                 {!s && mine < 0 ? <Button size="sm" disabled={busy} onClick={() => run('sit', { seat: i })}>{t('wegiTafel.zitten')}</Button> : null}
-                {!s && mine >= 0 && !isHost ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run('sit', { seat: i })}>{t('wegiTafel.wissel')}</Button> : null}
-                {!s && isHost ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run('setBot', { seat: i, on: true })}>+ Bot</Button> : null}
-                {s && s.kind === 'bot' && isHost ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run('setBot', { seat: i, on: false })}>{t('wegiTafel.weg')}</Button> : null}
-                {i === mine && !isHost ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run('stand', {})}>{t('wegiTafel.opstaan')}</Button> : null}
+                {!s && mine >= 0 && !isHost ? <Button size="sm" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('sit', { seat: i })}>{t('wegiTafel.wissel')}</Button> : null}
+                {!s && isHost ? <Button size="sm" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('setBot', { seat: i, on: true })}>+ Bot</Button> : null}
+                {s && s.kind === 'bot' && isHost ? <Button size="sm" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('setBot', { seat: i, on: false })}>{t('wegiTafel.weg')}</Button> : null}
+                {i === mine && !isHost ? <Button size="sm" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('stand', {})}>{t('wegiTafel.opstaan')}</Button> : null}
               </div>
             </div>
           ))}
@@ -100,8 +102,8 @@ function WaitingRoom({ v, uid, admin, onGone }: { v: V; uid: string; admin: bool
         <div className="flex gap-2 flex-wrap">
           {isHost
             ? <Button className="flex-1" disabled={busy} onClick={() => run('start', {})}>{t('wegiTafel.start')}</Button>
-            : <div className="flex-1 rounded-lg border p-3 text-sm text-muted-foreground">{t('wegiTafel.wachtOpHost', { name: v.names[tb.host] || '…' })}</div>}
-          {isHost || admin ? <Button variant="outline" disabled={busy} onClick={async () => { await run(isHost ? 'stop' : 'adminClose', {}); onGone(); }}>{t('wegiTafel.opheffen')}</Button> : null}
+            : <div className="flex-1 rounded-lg border border-white/15 bg-black/30 p-3 text-sm text-white/70">{t('wegiTafel.wachtOpHost', { name: v.names[tb.host] || '…' })}</div>}
+          {isHost || admin ? <Button variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={async () => { await run(isHost ? 'stop' : 'adminClose', {}); onGone(); }}>{t('wegiTafel.opheffen')}</Button> : null}
         </div>
       </div>
     </div>
