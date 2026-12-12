@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { WegiBackground } from '@/components/wegi/WegiBackground';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'sonner';
 import { useAnalytics } from '@/hooks/useAnalytics';
@@ -14,7 +15,6 @@ import { Globe, Menu, Trophy, UserCircle, Shield, Dices, Users, Bot, Coins, Chev
 
 // Homepagina in dezelfde stijl als de lobby: foto met een lichte laag, grote knoppen.
 // Taal en uitloggen zitten in het menu rechtsboven. Beheer zie je alleen als beheerder.
-const HOME_BG = '/lovable-uploads/c7e39ae4-84d3-4fb2-a05f-4ea95a7010d7.png';
 const nlDay = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
 const fmt = (n: number) => new Intl.NumberFormat('nl-NL').format(n);
 
@@ -71,10 +71,8 @@ export default function Home() {
         <meta property="og:description" content={t('home.metaDescription')} />
       </Helmet>
 
-      {/* achtergrond: de foto met een lichte laag, onderaan iets donkerder */}
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-neutral-900" aria-hidden="true" />
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center" style={{ backgroundImage: `url('${HOME_BG}')` }} aria-hidden="true" />
-      <div className="pointer-events-none fixed inset-0 -z-10" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.55) 100%)' }} aria-hidden="true" />
+      {/* achtergrond: dezelfde als op alle andere pagina's */}
+      <WegiBackground />
 
       <div className="relative mx-auto flex min-h-screen max-w-5xl flex-col gap-6 px-4 pb-6 pt-4 sm:px-6">
         <header className="flex items-center justify-between gap-3">
