@@ -218,6 +218,16 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
         return;
       }
       if (cur.mySeat < 0) return;   // meekijken: niets versturen
+      if (m.type === 'peekDeal' && admin) {   // beheerder aan tafel: verdeling ophalen om tijdens het pakken open te zien
+        wegi<{ hand: number; dealt: number[][][]; closed: number[][] }>('peekDeal', { table: tb.id })
+          .then(r => post({ type: 'deal', id: m.id, ok: true, ...r }), (e) => post({ type: 'deal', id: m.id, ok: false, error: (e as Error).message }));
+        return;
+      }
+      if (m.type === 'choose' && admin && m.hand === s.handNo) {   // beheerder kiest een steen (en geeft er een eigen voor terug)
+        wegi('act', { table: tb.id, act: { type: 'choose', take: m.take, give: m.give } })
+          .then(() => { post({ type: 'chosen', id: m.id, ok: true }); vr.current.reload(); }, (e) => post({ type: 'chosen', id: m.id, ok: false, error: (e as Error).message }));
+        return;
+      }
       if (m.type === 'move' && m.hand === s.handNo) act({ type: m.foul ? 'foul' : 'play', tile: [m.a, m.b], side: m.side, fx: m.fx });
       else if (m.type === 'rdy') act({ type: 'ready' });
       else if (m.type === 'next') act({ type: 'next' });
@@ -227,7 +237,7 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
     };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
-  }, [act, post, lang, admin, nav]);
+  }, [act, post, lang, admin, nav, tb.id]);
 
   // emoji's van anderen (los van de spelstand)
   useEffect(() => {

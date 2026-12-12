@@ -435,6 +435,27 @@ const Wega = (() => {
     return begin(clone(st0), seat, false);
   }
   // iemand heeft zijn stenen gepakt; als iedereen klaar is (bots meteen) begint het afroepen
+  // Beheerder kiest tijdens het pakken een bepaalde steen (take) en geeft er een van zijn eigen verdeelde stenen voor terug (give).
+  // Alleen zolang hij nog niet klaar is met pakken. De steen moet nog vrij liggen of bij een bot horen: van een andere speler
+  // afpakken kan niet (die ziet zijn stenen al). Geeft null + reden terug als het niet mag.
+  function choose(st0, seat, take, give) {
+    if (st0.phase !== 'claim' || st0.callAt || st0.waitReady || (st0.picked || []).includes(seat)) return { st: null, why: 'Kiezen kan alleen tijdens het pakken.' };
+    const eq = (t, x) => (t.a === x[0] && t.b === x[1]) || (t.a === x[1] && t.b === x[0]);
+    const mine = st0.hands[seat] || [], gi = mine.findIndex(t => eq(t, give));
+    if (gi < 0) return { st: null, why: 'Die steen om te ruilen heb je niet.' };
+    if (mine.some(t => eq(t, take))) return { st: null, why: 'Die steen heb je al.' };
+    const holder = st0.hands.findIndex(h => h.some(t => eq(t, take)));
+    if (holder >= 0 && human(st0, holder)) return { st: null, why: 'Die steen is van een andere speler.' };
+    const st = clone(st0), g = st.hands[seat][gi];
+    if (holder >= 0) { const hi = st.hands[holder].findIndex(t => eq(t, take)); st.hands[seat][gi] = st.hands[holder][hi]; st.hands[holder][hi] = g; }
+    else {
+      const ci = (st.closed || []).findIndex(x => (x[0] === take[0] && x[1] === take[1]) || (x[0] === take[1] && x[1] === take[0]));
+      if (ci < 0) return { st: null, why: 'Die steen ligt niet meer op tafel.' };
+      const c = st.closed[ci]; st.closed[ci] = [g.a, g.b]; st.hands[seat][gi] = { a: c[0], b: c[1] };
+    }
+    st.dealt = st.hands.map(h => h.map(t => [t.a, t.b]));
+    return { st, holder };
+  }
   function markPicked(st0, seat) {
     if (st0.phase !== 'claim' || st0.callAt || st0.waitReady || (st0.picked || []).includes(seat)) return null;
     const st = clone(st0); st.picked = (st.picked || []).concat([seat]); return maybeStart(st);
@@ -607,7 +628,7 @@ const Wega = (() => {
     const i = hand.indexOf(o.t), r = Math.random();
     return play(st, seat, i, o.side, r < .05 ? 'mega' : r < .22 ? 'slam' : r < .4 ? 'glide' : 'normal');
   }
-  return { READY_MS, BANNER_MS, act, official, leave, stop, close, markReady, forceReady, worstHand, newGame, options, play, pass, foul, claim, callTimeout, called, holderOf, nextHand, botMove, markPicked, forceStart, CALLS };
+  return { READY_MS, BANNER_MS, act, official, leave, stop, close, markReady, forceReady, worstHand, newGame, options, play, pass, foul, claim, callTimeout, called, holderOf, nextHand, botMove, markPicked, choose, forceStart, CALLS };
 })();
 
 return { BotAI, Game, Wega };

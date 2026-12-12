@@ -349,7 +349,7 @@ const NAMES = ['Jij', 'Rechts', 'Partner', 'Links'];
    als de taal op English staat. Vaste zinnen via een woordenlijst, zinnen met namen of getallen via patronen. */
 const I18N_DICT = {
   '3D-tafel laden…': 'Loading 3D table…', 'Tafel klaarzetten…': 'Setting up the table…', 'Wij': 'Us', 'Zij': 'Them', 'Standaard': 'Default', 'Hoog': 'High', 'Boven': 'Top',
-  'Pak automatisch': 'Pick automatically', 'Normaal': 'Normal', 'Slam': 'Slam', 'Glijden': 'Slide', 'of': 'or',
+  'Pak automatisch': 'Pick automatically', 'Kiezen lukte niet': 'Choosing failed', 'Normaal': 'Normal', 'Slam': 'Slam', 'Glijden': 'Slide', 'of': 'or',
   'Sleep om rond te kijken · knijp of scroll om te zoomen': 'Drag to look around · pinch or scroll to zoom',
   'Speelbaar voorbeeld van de nieuwe tafel. Je speelt met je partner (boven) tegen twee bots. Na het schudden pak je zelf je 7 stenen.': 'Playable preview of the new table. You play with your partner (top) against two bots. After shuffling you pick your own 7 tiles.',
   'Speel': 'Play', 'Of test eerst een changa-feest (zonder te spelen):': 'Or try a changa celebration first (without playing):',
@@ -445,6 +445,8 @@ const I18N_RULES = [
   [/^open: (\S+) en (\S+)$/, 'open: $1 and $2'],
   [/^(.+?) denkt na…$/, '$1 is thinking…'], [/^💭 (.+?) denkt…$/, '💭 $1 is thinking…'], [/^(.+?) denkt…$/, '$1 is thinking…'],
   [/^Pak (\d) stenen \((\d)\/(\d)\)$/, 'Pick $1 tiles ($2/$3)'],
+  [/^Kies (\d) stenen · goud = van jou, blauw = van een speler$/, 'Choose $1 tiles · gold = yours, blue = another player'],
+  [/^Die steen is van (.+): kies een andere$/, (m, a) => `That tile belongs to ${a}: choose another`],
   [/^Vier keer pas\. (.+?) heeft de minste ogen \((.+)\)\.$/, (m, a, c) => `Four passes. ${a} has the fewest pips (${c}).`],
   [/^Vier keer pas\.$/, 'Four passes.'], [/^(\S+) heeft de minste ogen \((.+)\)\.$/, (m, a, c) => youFix(`${a} has the fewest pips (${c}).`)], [/^Gelijk aantal ogen \((.+)\)\.$/, 'Equal pips ($1).'],
   [/^Vier keer pas\. Gelijk aantal ogen \((.+)\)\.$/, 'Four passes. Equal pips ($1).'],
@@ -3649,8 +3651,9 @@ async function takeTile(seat, t) {
 }
 async function humanPick(t) {
   const N = HAND_N(); if (hands[0].length >= N) return;
+  const had = hands[0].length;
   if (NET.on) await netTake(0, t); else await takeTile(0, t);
-  status(`Pak ${N} stenen (${hands[0].length}/${N})`);
+  if (hands[0].length !== had) status(`Pak ${N} stenen (${hands[0].length}/${N})`);   // niets gepakt (bijv. steen van een ander): melding laten staan
   if (hands[0].length === N && pickResolve) { pickResolve(); pickResolve = null; }
 }
 $('autoPick').onclick = async () => {
@@ -5184,6 +5187,9 @@ function showTally() {
 function sizeTally() { placeTally(); }
 const esc3 = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function netPost(m) { try { parent.postMessage(Object.assign({ wegi: 1 }, m), '*'); } catch (e) { } }
+// vraag aan de site met antwoord (bijv. beheerder: verdeling ophalen, steen kiezen)
+const NET_ASK = new Map(); let netAskN = 0;
+function netAsk(m, ms = 5000) { return new Promise(res => { const id = ++netAskN; NET_ASK.set(id, res); netPost(Object.assign({}, m, { id })); setTimeout(() => { if (NET_ASK.has(id)) { NET_ASK.delete(id); res({ ok: false, error: 'Geen antwoord van de site' }); } }, ms); }); }
 function netHandData(h) { const st = NET.st; if (!st) return null; if (st.handNo === h) return { dealt: st.dealt, moves: st.moves || [], starter: st.starter, startTile: st.startTile, result: st.result, pot: st.pot, potWinner: st.potWinner, potSplit: st.potSplit, potFrom: st.potFrom, pays: st.pays, tallyStart: st.tallyStart, waitReady: st.waitReady, readyS: st.readyS || [], dealtCounts: st.dealtCounts, revealed: st.revealed }; if (st.prev && st.prev.handNo === h) return st.prev; return null; }
 function sameT(t, a, b) { return (t.a === a && t.b === b) || (t.a === b && t.b === a); }
 function swapFaces(x, y) {
@@ -5239,16 +5245,29 @@ async function pickPhaseNet() {
   }
   // Beheerder met 'Alles zien' bij Wega: de stenen liggen open op tafel, zodat je ziet wie welke steen pakt.
   // Jouw eigen stenen (die de site voor jou heeft verdeeld) lichten op.
-  const peek = WEGA() && SET.seeAll && !NET.blind;
+  // Speelt de beheerder zelf mee, dan haalt de tafel de verdeling op bij de site (alleen voor beheerders) en mag hij echt kiezen:
+  // tik op een vrije steen of een steen van een bot en je krijgt hem (je geeft er een van je eigen stenen voor terug).
+  // Stenen van andere spelers zie je wel, maar die kun je niet afpakken (blauw).
+  let peek = WEGA() && SET.seeAll && !NET.blind;
+  NET.choose = false;
+  if (WEGA() && SET.seeAll && IS_ADMIN && !NET.spec && NET.blind) {
+    const r = await netAsk({ type: 'peekDeal', hand: NET.hand });
+    if (r && r.ok && r.hand === NET.hand && Array.isArray(r.dealt)) {
+      [1, 2, 3].forEach(l => { const g = l2g(l); if (Array.isArray(r.dealt[g])) NET.pickWant[l] = r.dealt[g].map(tOf).filter(Boolean); });
+      peek = true; NET.choose = true;
+    } else if (r && r.error) status(r.error);
+  }
   if (peek) {
     await Promise.all(tiles.filter(t => t.state === 'table').map(t => { const yaw = new THREE.Euler().setFromQuaternion(t.mesh.quaternion, 'YXZ').y; return moveTile(t, [t.mesh.position.x, T / 2, t.mesh.position.z], Q_UP(yaw), 380, .5); }));
-    if (!NET.spec) NET.pickWant[0].forEach(t => t.faceMat.emissive.setHex(0x5a3c00));
+    if (!NET.spec) NET.pickWant[0].forEach(t => t.faceMat.emissive.setHex(0x9a6400));   // jouw stenen: goud
+    if (NET.choose) [1, 2, 3].forEach(l => { if (humanL(l)) NET.pickWant[l].forEach(t => t.faceMat.emissive.setHex(0x1d4f8f)); });   // van andere spelers: blauw (niet te kiezen)
   }
   const auto = l => (async () => {
     await sleep(400 + Math.random() * 500);
     while (NET.pickWant[l].some(t => t.state === 'table')) {
-      const free = tiles.filter(t => t.state === 'table'); if (!free.length) break;
-      const mine = NET.pickWant[l].filter(t => t.state === 'table');   // pak meteen een eigen steen (dan hoeft er niets van plek te ruilen; open zie je precies wie wat pakt)
+      const free = tiles.filter(t => t.state === 'table' && !t.reserved); if (!free.length) { await sleep(200); continue; }
+      const mine = NET.pickWant[l].filter(t => t.state === 'table' && !t.reserved);
+      if (!mine.length && NET.pickWant[l].some(t => t.state === 'table')) { await sleep(200); continue; }   // even wachten: de beheerder ruilt net   // pak meteen een eigen steen (dan hoeft er niets van plek te ruilen; open zie je precies wie wat pakt)
       await netTake(l, mine.length ? mine[Math.floor(Math.random() * mine.length)] : free[Math.floor(Math.random() * free.length)]);
       await sleep(350 + Math.random() * 650);
     }
@@ -5256,13 +5275,14 @@ async function pickPhaseNet() {
   const others = [1, 2, 3].map(auto);
   if (NET.spec) await auto(0);
   else {
-    const N = HAND_N(); status(`Pak ${N} stenen (0/${N})`); $('autoPick').classList.remove('hidden');
+    const N = HAND_N(); status(NET.choose ? `Kies ${N} stenen · goud = van jou, blauw = van een speler` : `Pak ${N} stenen (0/${N})`); $('autoPick').classList.remove('hidden');
     const timer = setTimeout(() => { if (phase === 'pick' && hands[0].length < N) $('autoPick').click(); }, 30000);   // niet blijven hangen
     await new Promise(res => { pickResolve = res; if (hands[0].length >= N) { pickResolve = null; res(); } });
     clearTimeout(timer); $('autoPick').classList.add('hidden');
   }
   await Promise.all(others);
   if (peek) tiles.forEach(t => t.faceMat.emissive.setHex(0));
+  NET.choose = false;
   await layoutRack(0, 450);
   if (WEGA()) {   // de overige 6 blijven dicht en gaan van tafel (bijtrekken kan niet)
     const rest = tiles.filter(t => t.state === 'table');
@@ -5273,7 +5293,20 @@ async function pickPhaseNet() {
     if (!NET.spec) netPost({ type: 'picked', hand: NET.hand });   // het afroepen kan beginnen als iedereen klaar is
   }
 }
+const humanL = l => !!(NET.st && NET.st.seats && NET.st.seats[l2g(l)] && NET.st.seats[l2g(l)].kind === 'human');
 async function netTake(l, clicked) {
+  if (l === 0 && NET.choose && clicked && clicked.state === 'table' && !clicked.reserved && NET.pickWant[0] && !NET.pickWant[0].includes(clicked)) {
+    const owner = [1, 2, 3].find(k => NET.pickWant[k] && NET.pickWant[k].includes(clicked));
+    if (owner !== undefined && humanL(owner)) { status(`Die steen is van ${NAMES[owner]}: kies een andere`); sTick(); return; }
+    const give = NET.pickWant[0].find(t => t.state === 'table' && !t.reserved); if (!give) return;
+    clicked.reserved = give.reserved = true;
+    const r = await netAsk({ type: 'choose', hand: NET.hand, take: [clicked.a, clicked.b], give: [give.a, give.b] });
+    clicked.reserved = give.reserved = false;
+    if (!r || !r.ok) { status((r && r.error) || 'Kiezen lukte niet'); return; }
+    NET.pickWant[0][NET.pickWant[0].indexOf(give)] = clicked;
+    if (owner !== undefined) NET.pickWant[owner][NET.pickWant[owner].indexOf(clicked)] = give;
+    give.faceMat.emissive.setHex(0); clicked.faceMat.emissive.setHex(0x9a6400);
+  }
   const want = NET.pickWant && NET.pickWant[l], target = want && (want.includes(clicked) && clicked.state === 'table' ? clicked : want.find(t => t.state === 'table'));
   if (!target) return;
   if (target !== clicked && clicked && clicked.state === 'table') {   // plekken ruilen: allebei dicht, niemand ziet het verschil
@@ -5320,6 +5353,7 @@ function avatarMsg(m, first) {
 }
 addEventListener('message', e => {
   const m = e.data; if (!m || !m.wegi || e.source !== parent) return;
+  if ((m.type === 'deal' || m.type === 'chosen') && NET_ASK.has(m.id)) { const f = NET_ASK.get(m.id); NET_ASK.delete(m.id); f(m); return; }
   if (m.type === 'init') {
     NET.on = true; NET.blind = !!m.blind; NET.spec = m.mySeat < 0; NET.my = Math.max(0, m.mySeat); NET.target = m.target || 10; NET.mode = m.mode === 'wega' ? 'wega' : 'klassiek'; NET.stake = +m.stake || 0; NET.coins = +m.coins || 0;
     NET.emptyG = Array.isArray(m.empty) ? m.empty.map(Boolean) : [false, false, false, false];

@@ -146,5 +146,32 @@ const t3 = (await H.createTable(A, { mode: 'klassiek' })).table; await db.q("upd
 const sw = await H.sweep(); ok('slapende tafel dicht', (await db.table(t3)).status === 'closed' && (await db.table(t3)).reason === 'inactief');
 // --- blokkeren
 await H.adminPlayer(C, { player: D, status: 'geband' }); ok('geblokkeerd kan niet spelen', (await tryErr(() => H.createTable(D, { mode: 'klassiek' }))) === 'Je account is geblokkeerd.');
+// --- beheerder kiest stenen bij Wega (pakken): zien en echt kiezen, alleen voor beheerders
+{
+  const tc = (await H.createTable(C, { mode: 'wega', stake: 10, passPct: 25, claimSec: 3, readyAll: false })).table;
+  await H.sit(B, { table: tc, seat: 2 }); await H.setBot(C, { table: tc, seat: 1, on: true }); await H.setBot(C, { table: tc, seat: 3, on: true });
+  await H.start(C, { table: tc });
+  ok('speler mag verdeling niet zien', (await tryErr(() => H.peekDeal(B, { table: tc }))) === 'Alleen voor beheerders.');
+  const pk = await H.peekDeal(C, { table: tc });
+  ok('beheerder ziet de verdeling', pk.dealt.filter(h => h.length === 5).length === 4 && pk.closed.length === 6, JSON.stringify(pk.dealt.map(h => h.length)) + ' ' + pk.closed.length);
+  const st0 = (await db.game(tc)).secret, cs = st0.seats.findIndex(x => x && x.uid === C), bs = st0.seats.findIndex(x => x && x.uid === B), bot = [0, 1, 2, 3].find(i => st0.seats[i] && st0.seats[i].kind === 'bot');
+  const key = t => [Math.min(t[0], t[1]), Math.max(t[0], t[1])].join('|'), handOf = (st, s) => st.hands[s].map(t => key([t.a, t.b]));
+  const take1 = st0.closed[0], give1 = [st0.hands[cs][0].a, st0.hands[cs][0].b];
+  ok('speler mag niet kiezen', (await tryErr(() => H.act(B, { table: tc, act: { type: 'choose', take: take1, give: [st0.hands[bs][0].a, st0.hands[bs][0].b] } }))) === 'Alleen voor beheerders.');
+  await H.act(C, { table: tc, act: { type: 'choose', take: take1, give: give1 } });
+  const st1 = (await db.game(tc)).secret;
+  ok('vrije steen gekozen', handOf(st1, cs).includes(key(take1)) && !handOf(st1, cs).includes(key(give1)) && st1.closed.some(x => key(x) === key(give1)) && st1.hands[cs].length === 5);
+  ok('verdeling klopt met de hand', JSON.stringify(st1.dealt[cs].map(key).sort()) === JSON.stringify(handOf(st1, cs).sort()));
+  const fromB = [st1.hands[bs][0].a, st1.hands[bs][0].b];
+  ok('steen van een andere speler niet', (await tryErr(() => H.act(C, { table: tc, act: { type: 'choose', take: fromB, give: [st1.hands[cs][1].a, st1.hands[cs][1].b] } }))) === 'Die steen is van een andere speler.');
+  const fromBot = [st1.hands[bot][0].a, st1.hands[bot][0].b], give2 = [st1.hands[cs][1].a, st1.hands[cs][1].b];
+  await H.act(C, { table: tc, act: { type: 'choose', take: fromBot, give: give2 } });
+  const st2 = (await db.game(tc)).secret;
+  ok('steen van een bot gekozen', handOf(st2, cs).includes(key(fromBot)) && handOf(st2, bot).includes(key(give2)));
+  const all = [0, 1, 2, 3].flatMap(s => handOf(st2, s)).concat(st2.closed.map(key));
+  ok('geen steen dubbel of kwijt', all.length === 26 && new Set(all).size === 26, all.length + ' / ' + new Set(all).size);
+  await H.act(C, { table: tc, act: { type: 'picked' } });
+  ok('na het pakken niet meer kiezen', (await tryErr(() => H.act(C, { table: tc, act: { type: 'choose', take: st2.closed[1], give: [st2.hands[cs][2].a, st2.hands[cs][2].b] } }))) === 'Kiezen kan alleen tijdens het pakken.');
+}
 console.log('SAMENVATTING', R.filter(Boolean).length, '/', R.length);
 await db.c.end();

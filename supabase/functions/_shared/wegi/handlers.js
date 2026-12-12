@@ -154,9 +154,11 @@ export function makeHandlers(db, now = () => Date.now()) {
     // ---------- aan tafel ----------
     async act(uid, { table: id, act: a }) {
       await me(uid);
+      const isAdm = a && a.type === 'choose' ? await db.isAdmin(uid) : false;
       return withGame(id, (st) => {
         const seat = S.seatOf(st, uid); if (seat < 0) fail('Je speelt niet mee aan deze tafel.');
         if (st.over) fail('Dit spel is afgelopen.');
+        if (a && a.type === 'choose' && !isAdm) fail('Alleen voor beheerders.');
         const n = S.act(st, seat, a, now()); if (!n) return null;
         const eff = S.effects(st, n), patch = {};
         // daarna meteen wat al had moeten gebeuren (bijv. een bot die direct mag)
@@ -165,6 +167,16 @@ export function makeHandlers(db, now = () => Date.now()) {
         Object.assign(patch, tablePatch(fin));
         return { st: fin, eff, patch };
       });
+    },
+    // Beheerder: de verdeling van de lopende Wega-hand (alle handen en de stenen die over zijn), om tijdens het pakken
+    // de stenen open te zien en te kiezen. Alleen tijdens het pakken; spelers zonder beheerdersrechten krijgen dit nooit.
+    async peekDeal(uid, { table: id }) {
+      if (!(await db.isAdmin(uid))) fail('Alleen voor beheerders.');
+      const g = await db.game(id); if (!g || !g.secret) fail('Geen spel aan deze tafel.');
+      const st = g.secret;
+      if (st.mode !== 'wega' || st.phase !== 'claim' || st.callAt) fail('Alleen tijdens het pakken bij Wega di sen.');
+      await db.adminLog(uid, 'stenen bekeken (pakken)', id, { hand: st.handNo });
+      return { hand: st.handNo, dealt: st.dealt, closed: st.closed || [] };
     },
     // Iedereen aan tafel roept dit om de seconde aan: de server doet wat op tijd moet gebeuren (bots, timers).
     async tick(uid, { table: id }) {

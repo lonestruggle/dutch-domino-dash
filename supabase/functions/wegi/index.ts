@@ -16,7 +16,7 @@ const url = Deno.env.get('SUPABASE_URL') ?? '';
 const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 const H = makeHandlers(supabaseDb(admin));
-const ACTIONS = new Set(['register', 'bonus', 'quote', 'createTable', 'sit', 'stand', 'setBot', 'start', 'act', 'tick', 'leave', 'stop', 'adminClose', 'adminSettings', 'adminPlayer', 'adminRole', 'watch', 'avatar', 'sweep']);
+const ACTIONS = new Set(['register', 'bonus', 'quote', 'createTable', 'sit', 'stand', 'setBot', 'start', 'act', 'tick', 'leave', 'stop', 'adminClose', 'adminSettings', 'adminPlayer', 'adminRole', 'watch', 'avatar', 'sweep', 'peekDeal']);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
