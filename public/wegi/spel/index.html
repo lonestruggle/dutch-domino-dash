@@ -5259,8 +5259,8 @@ async function pickPhaseNet() {
   }
   if (peek) {
     await Promise.all(tiles.filter(t => t.state === 'table').map(t => { const yaw = new THREE.Euler().setFromQuaternion(t.mesh.quaternion, 'YXZ').y; return moveTile(t, [t.mesh.position.x, T / 2, t.mesh.position.z], Q_UP(yaw), 380, .5); }));
-    if (!NET.spec) NET.pickWant[0].forEach(t => t.faceMat.emissive.setHex(0x9a6400));   // jouw stenen: goud
-    if (NET.choose) [1, 2, 3].forEach(l => { if (humanL(l)) NET.pickWant[l].forEach(t => t.faceMat.emissive.setHex(0x1d4f8f)); });   // van andere spelers: blauw (niet te kiezen)
+    if (!NET.spec) NET.pickWant[0].forEach(t => { t.faceMat.emissive.setHex(0x5a3c00); if (NET.choose) setHalo(t, 0xf5b324); });   // jouw stenen: goud
+    if (NET.choose) [1, 2, 3].forEach(l => { if (humanL(l)) NET.pickWant[l].forEach(t => setHalo(t, 0x3d8bff)); });   // van andere spelers: blauw (niet te kiezen)
   }
   const auto = l => (async () => {
     await sleep(400 + Math.random() * 500);
@@ -5282,7 +5282,7 @@ async function pickPhaseNet() {
   }
   await Promise.all(others);
   if (peek) tiles.forEach(t => t.faceMat.emissive.setHex(0));
-  NET.choose = false;
+  clearHalos(); NET.choose = false;
   await layoutRack(0, 450);
   if (WEGA()) {   // de overige 6 blijven dicht en gaan van tafel (bijtrekken kan niet)
     const rest = tiles.filter(t => t.state === 'table');
@@ -5291,6 +5291,22 @@ async function pickPhaseNet() {
     await Promise.all(ACT().map(s => flyCoins(seatSpot(s), spot, 3, s * 120)));
     updatePot(dd && dd.pot || 0); talApply(p => p.to === 'pot');
     if (!NET.spec) netPost({ type: 'picked', hand: NET.hand });   // het afroepen kan beginnen als iedereen klaar is
+  }
+}
+// gekleurde rand onder een steen op tafel (beheerder bij het kiezen): goud = van jou, blauw = van een andere speler
+const PICK_HALOS = [];
+function setHalo(t, hex) {
+  let h = PICK_HALOS.find(x => x.t === t);
+  if (!hex) { if (h) { scene.remove(h.m); PICK_HALOS.splice(PICK_HALOS.indexOf(h), 1); } return; }
+  if (!h) { const m = new THREE.Mesh(new THREE.PlaneGeometry(W + .36, L + .36), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: .9, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; scene.add(m); h = { t, m }; PICK_HALOS.push(h); }
+  h.m.material.color.setHex(hex);
+}
+function clearHalos() { PICK_HALOS.splice(0).forEach(h => scene.remove(h.m)); }
+function updateHalos() {
+  for (const h of PICK_HALOS) {
+    const on = h.t.state === 'table'; h.m.visible = on; if (!on) continue;
+    const p = h.t.mesh.position; h.m.position.set(p.x, .012, p.z);
+    h.m.rotation.set(-Math.PI / 2, 0, new THREE.Euler().setFromQuaternion(h.t.mesh.quaternion, 'YXZ').y);
   }
 }
 const humanL = l => !!(NET.st && NET.st.seats && NET.st.seats[l2g(l)] && NET.st.seats[l2g(l)].kind === 'human');
@@ -5305,7 +5321,7 @@ async function netTake(l, clicked) {
     if (!r || !r.ok) { status((r && r.error) || 'Kiezen lukte niet'); return; }
     NET.pickWant[0][NET.pickWant[0].indexOf(give)] = clicked;
     if (owner !== undefined) NET.pickWant[owner][NET.pickWant[owner].indexOf(clicked)] = give;
-    give.faceMat.emissive.setHex(0); clicked.faceMat.emissive.setHex(0x9a6400);
+    give.faceMat.emissive.setHex(0); clicked.faceMat.emissive.setHex(0x5a3c00); setHalo(give, null); setHalo(clicked, 0xf5b324);
   }
   const want = NET.pickWant && NET.pickWant[l], target = want && (want.includes(clicked) && clicked.state === 'table' ? clicked : want.find(t => t.state === 'table'));
   if (!target) return;
@@ -5487,6 +5503,7 @@ renderer.setAnimationLoop(now => {
   updateOverlays(now); updateSeats(now); placeTally();
   if (studio.open) { studioFrame(now); return; }
   fadeOwnHand();   // eigen stenen doorzichtig als ze stenen op tafel verbergen
+  if (PICK_HALOS.length) updateHalos();
   // Stenen van anderen: alleen de achterkant zichtbaar, van welke kant je ook kijkt (behalve voor admins of aan het einde van de hand)
   for (const t of tiles) { const hide = (!SET.seeAll || NET.blind) && t.state === 'hand' && t.owner !== 0 && !handsRevealed, want = hide ? t.mesh.material[3] : t.faceMat; if (t.mesh.material[2] !== want) t.mesh.material[2] = want; }
   updateSmoke(now);   // rook blijft ook doorkringelen als het spel gepauzeerd is
