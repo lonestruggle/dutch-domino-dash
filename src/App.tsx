@@ -16,6 +16,7 @@ import WegiScores from "./pages/WegiScores";
 import WegiProfile from "./pages/WegiProfile";
 import WegiAdmin from "./pages/WegiAdmin";
 import DownloadPage from './pages/Download';
+import { OnlinePresence } from './lib/wegi/online';
 import { GameVisualSettingsProvider } from "@/hooks/useGameVisualSettings";
 
 console.log('App.tsx: Creating QueryClient...');
@@ -41,6 +42,7 @@ const App = () => {
             <Toaster />
             <Sonner />
             <BrowserRouter>
+              <OnlinePresence />
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/auth" element={<Auth />} />

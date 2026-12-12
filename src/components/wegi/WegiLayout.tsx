@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DominoIcon } from '@/components/DominoIcon';
+import { OnlineBadge } from '@/lib/wegi/online';
 import { useWegiMe } from '@/lib/wegi/useWegiMe';
 import { wegi, type WdPlayer } from '@/lib/wegi/api';
 import type { WdSettings } from '@/lib/wegi/useWegiMe';
@@ -46,6 +47,7 @@ export function WegiLayout({ children, title }: { children: (c: WegiCtx) => Reac
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-2"><DominoIcon className="h-7 w-7 text-white" size={28} /><b className="text-lg">Wegi Domino</b></span>
             <Link to="/" className="px-3 py-1.5 rounded-md text-sm hover:bg-white/10 border border-white/20">{t('wegiLobby.home')}</Link>
+            <OnlineBadge />
           </div>
           {me ? (
             <div className="flex items-center gap-2">

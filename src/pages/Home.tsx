@@ -13,6 +13,7 @@ import { useWegiMe } from '@/lib/wegi/useWegiMe';
 import { wegi } from '@/lib/wegi/api';
 import { Globe, Menu, Trophy, UserCircle, Shield, Dices, Users, Bot, Coins, ChevronRight, LogOut, Download } from 'lucide-react';
 import { isInstalledApp } from '@/lib/install';
+import { OnlineBadge } from '@/lib/wegi/online';
 
 // Homepagina in dezelfde stijl als de lobby: foto met een lichte laag, grote knoppen.
 // Taal en uitloggen zitten in het menu rechtsboven. Beheer zie je alleen als beheerder.
@@ -80,6 +81,7 @@ export default function Home() {
           <div className="flex items-center gap-2.5">
             <DominoIcon className="h-8 w-8 text-white" size={32} />
             <span className="text-xl font-extrabold">{t('home.brand')}</span>
+            <OnlineBadge className="ml-1" />
           </div>
           <div className="relative" ref={menuRef}>
             <button

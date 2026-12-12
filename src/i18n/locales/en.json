@@ -736,5 +736,10 @@
     "macKnop": "Download for Mac",
     "macWaarschuwing": "macOS may say the app can't be opened the first time. Go to System Settings → Privacy & Security and click ‘Open Anyway’.",
     "binnenkort": "Coming soon"
+  },
+  "online": {
+    "aantal": "{{n}} online",
+    "aria": "{{n}} people online",
+    "uitleg": "People who have Wegi Domino open right now"
   }
 }

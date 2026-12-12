@@ -736,5 +736,10 @@
     "macKnop": "Downloaden voor Mac",
     "macWaarschuwing": "macOS kan de eerste keer melden dat de app niet geopend kan worden. Ga dan naar Systeeminstellingen → Privacy en beveiliging en klik op ‘Open toch’.",
     "binnenkort": "Binnenkort beschikbaar"
+  },
+  "online": {
+    "aantal": "{{n}} online",
+    "aria": "{{n}} mensen online",
+    "uitleg": "Mensen die Wegi Domino nu open hebben"
   }
 }
