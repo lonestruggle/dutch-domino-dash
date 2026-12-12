@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { BG_KEY, WEGI_BG, loadWegiBg } from '@/components/wegi/WegiBackground';
+import { DL_KEYS } from '@/pages/Download';
 import { Input } from '@/components/ui/input';
 import { WegiLayout, fmt, card, type WegiCtx } from '@/components/wegi/WegiLayout';
 import { wdb, wegi, type WdPlayer, type WdTable } from '@/lib/wegi/api';
@@ -24,7 +25,7 @@ function Admin({ c }: { c: WegiCtx }) {
   return (
     <>
       <div className="flex gap-2 flex-wrap">{(['instellingen', 'spelers', 'tafels', 'log'] as Tab[]).map(b)}<Button size="sm" variant="secondary" asChild><Link to="/admin">{t('wegiBeheer.accounts')} →</Link></Button></div>
-      {tab === 'instellingen' ? <div className="flex flex-col gap-4"><Settings c={c} /><BackgroundSetting /></div> : tab === 'spelers' ? <Players uid={c.uid} /> : tab === 'tafels' ? <Tables /> : <Log />}
+      {tab === 'instellingen' ? <div className="flex flex-col gap-4"><Settings c={c} /><BackgroundSetting /><DownloadLinks /></div> : tab === 'spelers' ? <Players uid={c.uid} /> : tab === 'tafels' ? <Tables /> : <Log />}
     </>
   );
 }
@@ -90,6 +91,39 @@ function BackgroundSetting() {
         <Button asChild variant="secondary" disabled={busy}><label className="cursor-pointer">{t('wegiBeheer.uploaden')}<input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) { setBusy(true); run(() => upload(f), t('wegiBeheer.opgeslagen')).finally(() => setBusy(false)); } }} /></label></Button>
         <Button variant="secondary" disabled={busy} onClick={() => { setBusy(true); run(async () => { await save(''); setUrl(''); }, t('wegiBeheer.opgeslagen')).finally(() => setBusy(false)); }}>{t('wegiBeheer.standaard')}</Button>
       </div>
+    </div>
+  );
+}
+
+// Downloadlinks voor de downloadpagina (Windows-programma en Mac-programma). Leeg = 'Binnenkort'.
+function DownloadLinks() {
+  const { t } = useTranslation();
+  const [v, setV] = useState({ windows: '', mac: '' });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase.from as any)('app_settings').select('setting_key,setting_value').in('setting_key', [DL_KEYS.windows, DL_KEYS.mac])
+      .then(({ data }: { data: { setting_key: string; setting_value: string | null }[] | null }) => {
+        const get = (k: string) => (data || []).find(r => r.setting_key === k)?.setting_value || '';
+        setV({ windows: get(DL_KEYS.windows), mac: get(DL_KEYS.mac) });
+      });
+  }, []);
+  const save = async () => {
+    for (const k of ['windows', 'mac'] as const) {
+      const val = v[k].trim();
+      if (val && !/^https:\/\//.test(val)) throw new Error(t('wegiBeheer.downloadsUitleg'));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (supabase.from as any)('app_settings').upsert({ setting_key: DL_KEYS[k], setting_value: val || null }, { onConflict: 'setting_key' });
+      if (error) throw error;
+    }
+  };
+  return (
+    <div className={card + ' flex flex-col gap-3 max-w-xl'}>
+      <h3 className="font-bold">{t('wegiBeheer.downloads')}</h3>
+      <p className="text-xs text-white/60">{t('wegiBeheer.downloadsUitleg')}</p>
+      <label className="flex flex-col gap-1 text-sm">{t('wegiBeheer.downloadWindows')}<Input className="text-black" placeholder="https://…" value={v.windows} onChange={e => setV({ ...v, windows: e.target.value })} /></label>
+      <label className="flex flex-col gap-1 text-sm">{t('wegiBeheer.downloadMac')}<Input className="text-black" placeholder="https://…" value={v.mac} onChange={e => setV({ ...v, mac: e.target.value })} /></label>
+      <div><Button disabled={busy} onClick={() => { setBusy(true); run(save, t('wegiBeheer.opgeslagen')).finally(() => setBusy(false)); }}>{t('wegiBeheer.opslaan')}</Button></div>
     </div>
   );
 }

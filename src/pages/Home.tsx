@@ -11,7 +11,8 @@ import { setAppLanguage } from '@/i18n';
 import { DominoIcon } from '@/components/DominoIcon';
 import { useWegiMe } from '@/lib/wegi/useWegiMe';
 import { wegi } from '@/lib/wegi/api';
-import { Globe, Menu, Trophy, UserCircle, Shield, Dices, Users, Bot, Coins, ChevronRight, LogOut } from 'lucide-react';
+import { Globe, Menu, Trophy, UserCircle, Shield, Dices, Users, Bot, Coins, ChevronRight, LogOut, Download } from 'lucide-react';
+import { isInstalledApp } from '@/lib/install';
 
 // Homepagina in dezelfde stijl als de lobby: foto met een lichte laag, grote knoppen.
 // Taal en uitloggen zitten in het menu rechtsboven. Beheer zie je alleen als beheerder.
@@ -157,6 +158,13 @@ export default function Home() {
                   <Trophy className="h-6 w-6" aria-hidden />
                   <span className="text-[15px] font-bold">{t('home.ranglijst')}</span>
                 </Link>
+                {!isInstalledApp() ? (
+                  <Link to="/download" className={tile}>
+                    <Download className="h-6 w-6" aria-hidden />
+                    <span className="text-[15px] font-bold">{t('home.download')}</span>
+                    <span className="text-[13px] text-white/70">{t('home.downloadSub')}</span>
+                  </Link>
+                ) : null}
                 <Link to="/wegi/profiel" className={tile}>
                   <UserCircle className="h-6 w-6" aria-hidden />
                   <span className="text-[15px] font-bold">{t('home.profiel')}</span>
@@ -194,6 +202,13 @@ export default function Home() {
                 </div>
               ))}
             </section>
+            {!isInstalledApp() ? (
+              <Link to="/download" className="flex max-w-xl items-center gap-3.5 rounded-2xl border border-white/15 bg-black/45 p-4 hover:bg-black/55">
+                <Download className="h-6 w-6" aria-hidden />
+                <div className="flex-1"><div className="text-[15px] font-bold">{t('home.download')}</div><div className="mt-0.5 text-[13px] text-white/70">{t('home.downloadSub')}</div></div>
+                <ChevronRight className="h-5 w-5" aria-hidden />
+              </Link>
+            ) : null}
             <Link to="/mens" className="flex max-w-xl items-center gap-3.5 rounded-2xl border border-white/15 bg-black/45 p-4 hover:bg-black/55">
               <Dices className="h-6 w-6" aria-hidden />
               <div className="flex-1"><div className="text-[15px] font-bold">{t('home.mensTitle')}</div><div className="mt-0.5 text-[13px] text-white/70">{t('home.mensSub')}</div></div>

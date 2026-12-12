@@ -15,6 +15,7 @@ import WegiTable from "./pages/WegiTable";
 import WegiScores from "./pages/WegiScores";
 import WegiProfile from "./pages/WegiProfile";
 import WegiAdmin from "./pages/WegiAdmin";
+import DownloadPage from './pages/Download';
 import { GameVisualSettingsProvider } from "@/hooks/useGameVisualSettings";
 
 console.log('App.tsx: Creating QueryClient...');
@@ -59,6 +60,7 @@ const App = () => {
                 <Route path="/wegi/ranglijst" element={<WegiScores />} />
                 <Route path="/wegi/profiel" element={<WegiProfile />} />
                 <Route path="/wegi/beheer" element={<WegiAdmin />} />
+                <Route path="/download" element={<DownloadPage />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
