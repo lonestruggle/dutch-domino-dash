@@ -27,7 +27,7 @@ export default function Home() {
   const lang = (i18n.resolvedLanguage || i18n.language || 'nl').slice(0, 2);
   const { trackPageView } = useAnalytics();
   const { signOut, isAuthenticated } = useAuth();
-  const { user, me, admin, reload } = useWegiMe();
+  const { user, me, admin, reload, settings } = useWegiMe();
   const [username, setUsername] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -115,28 +115,27 @@ export default function Home() {
 
         {loggedIn ? (
           <>
-            <section className="flex flex-col gap-3">
-              <div>
-                <div className="text-sm text-white/85 [text-shadow:0_1px_10px_rgba(0,0,0,0.75)]">{t('home.welkomTerug')}</div>
-                <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight [text-shadow:0_1px_10px_rgba(0,0,0,0.75)]">{name || '…'}</h1>
-              </div>
-              {me ? (
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="flex h-11 items-center gap-2 rounded-full bg-black/45 px-4 font-bold">
-                    <Coins className="h-5 w-5 text-amber-400" aria-hidden />
-                    {t('home.coins', { n: fmt(me.coins) })}
+            <section className="flex flex-col gap-2.5">
+              <div className="text-sm text-white/85 [text-shadow:0_1px_10px_rgba(0,0,0,0.75)]">{t('home.welkomTerug')}</div>
+              {/* naam met je coins erachter; de dagbonus (met bedrag) ernaast zolang je hem vandaag nog niet hebt gehad */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 className="text-3xl font-extrabold tracking-tight [text-shadow:0_1px_10px_rgba(0,0,0,0.75)]">{name || '…'}</h1>
+                {me ? (
+                  <div className="flex h-9 items-center gap-1.5 rounded-full bg-black/50 px-3 text-[15px] font-bold" aria-label={t('home.coins', { n: fmt(me.coins) })}>
+                    <Coins className="h-4 w-4 text-amber-400" aria-hidden />
+                    {fmt(me.coins)}
                   </div>
-                  {bonusOpen ? (
-                    <button type="button" disabled={busy} onClick={claimBonus} className="h-11 rounded-full bg-[#f4efe6] px-4 text-sm font-bold text-neutral-900 hover:bg-white disabled:opacity-60">
-                      {t('wegiTafel.dagbonus')}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
+                ) : null}
+                {me && bonusOpen ? (
+                  <button type="button" disabled={busy} onClick={claimBonus} className="flex h-9 items-center gap-1.5 rounded-full bg-[#f4efe6] px-3.5 text-sm font-bold text-neutral-900 hover:bg-white disabled:opacity-60">
+                    {t('home.dagbonusPlus', { n: fmt(settings?.daily_bonus ?? 0) })}
+                  </button>
+                ) : null}
+              </div>
             </section>
 
             <div className="flex flex-wrap gap-4">
-              <section className="flex min-w-0 flex-[999_1_480px] flex-col gap-3 rounded-[18px] border border-white/15 bg-black/50 p-5 sm:p-7">
+              <section className="flex min-w-0 flex-[999_1_480px] flex-col gap-3 self-start rounded-[18px] border border-white/15 bg-black/50 p-5 sm:p-7">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500/20">
                     <DominoIcon className="h-6 w-6 text-orange-400" size={24} />
@@ -144,7 +143,7 @@ export default function Home() {
                   <h2 className="text-2xl font-extrabold">{t('home.multiplayer')}</h2>
                 </div>
                 <p className="text-[15px] leading-relaxed text-white/85">{t('home.multiplayerDesc')}</p>
-                <Link to="/wegi" className="flex h-[52px] items-center justify-center rounded-2xl bg-orange-600 text-[17px] font-extrabold hover:bg-orange-500">
+                <Link to="/wegi" className="flex h-11 w-full items-center justify-center rounded-xl bg-orange-600 px-6 text-base font-extrabold hover:bg-orange-500 sm:w-fit">
                   {t('home.joinMultiplayer')}
                 </Link>
               </section>

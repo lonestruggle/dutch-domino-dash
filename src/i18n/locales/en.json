@@ -68,7 +68,8 @@
     "mensSub": "Our 3D dice game",
     "voet": "Antillean dominoes · wegidomino.nl",
     "download": "Download",
-    "downloadSub": "App for phone, PC and Mac"
+    "downloadSub": "App for phone, PC and Mac",
+    "dagbonusPlus": "Daily bonus +{{n}}"
   },
   "singlePlayerSetup": {
     "title": "Play vs Bots",

@@ -68,7 +68,8 @@
     "mensSub": "Ons 3D-dobbelspel",
     "voet": "Antilliaans domino · wegidomino.nl",
     "download": "Downloaden",
-    "downloadSub": "App voor telefoon, pc en Mac"
+    "downloadSub": "App voor telefoon, pc en Mac",
+    "dagbonusPlus": "Dagbonus +{{n}}"
   },
   "singlePlayerSetup": {
     "title": "Speel tegen bots",
