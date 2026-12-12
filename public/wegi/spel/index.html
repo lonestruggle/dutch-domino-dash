@@ -5237,11 +5237,19 @@ async function pickPhaseNet() {
     const known = new Set(NET.pickWant.flat()), pool = tiles.filter(t => t.state === 'table' && !known.has(t)).sort(() => Math.random() - .5);
     [0, 1, 2, 3].forEach(l => { const g = l2g(l); if (dl[g]) return; const n = d.dealtCounts ? d.dealtCounts[g] || 0 : (OFF(l) ? 0 : HAND_N()); NET.pickWant[l] = pool.splice(0, n); });
   }
+  // Beheerder met 'Alles zien' bij Wega: de stenen liggen open op tafel, zodat je ziet wie welke steen pakt.
+  // Jouw eigen stenen (die de site voor jou heeft verdeeld) lichten op.
+  const peek = WEGA() && SET.seeAll && !NET.blind;
+  if (peek) {
+    await Promise.all(tiles.filter(t => t.state === 'table').map(t => { const yaw = new THREE.Euler().setFromQuaternion(t.mesh.quaternion, 'YXZ').y; return moveTile(t, [t.mesh.position.x, T / 2, t.mesh.position.z], Q_UP(yaw), 380, .5); }));
+    if (!NET.spec) NET.pickWant[0].forEach(t => t.faceMat.emissive.setHex(0x5a3c00));
+  }
   const auto = l => (async () => {
     await sleep(400 + Math.random() * 500);
     while (NET.pickWant[l].some(t => t.state === 'table')) {
       const free = tiles.filter(t => t.state === 'table'); if (!free.length) break;
-      await netTake(l, free[Math.floor(Math.random() * free.length)]);
+      const mine = NET.pickWant[l].filter(t => t.state === 'table');   // pak meteen een eigen steen (dan hoeft er niets van plek te ruilen; open zie je precies wie wat pakt)
+      await netTake(l, mine.length ? mine[Math.floor(Math.random() * mine.length)] : free[Math.floor(Math.random() * free.length)]);
       await sleep(350 + Math.random() * 650);
     }
   })();
@@ -5254,6 +5262,7 @@ async function pickPhaseNet() {
     clearTimeout(timer); $('autoPick').classList.add('hidden');
   }
   await Promise.all(others);
+  if (peek) tiles.forEach(t => t.faceMat.emissive.setHex(0));
   await layoutRack(0, 450);
   if (WEGA()) {   // de overige 6 blijven dicht en gaan van tafel (bijtrekken kan niet)
     const rest = tiles.filter(t => t.state === 'table');
