@@ -158,6 +158,9 @@ function ModeCards({ value, wegaOn, onChange }: { value: 'klassiek' | 'wega'; we
   );
 }
 
+const NumberChips = Chips<number>;
+const StringChips = Chips<string>;
+
 function NewTable({ c, busy, onCreate }: { c: WegiCtx; busy: boolean; onCreate: (a: Record<string, unknown>) => void }) {
   const { t } = useTranslation();
   const stakes = c.settings?.wega_stakes?.length ? c.settings.wega_stakes : [10, 25, 50, 100];
@@ -185,15 +188,15 @@ function NewTable({ c, busy, onCreate }: { c: WegiCtx; busy: boolean; onCreate: 
       <label className={lab}>{t('wegiLobby.naamTafel')}<Input className="text-black h-9 w-full max-w-xs" value={name} maxLength={30} onChange={e => setName(e.target.value)} placeholder={t('wegiLobby.tafelVan', { name: c.me.name })} /></label>
       <ModeCards value={mode} wegaOn={wegaOn} onChange={setMode} />
       {mode === 'klassiek'
-        ? <Chips<number> label={t('wegiTafel.spelenTot')} value={target} onChange={setTarget} options={[5, 10, 15, 20].map(n => ({ v: n, l: String(n) }))} />
+        ? <NumberChips label={t('wegiTafel.spelenTot')} value={target} onChange={setTarget} options={[5, 10, 15, 20].map(n => ({ v: n, l: String(n) }))} />
         : <>
-          <Chips<number> label={t('wegiTafel.potprijs')} value={stake} onChange={setStake} options={stakes.map(n => ({ v: n, l: fmt(n) }))} />
+          <NumberChips label={t('wegiTafel.potprijs')} value={stake} onChange={setStake} options={stakes.map(n => ({ v: n, l: fmt(n) }))} />
           <div className="flex flex-wrap gap-x-6 gap-y-3">
-            <Chips<number> label={t('wegiLobby.pasgeld')} value={passPct} onChange={setPassPct} options={[10, 25, 50].map(n => ({ v: n, l: n + '%' }))} />
-            <Chips<number> label={t('wegiLobby.claimtijd')} value={claimSec} onChange={setClaimSec} options={claims.map(n => ({ v: n, l: n + ' s' }))} />
+            <NumberChips label={t('wegiLobby.pasgeld')} value={passPct} onChange={setPassPct} options={[10, 25, 50].map(n => ({ v: n, l: n + '%' }))} />
+            <NumberChips label={t('wegiLobby.claimtijd')} value={claimSec} onChange={setClaimSec} options={claims.map(n => ({ v: n, l: n + ' s' }))} />
           </div>
         </>}
-      <Chips<string> label={t('wegiLobby.botsNiveau')} value={level} onChange={setLevel} options={['makkelijk', 'normaal', 'moeilijk', 'expert'].map(n => ({ v: n, l: t('wegiTafel.niveau.' + n) }))} />
+      <StringChips label={t('wegiLobby.botsNiveau')} value={level} onChange={setLevel} options={['makkelijk', 'normaal', 'moeilijk', 'expert'].map(n => ({ v: n, l: t('wegiTafel.niveau.' + n) }))} />
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allowWatch} onChange={e => setAllowWatch(e.target.checked)} />{t('wegiLobby.kijkersToestaan')}</label>
       {mode === 'wega' ? <>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={readyAll} onChange={e => setReadyAll(e.target.checked)} />{t('wegiLobby.iedereenKlaar')}</label>
