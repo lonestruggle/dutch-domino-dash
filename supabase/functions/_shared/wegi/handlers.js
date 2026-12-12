@@ -8,6 +8,20 @@ const LEVELS = ['makkelijk', 'normaal', 'moeilijk', 'expert'];
 const IDLE_MS = 2 * 3600e3;
 const fail = msg => { throw new S.GameError(msg); };
 const today = now => new Date(now).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });   // JJJJ-MM-DD in Nederlandse tijd
+// avatar-instellingen: alleen namen (letters, cijfers, - en _), ja/nee, getallen en korte lijstjes namen
+const cleanAvatar = (cfg) => {
+  if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) fail('Ongeldige avatar.');
+  const word = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(v);
+  const out = {};
+  for (const [k, v] of Object.entries(cfg).slice(0, 40)) {
+    if (!/^[A-Za-z][A-Za-z0-9]{0,19}$/.test(k)) continue;
+    if (word(v) || typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1000) out[k] = Math.round(v * 1000) / 1000;
+    else if (Array.isArray(v)) out[k] = v.filter(word).slice(0, 12);
+  }
+  return out;
+};
+const WATCH_MS = 20000;   // een kijker telt mee tot 20 s na zijn laatste melding
 const cleanName = n => String(n || '').trim().replace(/\s+/g, ' ');
 const needCoins = t => Wega.worstHand(t.stake || 10, t.pass_fee || 1, 4);
 
@@ -42,12 +56,13 @@ export function makeHandlers(db, now = () => Date.now()) {
 
   const H = {
     // ---------- account ----------
-    async register(uid, { name, code }) {
+    // je spelersnaam is altijd je accountnaam (de gebruikersnaam van je account)
+    async register(uid, { code }) {
       if (await db.player(uid)) fail('Je hebt al een account.');
-      const set = await db.settings(), nm = cleanName(name);
-      if (nm.length < 2 || nm.length > 18) fail('Kies een naam van 2 tot 18 tekens.');
+      const set = await db.settings(), nm = cleanName(await db.accountName(uid));
+      if (nm.length < 2 || nm.length > 32) fail('Je accountnaam moet 2 tot 32 tekens hebben. Vraag een beheerder om hulp.');
       if (!set.registration_open) { const sec = await db.inviteCode(); if (String(code || '').trim().toUpperCase() !== String(sec || '').toUpperCase()) fail('Die uitnodigingscode klopt niet.'); }
-      if (await db.nameTaken(nm, uid)) fail('Die naam is al bezet.');
+      if (await db.nameTaken(nm, uid)) fail('Je accountnaam is al in gebruik als spelersnaam. Vraag een beheerder om hulp.');
       await db.insertPlayer(uid, nm);
       if (set.start_coins > 0) await db.book(uid, set.start_coins, 'startsaldo');
       return { ok: true };
@@ -74,7 +89,7 @@ export function makeHandlers(db, now = () => Date.now()) {
       if (!set.online_allowed) fail('Online spelen staat even uit.');
       const mode = a.mode === 'wega' ? 'wega' : 'klassiek';
       if (mode === 'wega' && !set.wega_enabled) fail('Wega di sen staat even uit.');
-      const t = { name: cleanName(a.name).slice(0, 30) || `Tafel van ${p.name}`, host: uid, mode, bot_level: LEVELS.includes(a.level) ? a.level : 'normaal', seats: [{ kind: 'human', uid }, null, null, null] };
+      const t = { name: cleanName(a.name).slice(0, 30) || `Tafel van ${p.name}`, host: uid, mode, bot_level: LEVELS.includes(a.level) ? a.level : 'normaal', seats: [{ kind: 'human', uid }, null, null, null], allow_watch: a.allowWatch !== false };
       if (mode === 'klassiek') t.target = [5, 10, 15, 20].includes(Number(a.target)) ? Number(a.target) : 10;
       else {
         t.stake = set.wega_stakes.includes(Number(a.stake)) ? Number(a.stake) : set.wega_stakes[0];
@@ -139,9 +154,11 @@ export function makeHandlers(db, now = () => Date.now()) {
     // ---------- aan tafel ----------
     async act(uid, { table: id, act: a }) {
       await me(uid);
+      const isAdm = a && a.type === 'choose' ? await db.isAdmin(uid) : false;
       return withGame(id, (st) => {
         const seat = S.seatOf(st, uid); if (seat < 0) fail('Je speelt niet mee aan deze tafel.');
         if (st.over) fail('Dit spel is afgelopen.');
+        if (a && a.type === 'choose' && !isAdm) fail('Alleen voor beheerders.');
         const n = S.act(st, seat, a, now()); if (!n) return null;
         const eff = S.effects(st, n), patch = {};
         // daarna meteen wat al had moeten gebeuren (bijv. een bot die direct mag)
@@ -150,6 +167,16 @@ export function makeHandlers(db, now = () => Date.now()) {
         Object.assign(patch, tablePatch(fin));
         return { st: fin, eff, patch };
       });
+    },
+    // Beheerder: de verdeling van de lopende Wega-hand (alle handen en de stenen die over zijn), om tijdens het pakken
+    // de stenen open te zien en te kiezen. Alleen tijdens het pakken; spelers zonder beheerdersrechten krijgen dit nooit.
+    async peekDeal(uid, { table: id }) {
+      if (!(await db.isAdmin(uid))) fail('Alleen voor beheerders.');
+      const g = await db.game(id); if (!g || !g.secret) fail('Geen spel aan deze tafel.');
+      const st = g.secret;
+      if (st.mode !== 'wega' || st.phase !== 'claim' || st.callAt) fail('Alleen tijdens het pakken bij Wega di sen.');
+      await db.adminLog(uid, 'stenen bekeken (pakken)', id, { hand: st.handNo });
+      return { hand: st.handNo, dealt: st.dealt, closed: st.closed || [] };
     },
     // Iedereen aan tafel roept dit om de seconde aan: de server doet wat op tijd moet gebeuren (bots, timers).
     async tick(uid, { table: id }) {
@@ -179,17 +206,61 @@ export function makeHandlers(db, now = () => Date.now()) {
       return withGame(id, (st) => {
         const seat = S.seatOf(st, uid);
         let n;
-        if (st.mode === 'wega') n = seat >= 0 ? Wega.stop(st, seat) : Object.assign(JSON.parse(JSON.stringify(st)), { over: true, overText: 'De eigenaar heeft het spel gestopt.' });
-        else n = seat >= 0 ? Game.stop(st, seat) : Object.assign(JSON.parse(JSON.stringify(st)), { phase: 'gameEnd', winner: -1, stopped: -1 });
+        if (st.mode === 'wega') n = seat >= 0 ? Wega.stop(st, seat) : Wega.close(st, 'De eigenaar heeft het spel gestopt.');
+        else n = seat >= 0 ? Game.stop(st, seat) : Game.close(st, 'De eigenaar heeft het spel gestopt.');
         if (!n) return null;
         return { st: n, eff: S.effects(st, n), patch: { status: 'closed', reason: 'gestopt' } };
       });
     },
 
+    // ---------- avatar ----------
+    // Je eigen avatar bewaren, zodat iedereen aan tafel hem ziet. Mag als beheerder, of als avatars voor iedereen aan staan.
+    // Alleen bekende vormen: korte namen, ja/nee, getallen en lijstjes namen. Geen vrije tekst of links.
+    async avatar(uid, { cfg }) {
+      const p = await db.player(uid); if (!p) fail('Kies eerst je naam in de lobby.');
+      const set = await db.settings();
+      if (!set.avatars_for_all && !(await db.isAdmin(uid))) fail('Avatars staan nog niet aan voor iedereen.');
+      const clean = cfg == null ? null : cleanAvatar(cfg);
+      await db.setAvatar(uid, clean);
+      return { ok: true, avatar: clean };
+    },
+
+    // ---------- meekijken ----------
+    // Iedereen aan of bij een tafel meldt zich om de paar seconden. Terug: hoeveel (zichtbare) kijkers er zijn.
+    // Een kijker mag alleen als de tafel kijkers toestaat, of als hij beheerder is. Alleen een beheerder mag onzichtbaar kijken.
+    async watch(uid, { table: id, hidden }) {
+      const t = await table(id);
+      const seated = (t.seats || []).some(x => x && x.kind === 'human' && x.uid === uid);
+      if (!seated && t.status !== 'closed') {
+        const admin = await db.isAdmin(uid);
+        if (!admin && t.allow_watch === false) fail('Aan deze tafel mag niemand meekijken.');
+        await db.watchSeen(id, uid, !!hidden && admin, new Date(now()).toISOString());
+      }
+      return { ok: true, watchers: await db.watcherCount(id, new Date(now() - WATCH_MS).toISOString()) };
+    },
+
     // ---------- beheer ----------
+    async adminRole(uid, { player, admin }) {
+      if (!(await db.isAdmin(uid))) fail('Alleen voor beheerders.');
+      if (player === uid) fail('Je kunt je eigen beheerdersrechten niet veranderen.');
+      if (!(await db.player(player))) fail('Die speler bestaat niet.');
+      await db.setAdmin(player, !!admin);
+      await db.adminLog(uid, admin ? 'beheerder gemaakt' : 'beheerder afgenomen', player);
+      return { ok: true };
+    },
     async adminClose(uid, { table: id }) {
       if (!(await db.isAdmin(uid))) fail('Alleen voor beheerders.');
-      await table(id); await db.updateTable(id, { status: 'closed', reason: 'beheer' }); await db.adminLog(uid, 'tafel sluiten', id);
+      const t = await table(id);
+      if (t.status === 'playing') {
+        // een lopend spel: netjes afsluiten, de inleg van de lopende hand gaat terug
+        const r = await withGame(id, (st) => {
+          const n = st.mode === 'wega' ? Wega.close(st, 'Een beheerder heeft de tafel gesloten.') : Game.close(st, 'Een beheerder heeft de tafel gesloten.');
+          if (!n) return null;
+          return { st: n, eff: S.effects(st, n), patch: { status: 'closed', reason: 'beheer' } };
+        }).catch(() => null);
+        if (!r || !r.changed) await db.updateTable(id, { status: 'closed', reason: 'beheer' });
+      } else if (t.status !== 'closed') await db.updateTable(id, { status: 'closed', reason: 'beheer' });
+      await db.adminLog(uid, 'tafel sluiten', id);
       return { ok: true };
     },
     async adminSettings(uid, a) {
@@ -202,6 +273,7 @@ export function makeHandlers(db, now = () => Date.now()) {
         start_coins: Math.max(0, Math.min(100000, Number(a.start_coins ?? cur.start_coins) || 0)),
         daily_bonus: Math.max(0, Math.min(100000, Number(a.daily_bonus ?? cur.daily_bonus) || 0)),
         wega_stakes: nums(a.wega_stakes, cur.wega_stakes), wega_claim_secs: nums(a.wega_claim_secs, cur.wega_claim_secs).filter(n => n <= 30),
+        avatars_for_all: a.avatars_for_all ?? cur.avatars_for_all ?? false,
       };
       await db.saveSettings(s, a.invite_code != null ? String(a.invite_code).trim().slice(0, 40) : null);
       await db.adminLog(uid, 'instellingen', null, s);

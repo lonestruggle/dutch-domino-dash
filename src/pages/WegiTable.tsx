@@ -21,6 +21,21 @@ export default function WegiTable() {
   const { user, loading: authLoading } = useAuth();
   const v = useWegiTable(id, user?.id);
   const [admin, setAdmin] = useState(false);
+  // meekijken: om de 5 s melden we ons bij de server; terug komt het aantal zichtbare kijkers
+  const [watchers, setWatchers] = useState(0);
+  const [denied, setDenied] = useState(false);
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem('wegi-onzichtbaar') === '1'; } catch { return false; } });
+  const toggleHidden = useCallback(() => setHidden(h => { const n = !h; try { localStorage.setItem('wegi-onzichtbaar', n ? '1' : '0'); } catch { /* geen opslag */ } return n; }), []);
+  const tableStatus = v.table?.status;
+  useEffect(() => {
+    if (!id || !user || !tableStatus || tableStatus === 'closed') return;
+    let stop = false;
+    const ping = () => wegi<{ watchers: number }>('watch', { table: id, hidden: admin && hidden })
+      .then(r => { if (!stop) { setWatchers(r.watchers || 0); setDenied(false); } })
+      .catch(e => { if (!stop && /meekijken/.test(String((e as Error).message))) setDenied(true); });
+    ping(); const iv = setInterval(ping, 5000);
+    return () => { stop = true; clearInterval(iv); };
+  }, [id, user, tableStatus, admin, hidden]);
 
   useEffect(() => {
     if (!user) return;
@@ -34,6 +49,8 @@ export default function WegiTable() {
   if (v.missing || !v.table) return <Shell><h2 className="text-xl font-bold">{t('wegiTafel.bestaatNiet')}</h2><Button asChild><Link to="/wegi">{t('wegiTafel.naarLobby')}</Link></Button></Shell>;
 
   const tb = v.table;
+  const eye: Eye = { n: watchers, admin, spectator: v.mySeat < 0 && !(tb.seats || []).some(x => x && x.kind === 'human' && x.uid === user.id), hidden, toggle: toggleHidden };
+  if (denied && !admin && eye.spectator && tb.status !== 'closed') return <Shell><p>{t('wegiLobby.magNietKijken')}</p><Button asChild><Link to="/wegi">{t('wegiTafel.naarLobby')}</Link></Button></Shell>;
   if (tb.status === 'closed') return (
     <Shell>
       <h2 className="text-xl font-bold">{t('wegiTafel.gesloten')}</h2>
@@ -42,8 +59,8 @@ export default function WegiTable() {
       <Button asChild><Link to="/wegi">{t('wegiTafel.naarLobby')}</Link></Button>
     </Shell>
   );
-  if (tb.status === 'open' || !v.st) return <WaitingRoom v={v} uid={user.id} admin={admin} onGone={() => nav('/wegi')} />;
-  return <Table3D v={v} uid={user.id} admin={admin} lang={i18n.language?.startsWith('en') ? 'en' : 'nl'} />;
+  if (tb.status === 'open' || !v.st) return <WaitingRoom v={v} uid={user.id} admin={admin} eye={eye} onGone={() => nav('/wegi')} />;
+  return <Table3D v={v} uid={user.id} admin={admin} eye={eye} lang={i18n.language?.startsWith('en') ? 'en' : 'nl'} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -51,9 +68,23 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 type V = ReturnType<typeof useWegiTable>;
+type Eye = { n: number; admin: boolean; spectator: boolean; hidden: boolean; toggle: () => void };
+
+// Het oog: hoeveel mensen er meekijken. Een meekijkende beheerder kan kiezen of hij meetelt.
+function EyeBadge({ eye }: { eye: Eye }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {eye.n > 0 ? <span className="rounded-full bg-white/10 px-3 py-1 text-sm" title={t(eye.n === 1 ? 'wegiLobby.kijkers' : 'wegiLobby.kijkersMv', { n: eye.n })}>👁 {eye.n}</span> : null}
+      {eye.admin && eye.spectator ? (
+        <Button size="sm" variant="secondary" onClick={eye.toggle}>{eye.hidden ? '🙈 ' + t('wegiLobby.onzichtbaar') : '👁 ' + t('wegiLobby.zichtbaar')}</Button>
+      ) : null}
+    </>
+  );
+}
 
 // ---------- wachtruimte ----------
-function WaitingRoom({ v, uid, admin, onGone }: { v: V; uid: string; admin: boolean; onGone: () => void }) {
+function WaitingRoom({ v, uid, admin, eye, onGone }: { v: V; uid: string; admin: boolean; eye: Eye; onGone: () => void }) {
   const { t } = useTranslation();
   const tb = v.table!, seats = tb.seats || [null, null, null, null];
   const isHost = tb.host === uid, mine = seats.findIndex(s => s && s.kind === 'human' && s.uid === uid);
@@ -79,7 +110,7 @@ function WaitingRoom({ v, uid, admin, onGone }: { v: V; uid: string; admin: bool
                 : t('wegiTafel.infoKlassiek', { target: tb.target })} · {t('wegiTafel.bots')} {tb.bot_level}
             </p>
           </div>
-          {v.me ? <span className="rounded-full bg-white/10 px-3 py-1 text-sm">🪙 {fmt(v.me.coins)}</span> : null}
+          <div className="flex items-center gap-2"><EyeBadge eye={eye} />{v.me ? <span className="rounded-full bg-white/10 px-3 py-1 text-sm">🪙 {fmt(v.me.coins)}</span> : null}</div>
         </div>
         <p className="rounded-lg border border-white/15 bg-black/30 p-3 text-sm">{tb.mode === 'wega' ? t('wegiTafel.uitlegWega') : t('wegiTafel.uitlegKlassiek')}</p>
         <div className="grid sm:grid-cols-2 gap-3">
@@ -124,7 +155,16 @@ function frameState(st: PublicState, mySeat: number, hand: MyHand | null, all: M
   return c;
 }
 
-function Table3D({ v, uid, admin, lang }: { v: V; uid: string; admin: boolean; lang: 'nl' | 'en' }) {
+// Per stoel (vaste volgorde van de server): de avatar van de speler, of null voor een bot of lege stoel
+function avatarMsg(st: PublicState, v: V) {
+  return {
+    avatars: st.seats.map(x => (x && x.kind === 'human' && x.uid ? v.avatars[x.uid] || null : null)),
+    bots: st.seats.map(x => !!x && x.kind !== 'human'),
+    avatarsAll: v.avatarsAll,
+  };
+}
+
+function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boolean; eye: Eye; lang: 'nl' | 'en' }) {
   const { t } = useTranslation();
   const nav = useNavigate();
   const tb = v.table!, st = v.st!, me = v.mySeat;
@@ -146,6 +186,10 @@ function Table3D({ v, uid, admin, lang }: { v: V; uid: string; admin: boolean; l
     lastSent.current = key; post({ type: 'state', st: view });
   }, [view, v.rev, v.hand, post]);
   useEffect(() => { if (v.me) post({ type: 'coins', n: v.me.coins }); }, [v.me, post]);
+  // avatars van de spelers aan tafel: bij elke wijziging naar de 3D-tafel
+  const avKey = JSON.stringify(avatarMsg(st, v));
+  const lastAv = useRef('');
+  useEffect(() => { if (!ready.current || avKey === lastAv.current) return; lastAv.current = avKey; post({ type: 'avatars', ...avatarMsg(st, vr.current) }); }, [avKey, post]);
 
   const act = useCallback(async (a: Record<string, unknown>) => {
     try { await wegi('act', { table: tb.id, act: a }); vr.current.reload(); }
@@ -164,12 +208,26 @@ function Table3D({ v, uid, admin, lang }: { v: V; uid: string; admin: boolean; l
       if (m.type === 'ready') {
         ready.current = true; lastSent.current = '';
         const f = frameState(s, cur.mySeat, cur.hand, cur.allHands);
-        post({ type: 'init', lang, admin, blind: !(cur.mySeat < 0 && cur.allHands), mySeat: cur.mySeat,
+        post({ type: 'init', lang, admin, blind: !(cur.mySeat < 0 && cur.allHands), mySeat: cur.mySeat, ...avatarMsg(s, cur),
           names: s.seats.map(x => seatName(x, cur.names)), empty: s.seats.map(x => !x),
           target: s.target, mode: s.mode, stake: s.stake || 0, coins: cur.me ? cur.me.coins : 0, st: f || undefined });
         return;
       }
+      if (m.type === 'avatar' && cur.mySeat >= 0) {   // je eigen avatar bewaren, zodat iedereen hem ziet
+        wegi('avatar', { cfg: m.cfg ?? null }).then(() => vr.current.reload(), (e) => toast.error((e as Error).message));
+        return;
+      }
       if (cur.mySeat < 0) return;   // meekijken: niets versturen
+      if (m.type === 'peekDeal' && admin) {   // beheerder aan tafel: verdeling ophalen om tijdens het pakken open te zien
+        wegi<{ hand: number; dealt: number[][][]; closed: number[][] }>('peekDeal', { table: tb.id })
+          .then(r => post({ type: 'deal', id: m.id, ok: true, ...r }), (e) => post({ type: 'deal', id: m.id, ok: false, error: (e as Error).message }));
+        return;
+      }
+      if (m.type === 'choose' && admin && m.hand === s.handNo) {   // beheerder kiest een steen (en geeft er een eigen voor terug)
+        wegi('act', { table: tb.id, act: { type: 'choose', take: m.take, give: m.give } })
+          .then(() => { post({ type: 'chosen', id: m.id, ok: true }); vr.current.reload(); }, (e) => post({ type: 'chosen', id: m.id, ok: false, error: (e as Error).message }));
+        return;
+      }
       if (m.type === 'move' && m.hand === s.handNo) act({ type: m.foul ? 'foul' : 'play', tile: [m.a, m.b], side: m.side, fx: m.fx });
       else if (m.type === 'rdy') act({ type: 'ready' });
       else if (m.type === 'next') act({ type: 'next' });
@@ -179,7 +237,7 @@ function Table3D({ v, uid, admin, lang }: { v: V; uid: string; admin: boolean; l
     };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
-  }, [act, post, lang, admin, nav]);
+  }, [act, post, lang, admin, nav, tb.id]);
 
   // emoji's van anderen (los van de spelstand)
   useEffect(() => {
@@ -195,13 +253,13 @@ function Table3D({ v, uid, admin, lang }: { v: V; uid: string; admin: boolean; l
   const isOver = st.over || st.phase === 'gameEnd' || tb.status !== 'playing';
   const inHand = st.phase === 'claim' || st.phase === 'play';
   const wegaFine = fmt((st.stake || 0) * Math.max(1, st.seats.filter(Boolean).length - 1));
-  const armText = (bid: string) => bid === 'leave'
+  const armText = (bid: string) => bid === 'close' ? t('wegiLobby.zekerSluitenBeheer') : bid === 'leave'
     ? (st.mode === 'wega' ? t('wegiTafel.zekerBoete', { n: wegaFine }) + (inHand ? ' ' + t('wegiTafel.enHand') : '') : t('wegiTafel.zekerPartij'))
     : (st.mode === 'wega' ? (inHand && me >= 0 ? t('wegiTafel.zekerBoete', { n: wegaFine }) : t('wegiTafel.zekerStop')) : (me >= 0 ? t('wegiTafel.zekerTeam') : t('wegiTafel.zekerStop')));
   const tap = async (bid: string) => {
     if (armed && armed.id === bid && Date.now() < armed.until) {
       setArmed(null);
-      try { await wegi(bid === 'leave' ? 'leave' : 'stop', { table: tb.id }); nav('/wegi'); } catch (e) { toast.error((e as Error).message); }
+      try { await wegi(bid === 'leave' ? 'leave' : bid === 'close' ? 'adminClose' : 'stop', { table: tb.id }); nav('/wegi'); } catch (e) { toast.error((e as Error).message); }
       return;
     }
     setArmed({ id: bid, until: Date.now() + 6000 }); toast(armText(bid) + ' · ' + t('wegiTafel.nogEens'));
@@ -215,6 +273,7 @@ function Table3D({ v, uid, admin, lang }: { v: V; uid: string; admin: boolean; l
       <div className="flex items-center justify-between flex-wrap gap-2 px-3 py-2 bg-neutral-900">
         <div className="flex items-center gap-3"><Link to="/wegi" className="text-sm opacity-80">← {t('wegiTafel.naarLobby')}</Link><b>{tb.name}</b></div>
         <div className="flex items-center gap-2 flex-wrap text-sm">
+          <EyeBadge eye={eye} />
           {st.mode === 'wega'
             ? <><span className="rounded-full bg-yellow-600/30 px-3 py-1">{t('wegiTafel.potPill', { stake: fmt(st.stake), pass: fmt(st.passFee || 0) })}</span>
                 {v.me ? <span className="rounded-full bg-white/10 px-3 py-1">🪙 {fmt(v.me.coins)}</span> : null}
@@ -225,6 +284,7 @@ function Table3D({ v, uid, admin, lang }: { v: V; uid: string; admin: boolean; l
           {me < 0 ? <span className="rounded-full bg-white/10 px-3 py-1">{t('wegiTafel.meekijken')}</span> : null}
           {!isOver && me >= 0 ? <Button size="sm" variant={on('leave') ? 'destructive' : 'secondary'} onClick={() => tap('leave')}>{on('leave') ? t('wegiTafel.zeker') : t('wegiTafel.verlaten')}</Button> : null}
           {!isOver && tb.host === uid ? <Button size="sm" variant={on('stop') ? 'destructive' : 'secondary'} onClick={() => tap('stop')}>{on('stop') ? t('wegiTafel.zeker') : t('wegiTafel.stoppen')}</Button> : null}
+          {!isOver && admin && tb.host !== uid ? <Button size="sm" variant={on('close') ? 'destructive' : 'secondary'} onClick={() => tap('close')}>{on('close') ? t('wegiTafel.zeker') : t('wegiLobby.sluiten')}</Button> : null}
         </div>
       </div>
       <div className="relative flex-1 min-h-[420px]">

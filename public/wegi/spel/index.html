@@ -25,6 +25,7 @@ body{background:#1b1430}
 #score b{color:var(--gold);font-size:22px}
 .talc{position:fixed;left:0;top:0;z-index:6;display:flex;align-items:center;gap:8px;padding:3px 10px;border-radius:12px;font-weight:700;font-size:13px;pointer-events:none;background:rgba(12,16,26,.78)}.talc[hidden]{display:none}.talc b{font-size:16px;color:#e8e8e8}.talc b.up{color:#6fe08a}.talc b.dn{color:#ff8a7a}.talc.me{color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}@media(max-width:480px){.talc{font-size:11px;padding:2px 8px;gap:6px}.talc b{font-size:13px}}
 #nextBtn.urgent{animation:urg .8s ease-in-out infinite alternate}@keyframes urg{to{filter:brightness(1.25);transform:scale(1.04)}}
+[hidden]{display:none!important}   /* verborgen is verborgen, ook als een element zelf display:flex heeft (zoals het Klaar-venster) */
 #rgate{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 22px;border-radius:20px;text-align:center;max-width:92vw}#rgate[hidden]{display:none}#rgate b{font-size:20px}#rgate span{font-size:13px;opacity:.85}#rgate button{min-width:180px;padding:12px 26px;border-radius:16px;border:0;font-weight:800;font-size:19px;font-family:inherit;background:linear-gradient(#ffd34a,#f0a51c);color:#2b1a00;cursor:pointer;box-shadow:0 5px 0 #a8700c}#rgate button:disabled{background:#3a4a3a;color:#9fe0a8;box-shadow:none;cursor:default}
 #score.tally{gap:12px;font-size:14px;flex-wrap:wrap;max-width:calc(100% - 140px)}#score.tally b{font-size:17px;color:#e8e8e8}#score.tally b.up{color:#6fe08a}#score.tally b.dn{color:#ff8a7a}#score.tally .me{color:var(--gold)}#score.tally .oef{font-size:11px;opacity:.7;align-self:center;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:1px 6px}
 #tools{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:6px;padding:5px}
@@ -171,7 +172,26 @@ body{background:#1b1430}
 .card h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin-bottom:8px}
 .card p{font-size:16px;opacity:.88;margin-bottom:18px}
 .card small{display:block;margin-top:14px;font-size:13px;opacity:.7}
-#loading{position:fixed;inset:0;z-index:30;display:grid;place-items:center;font-size:18px;background:#1b1430}
+/* laadscherm: dezelfde dominofoto als de rest van de site, met een rij stenen die als domino-effect omvalt */
+#loading{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0d0b12;overflow:hidden;transition:opacity .6s ease}
+#loading.hidden{display:flex!important;opacity:0;pointer-events:none}
+#loading .ld-bg{position:absolute;inset:-30px;background:url('/lovable-uploads/c7e39ae4-84d3-4fb2-a05f-4ea95a7010d7.png') center/cover;filter:blur(10px) brightness(.38);transform:scale(1.08);animation:ldZoom 18s ease-in-out infinite alternate}
+#loading .ld-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 24px;text-align:center}
+#loading .ld-logo{font-size:clamp(30px,8vw,46px);font-weight:800;letter-spacing:.5px;text-shadow:0 3px 18px rgba(0,0,0,.6)}
+#loading .ld-logo span{color:#f5a524}
+#loading .ld-row{display:flex;align-items:flex-end;gap:14px;height:86px;padding:0 10px;transform:translateX(-22px)}
+#loading .ld-t{width:34px;height:68px;border-radius:7px;background:linear-gradient(160deg,#fffdf6,#ece4d2);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 -2px 0 rgba(0,0,0,.08);display:grid;grid-template-rows:1fr 1fr;padding:3px;transform-origin:100% 100%;animation:ldFall 3.2s cubic-bezier(.5,0,.75,0) infinite;position:relative}
+#loading .ld-t::after{content:'';position:absolute;left:5px;right:5px;top:50%;height:1.5px;background:#b9ad95;transform:translateY(-50%)}
+#loading .ld-h{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center}
+#loading .ld-h i{width:6px;height:6px;border-radius:50%;background:#1e1a22}
+#loading .ld-msg{font-size:18px;font-weight:700;opacity:.95}
+#loading .ld-bar{width:min(260px,70vw);height:6px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+#loading .ld-bar b{display:block;height:100%;width:35%;border-radius:6px;background:linear-gradient(90deg,#f5a524,#ffcf6b);animation:ldBar 1.4s ease-in-out infinite}
+#loading .ld-tip{max-width:420px;font-size:14px;opacity:.75;min-height:2.6em;transition:opacity .4s}
+@keyframes ldFall{0%,12%{transform:rotate(0)}22%,78%{transform:rotate(68deg)}90%,100%{transform:rotate(0)}}
+@keyframes ldBar{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+@keyframes ldZoom{from{transform:scale(1.08)}to{transform:scale(1.16) translate(-1%,1%)}}
+@media (prefers-reduced-motion:reduce){#loading .ld-t,#loading .ld-bg,#loading .ld-bar b{animation:none}}
 .hidden{display:none!important}
 @media(max-width:600px){#score{font-size:13px;gap:10px}#score b{font-size:18px}#tools button{padding:6px 8px;font-size:13px}#status{font-size:16px}}
 @media(max-width:480px){#score{padding:4px 10px;gap:8px}#tools{gap:2px;padding:3px;left:auto;max-width:calc(100% - 128px);overflow-x:auto}#tools button{padding:5px 6px;min-height:38px;font-size:16px}#autoPick{font-size:14px;padding:6px 14px;min-height:36px}}
@@ -181,7 +201,18 @@ body{background:#1b1430}
 </style>
 </head>
 <body>
-<div id="loading">3D-tafel laden…</div>
+<div id="loading"><div class="ld-bg"></div><div class="ld-in"><div class="ld-logo">Wegi <span>Domino</span></div><div class="ld-row"><div class="ld-t" style="animation-delay:0.00s"><div class="ld-h"><i></i><span></span><i></i><i></i><span></span><i></i><i></i><span></span><i></i></div><div class="ld-h"><i></i><span></span><i></i><i></i><span></span><i></i><i></i><span></span><i></i></div></div><div class="ld-t" style="animation-delay:0.14s"><div class="ld-h"><i></i><span></span><span></span><span></span><i></i><span></span><span></span><span></span><i></i></div><div class="ld-h"><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i></div></div><div class="ld-t" style="animation-delay:0.28s"><div class="ld-h"><i></i><span></span><span></span><span></span><span></span><span></span><span></span><span></span><i></i></div><div class="ld-h"><i></i><span></span><i></i><span></span><span></span><span></span><i></i><span></span><i></i></div></div><div class="ld-t" style="animation-delay:0.42s"><div class="ld-h"><span></span><span></span><span></span><span></span><i></i><span></span><span></span><span></span><span></span></div><div class="ld-h"><i></i><span></span><i></i><i></i><span></span><i></i><i></i><span></span><i></i></div></div><div class="ld-t" style="animation-delay:0.56s"><div class="ld-h"><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i></div><div class="ld-h"><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i></div></div><div class="ld-t" style="animation-delay:0.70s"><div class="ld-h"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="ld-h"><i></i><span></span><span></span><span></span><i></i><span></span><span></span><span></span><i></i></div></div></div><div class="ld-msg" id="ldMsg">Tafel klaarzetten…</div><div class="ld-bar"><b></b></div><div class="ld-tip" id="ldTip"></div></div></div>
+<script>
+(function () {   // laadscherm: taal en wisselende tips (draait meteen, nog voor de 3D-tafel er is)
+  var lang = 'nl'; try { lang = (JSON.parse(localStorage.getItem('wegi3d_set') || '{}').lang) || ((navigator.language || '').toLowerCase().indexOf('nl') === 0 ? 'nl' : 'en'); } catch (e) {}
+  var T = lang === 'en'
+    ? { msg: 'Setting up the table…', tips: ['Tip: tap a tile twice to flip its numbers.', 'Changa: your last tile fits both ends. In Wega di sen everyone then pays you again.', 'In Wega di sen, the pot is split when players tie with the fewest pips.', 'Mega slam: you get three per game. Use them well!', 'Blocked? The player with the fewest pips wins the hand.'] }
+    : { msg: 'Tafel klaarzetten…', tips: ['Tip: tik twee keer op een steen om de getallen om te draaien.', 'Changa: je laatste steen past aan beide kanten. Bij Wega di sen betaalt iedereen je dan nog een keer.', 'Bij Wega di sen wordt de pot verdeeld als spelers gelijk eindigen met de minste ogen.', 'Mega-klap: je hebt er drie per spel. Gebruik ze goed!', 'Vast? Wie de minste ogen heeft, wint de hand.'] };
+  var m = document.getElementById('ldMsg'), tip = document.getElementById('ldTip'), i = Math.floor(Math.random() * T.tips.length);
+  m.textContent = T.msg; tip.textContent = T.tips[i];
+  var iv = setInterval(function () { var el = document.getElementById('loading'); if (!el || el.classList.contains('hidden')) { clearInterval(iv); return; } tip.style.opacity = 0; setTimeout(function () { i = (i + 1) % T.tips.length; tip.textContent = T.tips[i]; tip.style.opacity = .75; }, 400); }, 3600);
+})();
+</script>
 <canvas id="sky"></canvas>
 <canvas id="c"></canvas>
 
@@ -247,7 +278,7 @@ body{background:#1b1430}
   <div class="panoAdd"><input id="panoName" maxlength="40" placeholder="Naam, bv. Willemstad – Punda" aria-label="Naam van de achtergrond"><button id="panoBtn" class="btn small">+ 360°-foto</button><input type="file" id="panoFile" accept="image/*" hidden></div>
   <p class="panoCredit hidden" id="panoCredit"></p>
   <p class="panoHint">Eigen achtergrond: een 360°-foto (verhouding 2:1) van je stad of wijk. Maak hem met de 360°/fotosfeer-stand van je telefoon of een 360-camera. <button id="panoDel" class="linkBtn hidden">Deze achtergrond verwijderen</button></p>
-  <div id="avatarBox"><h3>Avatars <span style="font-size:11px;font-weight:800;color:#2a1c00;background:#FFD34A;border-radius:6px;padding:1px 6px">alleen admin</span></h3>
+  <div id="avatarBox"><h3>Avatars <span id="avatarAdminTag" style="font-size:11px;font-weight:800;color:#2a1c00;background:#FFD34A;border-radius:6px;padding:1px 6px">alleen admin</span></h3>
   <div class="chips" id="swAvatars" style="margin:0 2px 6px"></div>
   <button class="upload" id="openStudio" style="width:100%;border:0;color:#fff;font:inherit;font-weight:700">🧍 Avatar-studio openen (jij en de andere spelers)</button></div>
   <h3>Niveau van de bots</h3>
@@ -317,8 +348,8 @@ const NAMES = ['Jij', 'Rechts', 'Partner', 'Links'];
    Alle Nederlandse teksten in beeld (knoppen, meldingen, logboek, gedachtewolkjes) worden in het Engels getoond
    als de taal op English staat. Vaste zinnen via een woordenlijst, zinnen met namen of getallen via patronen. */
 const I18N_DICT = {
-  '3D-tafel laden…': 'Loading 3D table…', 'Wij': 'Us', 'Zij': 'Them', 'Standaard': 'Default', 'Hoog': 'High', 'Boven': 'Top',
-  'Pak automatisch': 'Pick automatically', 'Normaal': 'Normal', 'Slam': 'Slam', 'Glijden': 'Slide', 'of': 'or',
+  '3D-tafel laden…': 'Loading 3D table…', 'Tafel klaarzetten…': 'Setting up the table…', 'Wij': 'Us', 'Zij': 'Them', 'Standaard': 'Default', 'Hoog': 'High', 'Boven': 'Top',
+  'Pak automatisch': 'Pick automatically', 'Kiezen lukte niet': 'Choosing failed', 'Normaal': 'Normal', 'Slam': 'Slam', 'Glijden': 'Slide', 'of': 'or',
   'Sleep om rond te kijken · knijp of scroll om te zoomen': 'Drag to look around · pinch or scroll to zoom',
   'Speelbaar voorbeeld van de nieuwe tafel. Je speelt met je partner (boven) tegen twee bots. Na het schudden pak je zelf je 7 stenen.': 'Playable preview of the new table. You play with your partner (top) against two bots. After shuffling you pick your own 7 tiles.',
   'Speel': 'Play', 'Of test eerst een changa-feest (zonder te spelen):': 'Or try a changa celebration first (without playing):',
@@ -350,7 +381,7 @@ const I18N_DICT = {
   'Frisdrank': 'Soda', 'Sapje': 'Juice', 'Kokosnoot': 'Coconut', 'Koffie': 'Coffee', 'Thee': 'Tea', 'Melk': 'Milk', 'Water': 'Water', 'Leeg': 'Empty',
   'Sigaret': 'Cigarette', 'Sigaar': 'Cigar', 'Joint': 'Joint', 'Alleen asbak': 'Ashtray only', 'Geen asbak': 'No ashtray',
   'Personage': 'Character', 'Man': 'Man', 'Vrouw': 'Woman', 'Kapsel': 'Hairstyle', 'Haarkleur': 'Hair colour', 'Huid': 'Skin', 'Kleur': 'Colour', 'Patroon': 'Pattern', 'Patroon boven': 'Top pattern', 'Patroon broek': 'Trouser pattern',
-  'Bovenkleding': 'Top', 'Broek': 'Trousers', 'Schoenen': 'Shoes', 'Lengte': 'Height', 'Klein (op kussen)': 'Short (on cushion)', 'Groot': 'Tall', 'Extra kleding': 'Extra clothing', 'Accessoires': 'Accessories', 'Snor': 'Moustache',
+  'Bovenkleding': 'Top', 'Broek': 'Trousers', 'Schoenen': 'Shoes', 'Lengte': 'Height', 'Klein (op kussen)': 'Short (on cushion)', 'Groot': 'Tall', 'Extra kleding': 'Extra clothing', 'Accessoires': 'Accessories', 'Snor': 'Moustache', 'Baard': 'Beard', 'Man (nieuw)': 'Man (new)', 'Vrouw (nieuw)': 'Woman (new)', 'Lang': 'Long', 'Knotjes': 'Buns', 'Scheiding': 'Side part',
   'Hoed': 'Hat', 'Strohoed': 'Straw hat', 'Pet': 'Cap', 'Kort': 'Short', 'Afro': 'Afro', 'Dreads': 'Dreads', 'Kaal': 'Bald', 'Origineel': 'Original',
   'Effen': 'Plain', 'Strepen': 'Stripes', 'Ruit': 'Check', 'Hawaï': 'Hawaiian', 'Camouflage': 'Camouflage', 'Curaçao': 'Curaçao', 'Denim': 'Denim', 'Gebreid': 'Knitted', 'Leer': 'Leather',
   'Tanktop': 'Tank top', 'Bodywarmer': 'Gilet', 'Trui': 'Sweater', 'Hoodie': 'Hoodie', 'Jas': 'Jacket', 'Lange jas': 'Long coat',
@@ -382,6 +413,8 @@ const I18N_RULES = [
   [/^(.+) gaat uit en pakt de pot \((\d+)\)\.$/, '$1 goes out and takes the pot ($2).'],
   [/^(\d\|\d) past niet\.$/, "$1 doesn't fit."],
   [/^(.+) hebben evenveel ogen \((\d+)\): niemand wint, de pot gaat terug\.$/, (m, a, b) => `${a.replace(/ en /g, ' and ')} have the same number of pips (${b}): nobody wins, the pot is returned.`],
+  [/^(.+) hebben evenveel ogen \((\d+)\): de pot \((\d+)\) wordt verdeeld, ieder krijgt (\d+)\.$/, (m, a, b, c, d) => `${a.replace(/ en /g, ' and ')} have the same number of pips (${b}): the pot (${c}) is split, each gets ${d}.`],
+  [/^(.+) hebben evenveel ogen \((\d+)\): de pot \((\d+)\) wordt verdeeld, (.+)\.$/, (m, a, b, c, d) => `${a.replace(/ en /g, ' and ')} have the same number of pips (${b}): the pot (${c}) is split: ${d}.`],
   [/^(.+) heeft de minste ogen \((\d+)\) en pakt de pot \((\d+)\)\.$/, '$1 has the fewest pips ($2) and takes the pot ($3).'],
   [/^(.+) verlaat het spel en betaalt iedereen (\d+); de pot gaat terug\.$/, '$1 leaves the game and pays everyone $2; the pot is returned.'],
   [/^(.+) verlaat het spel en betaalt iedereen (\d+)\.$/, '$1 leaves the game and pays everyone $2.'],
@@ -412,6 +445,8 @@ const I18N_RULES = [
   [/^open: (\S+) en (\S+)$/, 'open: $1 and $2'],
   [/^(.+?) denkt na…$/, '$1 is thinking…'], [/^💭 (.+?) denkt…$/, '💭 $1 is thinking…'], [/^(.+?) denkt…$/, '$1 is thinking…'],
   [/^Pak (\d) stenen \((\d)\/(\d)\)$/, 'Pick $1 tiles ($2/$3)'],
+  [/^Kies (\d) stenen · goud = van jou, blauw = van een speler$/, 'Choose $1 tiles · gold = yours, blue = another player'],
+  [/^Die steen is van (.+): kies een andere$/, (m, a) => `That tile belongs to ${a}: choose another`],
   [/^Vier keer pas\. (.+?) heeft de minste ogen \((.+)\)\.$/, (m, a, c) => `Four passes. ${a} has the fewest pips (${c}).`],
   [/^Vier keer pas\.$/, 'Four passes.'], [/^(\S+) heeft de minste ogen \((.+)\)\.$/, (m, a, c) => youFix(`${a} has the fewest pips (${c}).`)], [/^Gelijk aantal ogen \((.+)\)\.$/, 'Equal pips ($1).'],
   [/^Vier keer pas\. Gelijk aantal ogen \((.+)\)\.$/, 'Four passes. Equal pips ($1).'],
@@ -424,6 +459,7 @@ const I18N_RULES = [
   [/^(.+?): (kop|staart) wordt verlegd \((\d+) steen\/stenen\) om ruimte te maken$/, (m, a, s, n) => `${a}: ${trDir(s)} is moved (${n} tile${n > 1 ? 's' : ''}) to make room`],
   [/^(.+?): de hele rij wordt opnieuw neergelegd om ruimte te maken$/, '$1: the whole line is laid out again to make room'],
   [/^(.+?): de rij schuift op om ruimte te maken$/, '$1: the line shifts to make room'],
+  [/^Je stenen zijn gelijkgezet met de server \((.+)\)$/, 'Your tiles were synced with the server ($1)'],
   [/^LET OP: (.+) past wel, maar er is geen ruimte, ook niet na schuiven \((.+)\)$/, 'NOTE: $1 fits, but there is no room, not even after shifting ($2)'],
   [/^Drankje en asbak voor (.+)$/, 'Drink and ashtray for $1'],
   [/^(?:Test c|C)hanga-feest: (.+)$/, (m, s) => `Changa celebration: ${Tr(s)}`],
@@ -713,6 +749,8 @@ const PIPS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2
 /* ---------- instellingen (onthouden in deze browser) ---------- */
 const SET = { table: 'walnoot', tile: 'ivoor', back: 'w-groen', backImg: null, mood: 'avond', music: true, vol: .5 };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('wegi3d_set') || '{}')); } catch (e) {}
+// avatars online (zie personCfg); hier bovenaan zodat alles het meteen kan gebruiken
+var AV = { net: false, all: false, g: [null, null, null, null], bot: [false, false, false, false], my: 0, saveT: 0 };
 function saveSet() { try { localStorage.setItem('wegi3d_set', JSON.stringify(SET)); } catch (e) { /* plaatje te groot of opslag uit */ } }
 function seeded(seed) { let s = seed * 9973 + 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function marble(g, w, h, base, vein, seed, n = 9) {
@@ -1699,6 +1737,11 @@ function flyCoins(from, to, n = 3, delay = 0) {   // from/to: [x, z]
     }, i * 110));
   }, delay));
 }
+async function potSplitTo(seats) {   // gelijk bij vast: de pot wordt verdeeld, een deel naar ieder van hen
+  const g = potG; if (!g) return; potG = null; potSpot = null; potAmt = 0;
+  const a = [g.position.x, g.position.z]; seats.forEach((s, i) => flyCoins(a, seatSpot(s), 4, i * 160));
+  await tween(600, k => g.scale.setScalar(1 - k * .95), easeIO); scene.remove(g);
+}
 async function potToWinner(seat) {   // de winnaar pakt de pot; bij null gaat hij terug (verdwijnt)
   const g = potG; if (!g) return; potG = null; potSpot = null; potAmt = 0;
   const a = g.position.clone(), t = seat !== null && seat >= 0 ? SEATS[seat].rack : null;
@@ -2110,7 +2153,8 @@ async function applyTableModel() {
 function moodPreview(id) { return `assets/${id}-thumb.jpg`; }
 let editSeat = 0;
 function buildPeopleEditor() {
-  [...$('pTabs').children].forEach(b => { b.classList.toggle('on', +b.dataset.s === editSeat); b.onclick = () => { editSeat = +b.dataset.s; buildPeopleEditor(); if (studio.open) studioShow(editSeat); }; });
+  if (!canEditSeat(editSeat)) editSeat = 0;
+  [...$('pTabs').children].forEach(b => { b.hidden = !canEditSeat(+b.dataset.s); b.classList.toggle('on', +b.dataset.s === editSeat); b.onclick = () => { editSeat = +b.dataset.s; buildPeopleEditor(); if (studio.open) studioShow(editSeat); }; });
   const cfg = personCfg(editSeat), box = $('pEdit'); box.innerHTML = '';
   const hex = h => '#' + new THREE.Color(h).getHexString();
   const row = (label, key, entries, dot) => {
@@ -2123,7 +2167,7 @@ function buildPeopleEditor() {
     });
     r.appendChild(c); box.appendChild(r);
   };
-  row('Personage', 'model', [['man', 'Man'], ['vrouw', 'Vrouw']]);
+  row('Personage', 'model', [['man', 'Man'], ['vrouw', 'Vrouw'], ['q-man', 'Man (nieuw)'], ['q-vrouw', 'Vrouw (nieuw)']]);
   row('Huid', 'skin', Object.entries(SKINS).map(([k, v]) => [k, k, hex(v)]), true);
   row('Bovenkleding', 'top', Object.entries(CLOTH).map(([k, v]) => [k, k, hex(v)]), true);
   row('Patroon boven', 'topPat', Object.entries(PATTERNS));
@@ -2135,14 +2179,23 @@ function buildPeopleEditor() {
   row('Accessoires', 'acc', Object.entries(ACCS).filter(([k]) => cfg.model !== 'vrouw' || (k !== 'bril' && k !== 'koptelefoon')));
   row('Lengte', 'size', [['klein', 'Klein (op kussen)'], ['normaal', 'Normaal'], ['groot', 'Groot']]);
   row('Kapsel', 'hair', Object.entries(HAIRS[cfg.model] || HAIRS.man));
-  if (cfg.model !== 'vrouw') { row('Haarkleur', 'hairColor', Object.entries(HAIRCOL).map(([k, v]) => [k, k, hex(v)]), true); row('Snor', 'beard', [[true, 'Ja'], [false, 'Nee']]); }
+  if (cfg.model !== 'vrouw') row('Haarkleur', 'hairColor', Object.entries(HAIRCOL).map(([k, v]) => [k, k, hex(v)]), true);
+  if (cfg.model === 'man' || cfg.model === 'q-man') row(cfg.model === 'q-man' ? 'Baard' : 'Snor', 'beard', [[true, 'Ja'], [false, 'Nee']]);
 }
 let personBusy = Promise.resolve();
 function setPerson(seat, key, val) {
+  if (!canEditSeat(seat)) return;
   if (key === 'acc') { const cur = personCfg(seat).acc || []; val = cur.includes(val) ? cur.filter(x => x !== val) : [...cur, val]; }
-  SET.people = SET.people || {}; SET.people[seat] = Object.assign({}, SET.people[seat] || {}, { [key]: val });
-  if (key === 'model') { const hairs = HAIRS[val]; if (!hairs[personCfg(seat).hair]) SET.people[seat].hair = Object.keys(hairs)[0]; }
-  saveSet(); buildPeopleEditor(); sTick();
+  if (AV.net && seat === 0) {   // je eigen avatar: bewaren op de server (na een korte pauze, zodat niet elke klik apart gaat)
+    const g = avG(0), cur = Object.assign({}, personCfg(0), { [key]: val });   // altijd de hele avatar bewaren
+    if (key === 'model') { const hairs = HAIRS[val]; if (!hairs[personCfg(0).hair]) cur.hair = Object.keys(hairs)[0]; }
+    AV.g[g] = cur; clearTimeout(AV.saveT); AV.saveT = setTimeout(() => netPost({ type: 'avatar', cfg: AV.g[avG(0)] }), 700);
+  } else {
+    SET.people = SET.people || {}; SET.people[seat] = Object.assign({}, SET.people[seat] || {}, { [key]: val });
+    if (key === 'model') { const hairs = HAIRS[val]; if (!hairs[personCfg(seat).hair]) SET.people[seat].hair = Object.keys(hairs)[0]; }
+    saveSet();
+  }
+  buildPeopleEditor(); sTick();
   personBusy = personBusy.then(() => Promise.all([buildPerson(seat), studio.open ? studioShow(seat) : null])).catch(e => console.warn(e));
 }
 /* ---------- avatar-studio: je personage staat op een podium en draait, terwijl je het aanpast ---------- */
@@ -2209,7 +2262,7 @@ function chipRow(id, entries, key, def, after) {
 }
 function buildChangaRow() {
   chipRow('swLang', [['nl', '🇳🇱 Nederlands'], ['en', '🇬🇧 English']], 'lang', 'nl', () => setLang(SET.lang));
-  chipRow('swAvatars', [[true, '🧍 Aan'], [false, '🚫 Uit (lege stoelen)']], 'avatars', false, applyAvatars); applyAdminUi();
+  chipRow('swAvatars', [[true, '🧍 Aan'], [false, '🚫 Uit (lege stoelen)']], 'avatars', AV.net, applyAvatars); applyAdminUi();
   chipRow('swPass', Object.entries(PASS_FX), 'passFx', 'random');
   chipRow('swBotLevel', Object.entries(BOT_LEVELS), 'botLevel', 'normaal');
   { const box = $('swBotPer'); box.innerHTML = '';
@@ -2364,7 +2417,7 @@ const PEOPLE_DEFAULT = {
 const SKINS = { licht: 0xf1c7a5, getint: 0xd9a47e, bruin: 0xb07a55, karamel: 0x96603e, donker: 0x6e4329, diep: 0x4a2c1c };
 const CLOTH = { wit: 0xf2efe6, grijs: 0x8c8c8c, zwart: 0x2a2a2e, blauw: 0x2a5d8f, navy: 0x1f2a3a, rood: 0xb0283a, geel: 0xf2c418, groen: 0x2f7d4a, oranje: 0xe8772e, roze: 0xe88aa8, paars: 0x6a3f8f, khaki: 0xb5a27a };
 const HAIRCOL = { zwart: 0x1b1612, bruin: 0x4a2e1c, blond: 0xc9a25e, rood: 0x8a3a1c, grijs: 0x9a9a9a };
-const HAIRS = { man: { hoed: 'Hoed', strohoed: 'Strohoed', pet: 'Pet', kort: 'Kort', afro: 'Afro', dreads: 'Dreads', kaal: 'Kaal' }, vrouw: { origineel: 'Origineel' } };   // bij dit model zit het haar vast aan het lichaam
+const HAIRS = { man: { hoed: 'Hoed', strohoed: 'Strohoed', pet: 'Pet', kort: 'Kort', afro: 'Afro', dreads: 'Dreads', kaal: 'Kaal' }, vrouw: { origineel: 'Origineel' }, 'q-man': { kort: 'Kort', scheiding: 'Scheiding', lang: 'Lang', kaal: 'Kaal' }, 'q-vrouw': { lang: 'Lang', knotjes: 'Knotjes', kort: 'Kort', scheiding: 'Scheiding', kaal: 'Kaal' } };   // bij dit model zit het haar vast aan het lichaam
 const PATTERNS = { effen: 'Effen', strepen: 'Strepen', ruit: 'Ruit', bloemen: 'Hawaï', camo: 'Camouflage', curacao: 'Curaçao', denim: 'Denim', gebreid: 'Gebreid', leer: 'Leer' };
 const patRough = p => p === 'leer' ? .32 : p === 'denim' ? .95 : .85;
 const SHOES = { zwart: 0x1e1e1e, bruin: 0x5a3a22, wit: 0xeeeeee, rood: 0xb0283a, blauw: 0x2a5d8f };
@@ -2372,8 +2425,29 @@ const SIZES = { klein: .9, normaal: 1, groot: 1.07 };
 const CUSHION = { auto: 'Automatisch', aan: 'Aan', uit: 'Uit' };
 const OUTER = { geen: 'Geen', tanktop: 'Tanktop', bodywarmer: 'Bodywarmer', trui: 'Trui', hoodie: 'Hoodie', jas: 'Jas', langejas: 'Lange jas' };
 const ACCS = { bril: '🕶️ Zonnebril', ketting: '📿 Ketting', horloge: '⌚ Horloge', armband: '💛 Armband', oorbellen: '✨ Oorbellen', bandana: '🏴‍☠️ Bandana', sjaal: '🧣 Sjaal', rugzak: '🎒 Rugzak', koptelefoon: '🎧 Koptelefoon' };
-const MODEL_FILE = { man: 'assets/man.glb', vrouw: 'assets/michelle.glb' };
-function personCfg(seat) { return Object.assign({ size: 'normaal', cushion: 'auto', outer: 'geen', outerColor: 'zwart', outerPat: 'effen', acc: [] }, PEOPLE_DEFAULT[seat], (SET.people || {})[seat] || {}); }
+const MODEL_FILE = { man: 'assets/man.glb', vrouw: 'assets/michelle.glb', 'q-man': 'assets/q-man.glb', 'q-vrouw': 'assets/q-vrouw.glb' };
+// Quaternius-figuren (CC0): hun botten hebben Unreal-namen; die zetten we om naar de namen die de rest van de code gebruikt
+const isQ = m => m === 'q-man' || m === 'q-vrouw';
+const QBONES = { pelvis: 'Hips', spine_01: 'Spine', spine_02: 'Spine1', spine_03: 'Spine2', neck_01: 'Neck', Head: 'Head', thigh_l: 'LeftUpLeg', calf_l: 'LeftLeg', foot_l: 'LeftFoot', ball_l: 'LeftToeBase', thigh_r: 'RightUpLeg', calf_r: 'RightLeg', foot_r: 'RightFoot', ball_r: 'RightToeBase' };
+['l', 'r'].forEach(x => { const S = x === 'l' ? 'Left' : 'Right';
+  Object.assign(QBONES, { ['clavicle_' + x]: S + 'Shoulder', ['upperarm_' + x]: S + 'Arm', ['lowerarm_' + x]: S + 'ForeArm', ['hand_' + x]: S + 'Hand' });
+  [['thumb', 'Thumb'], ['index', 'Index'], ['middle', 'Middle'], ['ring', 'Ring'], ['pinky', 'Pinky']].forEach(([a, b]) => { for (let k = 1; k <= 3; k++) QBONES[a + '_0' + k + '_' + x] = S + 'Hand' + b + k; }); });
+// welk Quaternius-kapsel bij welke keuze hoort
+const QHAIR = { 'q-man': { kort: 'Buzzed', scheiding: 'SimpleParted', lang: 'Long' }, 'q-vrouw': { lang: 'Long', knotjes: 'Buns', kort: 'BuzzedFemale', scheiding: 'SimpleParted' } };
+// Online (net=1): de avatars komen van de server. AV.g = per stoel van de server de avatar van die speler (of null),
+// AV.bot = welke stoelen bots zijn. Je eigen avatar (stoel 0) bewaar je op de server, zodat iedereen hem ziet.
+const avG = l => (l + AV.my) % 4;
+function personCfg(seat) {
+  const base = { size: 'normaal', cushion: 'auto', outer: 'geen', outerColor: 'zwart', outerPat: 'effen', acc: [] };
+  if (AV.net) {
+    const g = avG(seat), srv = AV.g[g];
+    // een echte speler: zijn eigen avatar; ontbreekt er iets, dan het standaarduiterlijk van zijn vaste stoel, zodat iedereen hetzelfde ziet
+    if (seat === 0 || !AV.bot[g]) return Object.assign(base, PEOPLE_DEFAULT[g], srv || {});
+  }
+  return Object.assign(base, PEOPLE_DEFAULT[seat], (SET.people || {})[seat] || {});   // een bot (of oefenen): zoals ingesteld in deze browser
+}
+// mag deze stoel in de studio aangepast worden?  online: jijzelf, en als beheerder ook de bots
+function canEditSeat(seat) { if (!AV.net) return true; if (seat === 0) return true; return IS_ADMIN && AV.bot[avG(seat)]; }
 const people = [];
 const gltfCache = {};
 const VV = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
@@ -2508,6 +2582,197 @@ function shellGarment(src, keep, hex, pat, inflate, shrinkSrc = .7, opt = {}) {
   src.parent.add(m); m.position.copy(src.position); m.quaternion.copy(src.quaternion); m.scale.copy(src.scale);
   return m;
 }
+// ===== Kleding voor de nieuwe figuren (Quaternius) =====
+// Elk kledingstuk wordt uit het lichaam gesneden langs rechte lijnen (hals, mouw, zoom), daarna ruimer gemaakt en glad gestreken
+// (zodat je geen spieren meer door de stof ziet), en krijgt dikte aan de randen, een kraag, rits, knopen, zakken waar dat hoort.
+const QG = {
+  teeOnder: { t: .009, it: 12, hole: { d: .03, depth: .3 }, neck: { R: .072, dy: -.035, fz: .02 }, hem: .005, flare: .006 },   // shirt onder een jas: zonder mouwen (die zie je toch niet), zodat er niets door de jas prikt
+  tee:      { t: .009, it: 12, sleeve: .3, neck: { R: .072, dy: -.035, fz: .02 }, hem: .005, flare: .006 },
+  tanktop:  { t: .007, it: 10, hole: { d: .035, depth: .17 }, neck: { R: .078, dy: -.1, fz: .05 }, hem: .005, flare: .006 },
+  bodywarmer: { t: .018, it: 25, hole: { d: .01, depth: .14 }, neck: { R: .07, dy: -.01, fz: .005 }, hem: -.005, quilt: true, zip: true, collar: .05, flare: .008 },
+  trui:     { t: .017, it: 40, sleeve: .97, neck: { R: .068, dy: -.025, fz: .012 }, hem: 0, rib: true, flare: .006 },
+  hoodie:   { t: .019, it: 40, sleeve: .97, neck: { R: .075, dy: -.03, fz: .02 }, hem: 0, rib: true, pocket: true, flare: .006 },
+  jas:      { t: .022, it: 35, sleeve: .99, neck: { R: .074, dy: -.02, fz: .03 }, hem: .01, zip: true, collar: .055, skirt: -.17, flare: .01 },
+  langejas: { t: .024, it: 35, sleeve: .99, neck: { R: .076, dy: -.025, fz: .03 }, hem: .01, buttons: true, collar: .06, skirt: 'knie', flare: .01 },
+  pants:    { t: .009, it: 30, waist: .02, ankle: .05 },
+};
+function qLandmarks(src) {
+  const L = {}, bi = src.skeleton.boneInverses;
+  src.skeleton.bones.forEach((b, i) => { L[b.name.replace(/^mixamorig:?/, '')] = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(bi[i]).invert()).applyMatrix4(src.bindMatrixInverse); });
+  return L;
+}
+function qClothTex(hex, pat) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d'); const d = g.createImageData(512, 512); d.data.set(makePattern(512, 512, pat || 'effen', hex)); g.putImageData(d, 0, 0);
+  const r = seeded(5); for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '255,255,255'},.06)`; g.fillRect(r() * 512, r() * 512, 2, 2); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function qGarment(src, kind, hex, pat) {
+  const S = QG[kind]; if (!S) return null;
+  const L = qLandmarks(src), hipsY = L.Hips.y, neck = L.Neck, armX = Math.abs(L.LeftArm.x), armY = L.LeftArm.y, handX = Math.abs(L.LeftHand.x), ankleY = L.LeftFoot.y, zc = L.Hips.z;
+  const g0 = src.geometry, P0 = g0.attributes.position, N0 = g0.attributes.normal, UV0 = g0.attributes.uv, SI = g0.attributes.skinIndex, SW = g0.attributes.skinWeight;
+  // 1. waar zit stof? f >= 0 betekent: hier zit stof (f is ongeveer de afstand in meters tot de rand)
+  const fOf = (x, y, z) => {
+    if (kind === 'pants') return Math.min(hipsY + S.waist - y, y - (ankleY + S.ankle));
+    const ax = Math.abs(x);
+    let f = Math.min(neck.y + .03 - y, y - (hipsY + S.hem));
+    const dn = Math.hypot(x, z - (neck.z + S.neck.fz)); f = Math.min(f, Math.max(dn - S.neck.R, neck.y + S.neck.dy - y));
+    if (S.sleeve) f = Math.min(f, (S.sleeve - (ax - armX) / (handX - armX)) * (handX - armX));
+    if (S.hole) f = Math.min(f, Math.max(armX - S.hole.d - ax, armY - S.hole.depth - y));
+    return f;
+  };
+  // 2. knippen: driehoeken op de rand netjes afsnijden (rechte zomen in plaats van kartels)
+  const pos = [], nor = [], uv = [], ski = [], skw = [], fv = [], idx = [];
+  const add = (p, n, u, si, sw, f) => { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); uv.push(u[0], u[1]); ski.push(...si); skw.push(...sw); fv.push(f); return fv.length - 1; };
+  const vmap = new Int32Array(P0.count).fill(-1), F = new Float32Array(P0.count);
+  const bn = src.skeleton.bones.map(b => b.name.replace(/^mixamorig:?/, '')), domB = i => { let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = k === 0 ? SW.getX(i) : k === 1 ? SW.getY(i) : k === 2 ? SW.getZ(i) : SW.getW(i); if (w > bw) { bw = w; bi = k === 0 ? SI.getX(i) : k === 1 ? SI.getY(i) : k === 2 ? SI.getZ(i) : SI.getW(i); } } return bn[bi] || ''; };
+  for (let i = 0; i < P0.count; i++) { F[i] = fOf(P0.getX(i), P0.getY(i), P0.getZ(i)); if (kind === 'pants' && /Arm|Hand|Shoulder/.test(domB(i))) F[i] = -1; }   // armen en handen horen nooit bij de broek (bij de vrouw hangen ze lager)
+  const rd = (at, i) => [at.getX(i), at.getY(i), at.getZ(i), at.getW ? at.getW(i) : 0];
+  const keepV = i => { if (vmap[i] < 0) vmap[i] = add([P0.getX(i), P0.getY(i), P0.getZ(i)], [N0.getX(i), N0.getY(i), N0.getZ(i)], UV0 ? [UV0.getX(i), UV0.getY(i)] : [0, 0], rd(SI, i), rd(SW, i), F[i]); return vmap[i]; };
+  const emap = new Map();
+  const cutV = (a, b) => {
+    const key = a < b ? a * 1e6 + b : b * 1e6 + a; if (emap.has(key)) return emap.get(key);
+    const k = F[a] / (F[a] - F[b]), L2 = (at, n) => { const r = []; for (let j = 0; j < n; j++) { const va = j === 0 ? at.getX(a) : j === 1 ? at.getY(a) : j === 2 ? at.getZ(a) : at.getW(a), vb = j === 0 ? at.getX(b) : j === 1 ? at.getY(b) : j === 2 ? at.getZ(b) : at.getW(b); r.push(va + (vb - va) * k); } return r; };
+    const w = {}; for (const [v, m] of [[a, 1 - k], [b, k]]) { const s = rd(SI, v), ww = rd(SW, v); for (let j = 0; j < 4; j++) if (ww[j] > 0) w[s[j]] = (w[s[j]] || 0) + ww[j] * m; }
+    const top = Object.entries(w).sort((p, q) => q[1] - p[1]).slice(0, 4); while (top.length < 4) top.push([0, 0]); const tot = top.reduce((s, q) => s + q[1], 0) || 1;
+    const r = add(L2(P0, 3), L2(N0, 3), UV0 ? L2(UV0, 2) : [0, 0], top.map(q => +q[0]), top.map(q => q[1] / tot), 0); emap.set(key, r); return r;
+  };
+  const I0 = g0.index ? g0.index.array : [...Array(P0.count).keys()];
+  for (let t = 0; t < I0.length; t += 3) {
+    const tri = [I0[t], I0[t + 1], I0[t + 2]], ins = tri.map(i => F[i] >= 0), n = ins.filter(Boolean).length;
+    if (n === 0) continue;
+    if (n === 3) { idx.push(keepV(tri[0]), keepV(tri[1]), keepV(tri[2])); continue; }
+    for (let r = 0; r < 3; r++) {   // draai zo dat het patroon vast ligt
+      const a = tri[r], b = tri[(r + 1) % 3], c = tri[(r + 2) % 3];
+      if (n === 1 && ins[r]) { idx.push(keepV(a), cutV(a, b), cutV(a, c)); break; }
+      if (n === 2 && !ins[r]) { const ab = cutV(b, a), ac = cutV(c, a); idx.push(keepV(b), keepV(c), ac, keepV(b), ac, ab); break; }
+    }
+  }
+  const nV = fv.length;
+  // 3. dubbele punten (naden in de uv) samenvoegen voor het gladstrijken
+  const cid = new Int32Array(nV), keyMap = new Map(); let nc = 0;
+  for (let i = 0; i < nV; i++) { const k = Math.round(pos[i * 3] * 2e4) + ',' + Math.round(pos[i * 3 + 1] * 2e4) + ',' + Math.round(pos[i * 3 + 2] * 2e4); if (!keyMap.has(k)) keyMap.set(k, nc++); cid[i] = keyMap.get(k); }
+  const cp0 = new Float32Array(nc * 3), cn = new Float32Array(nc * 3), cf = new Float32Array(nc).fill(1e9), rep = new Int32Array(nc);
+  for (let i = 0; i < nV; i++) { const c = cid[i]; for (let j = 0; j < 3; j++) { cp0[c * 3 + j] = pos[i * 3 + j]; cn[c * 3 + j] += nor[i * 3 + j]; } cf[c] = Math.min(cf[c], fv[i]); rep[c] = i; }
+  for (let c = 0; c < nc; c++) { const l = Math.hypot(cn[c * 3], cn[c * 3 + 1], cn[c * 3 + 2]) || 1; for (let j = 0; j < 3; j++) cn[c * 3 + j] /= l; }
+  const nb = Array.from({ length: nc }, () => new Set()), ecount = new Map();
+  for (let t = 0; t < idx.length; t += 3) for (let r = 0; r < 3; r++) {
+    const a = cid[idx[t + r]], b = cid[idx[t + (r + 1) % 3]]; if (a === b) continue; nb[a].add(b); nb[b].add(a);
+    const k = a < b ? a * 1e7 + b : b * 1e7 + a; ecount.set(k, (ecount.get(k) || 0) + 1);
+  }
+  const bnd = new Uint8Array(nc), bEdges = [];
+  for (const [k, n] of ecount) if (n === 1) { const a = Math.floor(k / 1e7), b = k % 1e7; bnd[a] = bnd[b] = 1; bEdges.push([a, b]); }
+  // 4. ruimer maken en gladstrijken (de stof hangt over de spieren heen in plaats van erin)
+  const cp = new Float32Array(nc * 3); for (let c = 0; c < nc * 3; c++) cp[c] = cp0[c] + cn[c] * S.t;
+  const tmp = new Float32Array(nc * 3), minOff = S.t * .8;
+  for (let it = 0; it < S.it; it++) {
+    for (let c = 0; c < nc; c++) {
+      let sx = 0, sy = 0, sz = 0, n = 0;
+      for (const o of nb[c]) { if (bnd[c] && !bnd[o]) continue; sx += cp[o * 3]; sy += cp[o * 3 + 1]; sz += cp[o * 3 + 2]; n++; }
+      if (!n) { tmp.set(cp.subarray(c * 3, c * 3 + 3), c * 3); continue; }
+      tmp[c * 3] = cp[c * 3] * .35 + sx / n * .65; tmp[c * 3 + 1] = cp[c * 3 + 1] * .35 + sy / n * .65; tmp[c * 3 + 2] = cp[c * 3 + 2] * .35 + sz / n * .65;
+    }
+    for (let c = 0; c < nc; c++) {   // nooit dichter op het lichaam dan de minimale dikte
+      const d = (tmp[c * 3] - cp0[c * 3]) * cn[c * 3] + (tmp[c * 3 + 1] - cp0[c * 3 + 1]) * cn[c * 3 + 1] + (tmp[c * 3 + 2] - cp0[c * 3 + 2]) * cn[c * 3 + 2];
+      const push = d < minOff ? minOff - d : 0; for (let j = 0; j < 3; j++) cp[c * 3 + j] = tmp[c * 3 + j] + cn[c * 3 + j] * push;
+    }
+  }
+  // broek: bij knie en heupplooi wat ruimer, anders prikt het lichaam erdoor als iemand zit
+  if (kind === 'pants') for (let c = 0; c < nc; c++) {
+    const x = cp0[c * 3], y = cp0[c * 3 + 1], z = cp0[c * 3 + 2], kn = L.LeftLeg, dk = Math.hypot(Math.abs(x) - Math.abs(kn.x), y - kn.y, z - kn.z);
+    const e = .012 * Math.max(0, 1 - dk / .1) + (z > zc ? .01 * Math.max(0, 1 - Math.abs(y - (hipsY - .06)) / .08) : 0);
+    for (let j = 0; j < 3; j++) cp[c * 3 + j] += cn[c * 3 + j] * e;
+  }
+  // onderkant iets wijder: valt over de broek heen (geen geflikker waar ze elkaar raken)
+  if (S.flare) for (let c = 0; c < nc; c++) { const e = S.flare * (1 - THREE.MathUtils.clamp((cp0[c * 3 + 1] - (hipsY + S.hem)) / .07, 0, 1)); for (let j = 0; j < 3; j++) cp[c * 3 + j] += cn[c * 3 + j] * e; }
+  // bodywarmer: gewatteerde banen
+  if (S.quilt) for (let c = 0; c < nc; c++) { const y = cp0[c * 3 + 1], e = .009 * Math.sqrt(Math.abs(Math.sin((y - hipsY) * Math.PI / .075))); for (let j = 0; j < 3; j++) cp[c * 3 + j] += cn[c * 3 + j] * e; }
+  // 5. kleur per punt: boorden (rib) iets donkerder, rits als donkere lijn
+  const col = new Float32Array(nc).fill(1);
+  for (let c = 0; c < nc; c++) {
+    const x = cp0[c * 3], z = cp0[c * 3 + 2];
+    if (S.rib && cf[c] < .035) col[c] = .8 + .06 * Math.sin((x + z) * 900);
+    if ((S.zip || S.buttons) && z > zc && Math.abs(x) < (S.zip ? .006 : .004)) col[c] = S.zip ? .28 : .7;
+  }
+  const P = [], NN = [], UVo = [], SIo = [], SWo = [], C = [];
+  const out = (c, i, p) => { P.push(p[0], p[1], p[2]); NN.push(cn[c * 3], cn[c * 3 + 1], cn[c * 3 + 2]); UVo.push(uv[i * 2], uv[i * 2 + 1]); SIo.push(ski[i * 4], ski[i * 4 + 1], ski[i * 4 + 2], ski[i * 4 + 3]); SWo.push(skw[i * 4], skw[i * 4 + 1], skw[i * 4 + 2], skw[i * 4 + 3]); C.push(col[c], col[c], col[c]); return P.length / 3 - 1; };
+  const outIdx = new Int32Array(nV); for (let i = 0; i < nV; i++) { const c = cid[i]; outIdx[i] = out(c, i, [cp[c * 3], cp[c * 3 + 1], cp[c * 3 + 2]]); }
+  const I = []; for (let t = 0; t < idx.length; t++) I.push(outIdx[idx[t]]);
+  // 6. randen: dikte van de stof (naar binnen), en bij de hals een opstaande kraag
+  const band = new Map(), isNeck = c => cp0[c * 3 + 1] > neck.y - .12 && Math.hypot(cp0[c * 3], cp0[c * 3 + 2] - neck.z) < S.neck.R + .05;
+  const bandV = c => {
+    if (band.has(c)) return band.get(c);
+    const p = [cp[c * 3], cp[c * 3 + 1], cp[c * 3 + 2]];
+    for (let j = 0; j < 3; j++) p[j] -= cn[c * 3 + j] * (S.t * .9 + .002);
+    const v = out(c, rep[c], p); band.set(c, v); return v;
+  };
+  for (const [a, b] of bEdges) { const va = outIdx[rep[a]], vb = outIdx[rep[b]], a2 = bandV(a), b2 = bandV(b); I.push(va, vb, b2, va, b2, a2); }
+  // kraag: een nette opstaande ring om de hals (bij een jas open aan de voorkant)
+  const boneI = re => src.skeleton.bones.findIndex(b => re.test(b.name));
+  if (S.collar) {
+    const sp2 = boneI(/Spine2$/), nk = boneI(/Neck$/), segs = 36, gap = S.zip && kind !== 'bodywarmer' ? .3 : S.buttons ? .22 : .06, base = P.length / 3;
+    const cz = neck.z + S.neck.fz * .5, R0 = S.neck.R + .006, y0 = neck.y + S.neck.dy - .025, y1 = neck.y + S.neck.dy + S.collar;
+    for (let r = 0; r <= 2; r++) for (let k = 0; k <= segs; k++) {
+      const th = Math.PI / 2 + gap + (Math.PI * 2 - 2 * gap) * k / segs, cs = Math.cos(th), sn = Math.sin(th), u = r / 2;
+      const rr = R0 + .01 * u + (sn > 0 ? .006 : 0), y = y0 + (y1 - y0) * u;
+      P.push(rr * cs, y, cz + rr * sn); NN.push(cs, 0, sn); UVo.push(k / segs * 2, y * 3); C.push(.93, .93, .93);
+      SIo.push(sp2, nk, 0, 0); SWo.push(1 - .35 * u, .35 * u, 0, 0);
+    }
+    for (let r = 0; r < 2; r++) for (let k = 0; k < segs; k++) { const v = base + r * (segs + 1) + k, w = v + segs + 1; I.push(v, w, v + 1, v + 1, w, w + 1); }
+  }
+  // 7. buidelzak op de hoodie: een extra laag stof op de buik
+  if (S.pocket) {
+    const inPk = c => cp0[c * 3 + 2] > zc + .02 && Math.abs(cp0[c * 3]) < .12 && cp0[c * 3 + 1] > hipsY + .005 && cp0[c * 3 + 1] < hipsY + .16;
+    const pm = new Map(), pv = c => { if (!pm.has(c)) { const p = [0, 1, 2].map(j => cp[c * 3 + j] + cn[c * 3 + j] * .006); const s = col[c]; col[c] = s * .93; pm.set(c, out(c, rep[c], p)); col[c] = s; } return pm.get(c); };
+    const pe = new Map();
+    for (let t = 0; t < idx.length; t += 3) { const cs = [cid[idx[t]], cid[idx[t + 1]], cid[idx[t + 2]]]; if (!cs.every(inPk)) continue; I.push(pv(cs[0]), pv(cs[1]), pv(cs[2])); for (let r = 0; r < 3; r++) { const a = cs[r], b = cs[(r + 1) % 3], k = a < b ? a * 1e7 + b : b * 1e7 + a; pe.set(k, (pe.get(k) || 0) + 1); } }
+    for (const [k, n] of pe) if (n === 1) { const a = Math.floor(k / 1e7), b = k % 1e7; I.push(pv(a), pv(b), outIdx[rep[b]], pv(a), outIdx[rep[b]], outIdx[rep[a]]); }
+  }
+  // 8. lange jas: een rok-deel van de heup tot over de knie (hangt over beide benen, open aan de voorkant)
+  if (S.skirt) {
+    let a = 0, bf = 0, bb = 0; const yh = hipsY + S.hem;
+    for (let c = 0; c < nc; c++) if (cp0[c * 3 + 1] - yh < .05 && Math.abs(cp[c * 3]) < .3) { a = Math.max(a, Math.abs(cp[c * 3])); bf = Math.max(bf, cp[c * 3 + 2] - zc); bb = Math.max(bb, zc - cp[c * 3 + 2]); }
+    const kneeY = L.LeftLeg.y, endY = S.skirt === 'knie' ? kneeY - .06 : hipsY + S.skirt, rows = S.skirt === 'knie' ? 9 : 4, segs = 40, gap = .16, base = P.length / 3, hipI = src.skeleton.bones.findIndex(b => /Hips$/.test(b.name)), lI = src.skeleton.bones.findIndex(b => /LeftUpLeg$/.test(b.name)), rI = src.skeleton.bones.findIndex(b => /RightUpLeg$/.test(b.name));
+    // per hoogte: hoe breed/diep is het lichaam daar (beide benen samen)? De rok blijft daar altijd buiten.
+    const ext = y => { let ax = 0, zf = -1, zb = 1; for (let i = 0; i < P0.count; i++) { const py = P0.getY(i); if (Math.abs(py - y) > .025) continue; const px = Math.abs(P0.getX(i)); if (px > .32 || /Arm|Hand|Shoulder/.test(domB(i))) continue; ax = Math.max(ax, px); zf = Math.max(zf, P0.getZ(i) - zc); zb = Math.min(zb, P0.getZ(i) - zc); } return [ax, zf, -zb]; };
+    for (let r = 0; r <= rows; r++) {
+      const u = r / rows, y = yh + .025 - (yh + .025 - endY) * u, [ex, ef, eb] = ext(y);
+      const aR = Math.max(a - .002 + .05 * u * (S.skirt === 'knie' ? 1 : .5), ex + S.t + .022), fR = Math.max(bf - .004 + .02 * u, ef + S.t + .02), bR = Math.max(bb - .004 + .01 * u, eb + S.t + .02);
+      for (let s = 0; s <= segs; s++) {
+        const th = Math.PI / 2 + gap + (Math.PI * 2 - 2 * gap) * s / segs, cs = Math.cos(th), sn = Math.sin(th);
+        const x = aR * cs, z = zc + (sn > 0 ? fR : bR) * sn;
+        const wl = THREE.MathUtils.clamp(.5 + cs * 1.4, 0, 1);
+        P.push(x, y, z); NN.push(cs, 0, sn); UVo.push(s / segs * 3, y * 2); C.push(1, 1, 1);
+        // gewichten van het dichtstbijzijnde stukje lichaam overnemen: dan beweegt de rok precies mee met broek en benen
+        let bi = -1, bd = 1e9; for (let i = 0; i < P0.count; i++) { const dy = P0.getY(i) - y; if (dy > .06 || dy < -.06) continue; if (/Arm|Hand|Shoulder|(Left|Right)Leg$|Foot|Toe/.test(domB(i))) continue; const d = (P0.getX(i) - x) ** 2 + (P0.getZ(i) - z) ** 2 + dy * dy * 4; if (d < bd) { bd = d; bi = i; } }
+        // bovenaan zoals het lichaam eronder, verder naar beneden steeds meer met de bovenbenen mee (zittend: jas ligt over de schoot)
+        const k = Math.min(1, u * 2.2), w = {}, addW = (i, v) => { if (i >= 0 && v > 0) w[i] = (w[i] || 0) + v; };
+        if (bi >= 0) { addW(SI.getX(bi), SW.getX(bi) * (1 - k)); addW(SI.getY(bi), SW.getY(bi) * (1 - k)); addW(SI.getZ(bi), SW.getZ(bi) * (1 - k)); addW(SI.getW(bi), SW.getW(bi) * (1 - k)); }
+        else { addW(hipI, 1 - k); }
+        addW(hipI, k * .1); addW(lI, k * .9 * wl); addW(rI, k * .9 * (1 - wl));
+        const top = Object.entries(w).sort((p, q) => q[1] - p[1]).slice(0, 4); while (top.length < 4) top.push([0, 0]); const tot = top.reduce((a2, q) => a2 + q[1], 0) || 1;
+        SIo.push(...top.map(q => +q[0])); SWo.push(...top.map(q => q[1] / tot));
+      }
+    }
+    for (let r = 0; r < rows; r++) for (let s = 0; s < segs; s++) { const v = base + r * (segs + 1) + s, w = v + segs + 1; I.push(v, w, v + 1, v + 1, w, w + 1); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(UVo, 2));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SIo, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SWo, 4)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  geo.setIndex(I); geo.computeVertexNormals(); geo.computeBoundingSphere();
+  const m = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial({ map: qClothTex(hex, pat), vertexColors: true, roughness: S.quilt ? .55 : patRough(pat), metalness: pat === 'leer' ? .1 : 0, side: THREE.DoubleSide }));
+  m.bind(src.skeleton, src.bindMatrix); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+  src.parent.add(m); m.position.copy(src.position); m.quaternion.copy(src.quaternion); m.scale.copy(src.scale);
+  // kleine onderdelen (rits-trekker, knopen, koordjes): vast op de dichtstbijzijnde wervel
+  const B = {}; src.skeleton.bones.forEach(b => B[b.name.replace(/^mixamorig:?/, '')] = b);
+  const front = (x, y) => { let best = -1, bd = 1e9; for (let c = 0; c < nc; c++) { const d = Math.hypot(cp0[c * 3] - x, cp0[c * 3 + 1] - y) - (cp0[c * 3 + 2] > zc ? 0 : 9); if (d < bd) { bd = d; best = c; } } return new THREE.Vector3(cp[best * 3], cp[best * 3 + 1], cp[best * 3 + 2]); };
+  src.parent.updateWorldMatrix(true, true);
+  const stickAt = (obj, p, y) => { obj.position.copy(m.localToWorld(p.clone())); const bone = y > L.Spine2.y ? B.Spine2 : y > L.Spine1.y ? B.Spine1 : B.Spine; obj.updateMatrixWorld(true); bone.attach(obj); };
+  const sc = new THREE.Vector3().setFromMatrixScale(m.matrixWorld).x;
+  if (S.zip) { const pull = new THREE.Mesh(new THREE.BoxGeometry(.012 * sc, .022 * sc, .004 * sc), new THREE.MeshStandardMaterial({ color: 0xb8b8b8, metalness: .8, roughness: .3 })); const y = neck.y - (kind === 'jas' ? .1 : .08); stickAt(pull, front(0, y).add(new THREE.Vector3(0, 0, .004)), y); }
+  if (S.buttons) for (let k = 0; k < 4; k++) { const y = neck.y - .16 - k * .11; const bt = new THREE.Mesh(new THREE.CylinderGeometry(.009 * sc, .009 * sc, .004 * sc, 16), new THREE.MeshStandardMaterial({ color: 0x1c1712, roughness: .4 })); bt.rotation.x = Math.PI / 2; stickAt(bt, front(.0, y).add(new THREE.Vector3(0, 0, .003)), y); }
+  if (S.strings) [-1, 1].forEach(sx => { const y = neck.y - .06, s = new THREE.Mesh(new THREE.CylinderGeometry(.0035 * sc, .0035 * sc, .13 * sc, 6), new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: .8 })); stickAt(s, front(sx * .035, y - .07).add(new THREE.Vector3(0, 0, .005)), y); });
+  return m;
+}
 const gold = () => new THREE.MeshStandardMaterial({ color: 0xd8a838, roughness: .25, metalness: .9 });
 function fabricMat(hex, pat, rough) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); const d = g.createImageData(256, 256); d.data.set(makePattern(256, 256, pat || 'effen', hex)); g.putImageData(d, 0, 0);
@@ -2515,10 +2780,10 @@ function fabricMat(hex, pat, rough) {
   return new THREE.MeshStandardMaterial({ map: t, roughness: rough ?? patRough(pat), side: THREE.DoubleSide });
 }
 // Capuchon: zachte kom achter de nek, hangt mee met de rug.
-function addHood(ch, hex, pat) {
+function addHood(ch, hex, pat, size = 1) {
   const { B } = ch; ch.model.updateWorldMatrix(true, true);
   const n = new THREE.Vector3().setFromMatrixPosition(B.Neck.matrixWorld), sp = new THREE.Vector3().setFromMatrixPosition(B.Spine2.matrixWorld);
-  const s = n.y - sp.y;   // maat van de romp gebruiken voor de grootte
+  const s = (n.y - sp.y) * size;   // maat van de romp gebruiken voor de grootte
   const hood = new THREE.Mesh(new THREE.SphereGeometry(s * .95, 28, 16, 0, Math.PI * 2, Math.PI * .35, Math.PI * .65), fabricMat(hex, pat));
   hood.scale.set(1.15, .75, .85); hood.rotation.x = -.5; hood.position.copy(n).add(new THREE.Vector3(0, -s * .12, -s * .62));
   hood.castShadow = true; hood.updateMatrixWorld(true); B.Spine2.attach(hood);
@@ -2599,13 +2864,23 @@ function buildChair(cushionH = 0) {
 }
 // Personage maken (meters, rechtop), met huid, kleding, patronen, schoenen en kapsel.
 async function makeCharacter(cfg) {
-  const file = MODEL_FILE[cfg.model] || MODEL_FILE.man, isMan = cfg.model !== 'vrouw';
+  const file = MODEL_FILE[cfg.model] || MODEL_FILE.man, Q = isQ(cfg.model), isMan = cfg.model !== 'vrouw' && cfg.model !== 'q-vrouw';
   gltfCache[file] = gltfCache[file] || loadGLB(file);
   const gl = await gltfCache[file];
   const model = SkeletonUtils.clone(gl.scene);
   const B = {}, morphs = [], skinHex = SKINS[cfg.skin] ?? SKINS.bruin;
+  const qBody = [], qHair = [];
   model.traverse(o => {
+    if (o.isBone && Q && QBONES[o.name]) o.name = QBONES[o.name];
     if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o;
+    if (Q && /^QHair_/.test(o.name)) qHair.push(o);
+    if (o.isMesh && Q) {   // Quaternius: huid kleuren, wenkbrauwen in de haarkleur; kleding en haar hieronder
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      o.material = o.material.clone(); const n = o.material.name || '';
+      if (/Superhero/.test(n)) { qBody.push(o); retint(o.material, new THREE.Color(skinHex).multiplyScalar(1.25).getHex(), false); }
+      else if (/Hair/.test(n)) { retint(o.material, HAIRCOL[cfg.hairColor] ?? HAIRCOL.zwart, true); o.material.alphaTest = .45; o.material.side = THREE.DoubleSide; }
+      return;
+    }
     if (o.isMesh) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
@@ -2632,7 +2907,25 @@ async function makeCharacter(cfg) {
   model.updateWorldMatrix(true, true);
   const hp = new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld), fp = new THREE.Vector3().setFromMatrixPosition(B.LeftFoot.matrixWorld);
   model.scale.multiplyScalar(1.62 / (hp.y - fp.y) * (isMan ? 1 : .92) * (SIZES[cfg.size] || 1)); model.updateWorldMatrix(true, true);
-  const hairKind = isMan ? cfg.hair : (cfg.hair === 'origineel' ? null : cfg.hair);
+  if (Q) {
+    // kapsel en baard: het gekozen stuk tonen, aan het hoofd vastmaken en kleuren
+    const want = (QHAIR[cfg.model] || {})[cfg.hair], col = HAIRCOL[cfg.hairColor] ?? HAIRCOL.zwart;
+    qHair.forEach(h => {
+      const k = h.name.replace('QHair_', ''), show = k === want || (k === 'Beard' && cfg.model === 'q-man' && !!cfg.beard);
+      if (!show) { h.parent && h.parent.remove(h); return; }
+      h.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); retint(m.material, col, true); m.material.alphaTest = .45; m.material.side = THREE.DoubleSide; m.castShadow = true; m.frustumCulled = false; } });
+      model.updateWorldMatrix(true, true); B.Head.attach(h);
+    });
+    // kleding: een dunne laag over het lichaam, in de gekozen kleur en het gekozen patroon
+    const body = qBody[0];
+    if (body) {
+      const ou = cfg.outer;   // onder een trui/hoodie zie je het shirt niet; een tanktop draag je in plaats van het shirt
+      if (ou !== 'trui' && ou !== 'hoodie' && ou !== 'tanktop') qGarment(body, ou === 'jas' || ou === 'langejas' ? 'teeOnder' : 'tee', CLOTH[cfg.top] ?? CLOTH.wit, cfg.topPat);
+      qGarment(body, 'pants', CLOTH[cfg.bottom] ?? CLOTH.grijs, cfg.bottomPat);
+      if (cfg.model === 'q-man' || cfg.shoes) shellGarment(body, n => /Foot$|ToeBase$/.test(n), SHOES[cfg.shoes] ?? SHOES.zwart, 'leer', .008, 0, {});
+    }
+  }
+  const hairKind = Q ? null : isMan ? cfg.hair : (cfg.hair === 'origineel' ? null : cfg.hair);
   if (hairKind && hairKind !== 'hoed' && hairKind !== 'kaal') {
     const head = new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld);
     const rr = isMan ? .098 : .13, h = buildHair(hairKind, HAIRCOL[cfg.hairColor] ?? HAIRCOL.zwart, CLOTH[cfg.top] ?? 0x222222, rr);
@@ -2641,7 +2934,7 @@ async function makeCharacter(cfg) {
   }
   // extra kledingstuk en accessoires
   if (cfg.outer && cfg.outer !== 'geen') {
-    let src = null; model.traverse(o => { if (o.isSkinnedMesh && !src && (isMan ? /Outfit_Top/.test(o.material.name) : /Ch03/.test(o.material.name))) src = o; });
+    let src = null; model.traverse(o => { if (o.isSkinnedMesh && !src && (Q ? /Superhero/.test(o.material.name) : isMan ? /Outfit_Top/.test(o.material.name) : /Ch03/.test(o.material.name))) src = o; });
     // man: het bovenstuk is alleen kleding, dus alles bedekken (ook de panden van het jasje); vrouw: romp (en armen)
     const arms = n => /Arm|ForeArm/.test(n) && !/Hand/.test(n);
     const hex = CLOTH[cfg.outerColor] ?? CLOTH.zwart, o = cfg.outer;
@@ -2649,19 +2942,22 @@ async function makeCharacter(cfg) {
     const sleeveless = o === 'bodywarmer' || o === 'tanktop', coat = o === 'jas' || o === 'langejas';
     const tails = n => /^Hips$|UpLeg/.test(n);   // de panden van het jasje van de man
     let keepTop, opt = {};
-    if (isMan) {
+    if (Q) {
+      keepTop = n => /Spine|Shoulder/.test(n) || (!sleeveless && arms(n)) || (coat && /^Hips$|UpLeg/.test(n));
+    } else if (isMan) {
       keepTop = n => !/Hand/.test(n) && (!sleeveless || !arms(n)) && (coat || !tails(n));
       if (!coat) { opt.dropSrc = tails; opt.anyKeep = true; }          // trui/hoodie/tanktop/bodywarmer: geen panden eronder, de overgang wel bedekken
       if (o === 'langejas') { opt.stretch = tails; opt.stretchF = 1.9; }  // lange jas: panden verlengen
     } else {
       keepTop = n => /Spine|Shoulder/.test(n) || (!sleeveless && arms(n)) || (o !== 'tanktop' && /^Hips$/.test(n));
     }
-    if (src) shellGarment(src, keepTop, hex, cfg.outerPat, infl, isMan ? .9 : .5, opt);
-    if (o === 'langejas' && !isMan) {   // vrouw: het stuk over de bovenbenen
+    if (src && Q) qGarment(src, o, hex, cfg.outerPat);
+    else if (src) shellGarment(src, keepTop, hex, cfg.outerPat, infl, isMan ? .9 : .5, opt);
+    if (o === 'langejas' && !isMan && !Q) {   // vrouw: het stuk over de bovenbenen
       let bot = null; model.traverse(m => { if (m.isSkinnedMesh && !bot && /Ch03/.test(m.material.name)) bot = m; });
       if (bot) shellGarment(bot, n => /^Hips$|UpLeg/.test(n), hex, cfg.outerPat, infl * .9, .4);
     }
-    if (o === 'hoodie') addHood({ model, B }, hex, cfg.outerPat);
+    if (o === 'hoodie') addHood({ model, B }, hex, cfg.outerPat, Q ? .78 : 1);
   }
   addAccessories({ model, B, isMan }, cfg.acc || []);
   return { model, B, morphs, gl, isMan, cfg };
@@ -2737,11 +3033,16 @@ async function buildPerson(seat) {
     mixer = new THREE.AnimationMixer(ch.model); dance = mixer.clipAction(upper); dance.setLoop(THREE.LoopRepeat);
   }
   people[seat] = { rest: ch.rest, seat, holder, model: ch.model, B: ch.B, base: snapshot(ch.B), morphs: ch.morphs, mixer, dance, look: new THREE.Vector2(), reach: 0, reachTo: new THREE.Vector3(), gesture: null, gT: 0, mood: 0, phase: Math.random() * 10 };
+  people[seat].modelPos = ch.model.position.clone();
 }
 // Avatars staan tijdelijk uit. Alleen een admin kan ze aanzetten (op de echte site: canAccessDevTools).
 let IS_ADMIN = window.top === window || /[?&]admin=1/.test(location.search);
-const avatarsOn = () => IS_ADMIN && SET.avatars === true;
-function applyAdminUi() { const b = document.getElementById('avatarBox'); if (b) b.hidden = !IS_ADMIN; }
+const avatarsAllowed = () => IS_ADMIN || AV.all;
+const avatarsOn = () => avatarsAllowed() && (SET.avatars ?? AV.net) === true;
+function applyAdminUi() {
+  const b = document.getElementById('avatarBox'); if (b) b.hidden = !avatarsAllowed();
+  const tag = document.getElementById('avatarAdminTag'); if (tag) tag.hidden = AV.all;
+}
 // Zonder avatars: alleen lege stoelen rond de tafel.
 const emptyChairs = [];
 function applyAvatars() {
@@ -2782,25 +3083,42 @@ function updatePeople(now) {
     }
     if (p.dancing) { p.mixer.update(paused ? 0 : dt); if (now > p.dancing) { p.dance.fadeOut(.5); setTimeout(() => { p.dance.stop(); }, 520); p.dancing = 0; } else return; }
     Object.entries(base).forEach(([k, q]) => B[k].quaternion.copy(q));
+    if (B._fq) B._fq.forEach(([b, q]) => b.quaternion.copy(q));
     holder.updateMatrixWorld(true);
     const right = _v1.set(1, 0, 0).applyQuaternion(holder.quaternion).clone(), up = new THREE.Vector3(0, 1, 0);
-    // ademen en een beetje wiegen
-    rotWorld(B.Spine2, right, Math.sin(t * 1.4) * .025);
-    rotWorld(B.Spine, up, Math.sin(t * .35) * .04);
+    // ademen, wiegen en af en toe anders gaan zitten: rustige, doorlopende bewegingen (nooit schokkerig)
+    const nz = (a, b) => Math.sin(t * a + b) * .6 + Math.sin(t * a * 1.73 + b * 2.1) * .3 + Math.sin(t * a * 3.1 + b * .7) * .1;
+    const fwdW = new THREE.Vector3(0, 0, 1).applyQuaternion(holder.quaternion), breath = Math.sin(t * 1.25);
+    if (!p.post || now > p.post.next) p.post = { next: now + 7000 + Math.random() * 9000, lean: (Math.random() - .4) * .06, twist: (Math.random() - .5) * .08, hand: [0, 1, 2, 3].map(() => (Math.random() - .5) * .05) };
+    const ke = 1 - Math.exp(-dt * 1.4);
+    p.pLean = (p.pLean ?? 0) + (p.post.lean - (p.pLean ?? 0)) * ke; p.pTwist = (p.pTwist ?? 0) + (p.post.twist - (p.pTwist ?? 0)) * ke;
+    rotWorld(B.Spine2, right, breath * .022);
+    if (B.LeftShoulder) rotWorld(B.LeftShoulder, fwdW, breath * .012); if (B.RightShoulder) rotWorld(B.RightShoulder, fwdW, -breath * .012);
+    p.twist = (p.twist || 0) + (((p.reachSide === 'Left' ? 1 : -1) * p.reach * .14) - (p.twist || 0)) * (1 - Math.exp(-dt * 6));
+    rotWorld(B.Spine, up, nz(.21, p.phase) * .035 + p.pTwist + p.twist);
     // voorover leunen bij nadenken / reiken
     const thinking = phase === 'play' && current === p.seat;
-    p.lean = THREE.MathUtils.lerp(p.lean || 0, (thinking ? .05 : 0) + p.reach * .16, .08);
+    const leanGoal = (thinking ? .06 : 0) + p.reach * .16 + p.pLean + nz(.13, p.phase + 3) * .015;
+    p.lean = (p.lean || 0) + (leanGoal - (p.lean || 0)) * (1 - Math.exp(-dt * 5));
     rotWorld(B.Spine, right, p.lean);
-    // kijken: naar wie aan de beurt is, of naar het midden van de tafel
+    // kijken: naar wie aan de beurt is, het midden van de tafel, of af en toe even naar een ander
     const head = new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld);
-    let target = new THREE.Vector3(0, 0, 0);
-    if (phase === 'play' && current !== p.seat) { const s = SEATS[current]; target.set(s.rack[0] * 1.6, 4, s.rack[1] * 1.6); }
+    if (!p.glance || now > p.glance.until) {
+      const others = [0, 1, 2, 3].filter(s => s !== p.seat && people[s]);
+      p.glance = { until: now + 1800 + Math.random() * 3800, seat: Math.random() < .3 && others.length ? others[Math.floor(Math.random() * others.length)] : -1, off: new THREE.Vector3((Math.random() - .5) * 7, 0, (Math.random() - .5) * 7) };
+    }
+    let target = new THREE.Vector3().copy(p.glance.off);
+    if (p.glance.seat >= 0 && people[p.glance.seat]) target.setFromMatrixPosition(people[p.glance.seat].B.Head.matrixWorld);
+    else if (phase === 'play' && current !== p.seat) { const s = SEATS[current]; target.set(s.rack[0] * 1.6, 4, s.rack[1] * 1.6); }
     if (p.reach > .05) target.copy(p.reachTo);
+    if (p.mo && p.mo.look) target.copy(p.mo.look);
+    if (p.sip) target.copy(head).addScaledVector(fwdW, 20).y -= 3;
     const dir = target.sub(head).normalize();
     const inv = holder.quaternion.clone().invert(), ld = dir.clone().applyQuaternion(inv);
     const yaw = THREE.MathUtils.clamp(Math.atan2(ld.x, ld.z), -1, 1), pitch = THREE.MathUtils.clamp(Math.asin(-ld.y), -.2, .7);
-    p.look.x = THREE.MathUtils.lerp(p.look.x, yaw, .06); p.look.y = THREE.MathUtils.lerp(p.look.y, pitch, .06);
-    let gYaw = 0, gPitch = 0;
+    const kl = 1 - Math.exp(-dt * (p.reach > .05 ? 7 : 3.2));
+    p.look.x += (yaw - p.look.x) * kl; p.look.y += (pitch - p.look.y) * kl;
+    let gYaw = nz(.47, p.phase + 7) * .03, gPitch = nz(.41, p.phase + 11) * .02;
     // gebaren
     if (p.gesture) {
       const g = Math.max(0, (now - p.gT) / 1000);
@@ -2821,10 +3139,25 @@ function updatePeople(now) {
     rotWorld(B.Neck, up, p.look.x * .4 + gYaw * .5); rotWorld(B.Head, up, p.look.x * .5 + gYaw * .5);
     const r2 = _v2.set(1, 0, 0).applyQuaternion(B.Head.getWorldQuaternion(new THREE.Quaternion())).normalize();
     rotWorld(B.Head, right, (p.look.y + gPitch) * .8);
+    // klap uit de opname: romp, hoofd en benen, en hoe ver iemand opstaat
+    const mo = p.mo ? moEval(p, now) : null;
+    if (p.modelPos) p.model.position.copy(p.modelPos);
+    if (mo) {
+      if (mo.pose.hips && p.mo.hips) { const h = mo.pose.hips; p.model.position.add(new THREE.Vector3(h.x * .4, Math.max(0, h.y), THREE.MathUtils.clamp(h.z, -.04, .1)).multiplyScalar(mo.w * p.mo.hips)); }
+      p.model.updateMatrixWorld(true);
+      for (const [b, c] of MO_BODY) if (mo.pose[b] && B[b] && B[c]) blendAim(B[b], B[c], mo.pose[b].clone().applyQuaternion(holder.quaternion), mo.w * (b === 'Neck' ? .2 : .65));
+      const la = p.mo.lean ? p.mo.lean(now) : 0;   // over de tafel leunen naar de plek van de steen
+      if (la > .001) { rotWorld(B.Spine, right, la * .6); rotWorld(B.Spine1, right, la * .4); rotWorld(B.Spine, up, p.mo.yawT * la / .55); }
+      if (p.mo.legs) for (const [b, c] of MO_LEGS) if (mo.pose[b] && B[b] && B[c]) blendAim(B[b], B[c], mo.pose[b].clone().applyQuaternion(holder.quaternion), mo.w * p.mo.legs);
+    }
     // armen: reiken naar de tafel of juichen
     // armen: elke frame de handen op schoot houden (ook als het lichaam ademt), tenzij ze iets anders doen
     const toW = v => holder.localToWorld(v.clone());
-    const restL = toW(p.rest ? p.rest.L : new THREE.Vector3(HAND_REST.x, HAND_REST.y, HAND_REST.z)), restR = toW(p.rest ? p.rest.R : new THREE.Vector3(-HAND_REST.x, HAND_REST.y, HAND_REST.z));
+    // handen op schoot, met een kleine eigen verschuiving per persoon (verandert af en toe, heel rustig)
+    const ho = p.post.hand, drift = (i, a) => ho[i] + nz(a, p.phase + i * 1.9) * .006;
+    const restLl = (p.rest ? p.rest.L : new THREE.Vector3(HAND_REST.x, HAND_REST.y, HAND_REST.z)), restRl = (p.rest ? p.rest.R : new THREE.Vector3(-HAND_REST.x, HAND_REST.y, HAND_REST.z));
+    p.hOff = p.hOff || [0, 0, 0, 0]; for (let i = 0; i < 4; i++) p.hOff[i] += (drift(i, .3 + i * .05) - p.hOff[i]) * ke;
+    const restL = toW(restLl.clone().add(new THREE.Vector3(p.hOff[0], 0, p.hOff[1]))), restR = toW(restRl.clone().add(new THREE.Vector3(p.hOff[2], 0, p.hOff[3])));
     const poleL = new THREE.Vector3(.5, -.4, -1).applyQuaternion(holder.quaternion), poleR = new THREE.Vector3(-.5, -.4, -1).applyQuaternion(holder.quaternion);   // ellebogen naar achteren: handen op schoot
     let goR = restR, goL = restL;
     if (p.reach > .01 && p.gesture !== 'cheer') {
@@ -2834,27 +3167,38 @@ function updatePeople(now) {
       tgt.y = Math.max(tgt.y, base + Math.sin(Math.PI * Math.min(1, k * 1.15)) * 3.2 + k * 1.2);
       if (side === 'Left') goL = tgt; else goR = tgt;
     }
+    // een slok nemen: hand naar het glas, glas optillen naar de mond, kantelen, terugzetten, hand terug op schoot.
+    // Alles in meters rond de stoel; het glas volgt daarna de echte hand, zodat het nooit los zweeft.
+    let sipGlass = null;
     if (p.sip) {
       const sp = p.sip, e = (now - sp.t0) / 1000, h = HOLDERS.find(x => x.seat === p.seat), g = h && h.drink;
-      if (!g || e > 4.2) { if (g) { g.position.copy(sp.home); g.rotation.set(0, sp.rotY, 0); } p.sip = null; }
+      if (!g || e > SIP_T) { if (g) { g.position.copy(sp.home); g.quaternion.copy(sp.homeQ); } p.sip = null; }
       else {
-        const grip = sp.home.clone().add(new THREE.Vector3(0, 1.0, 0));
-        const mouth = new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld).add(new THREE.Vector3(0, -.9, 0)).addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(holder.quaternion), 1.6);
-        const rest = sp.side === 'Left' ? restL : restR, sm = x => x * x * (3 - 2 * x), seg = (a, b) => sm(THREE.MathUtils.clamp((e - a) / (b - a), 0, 1));
-        let hand, held = false, tilt = 0;
-        if (e < .8) hand = rest.clone().lerp(grip, seg(0, .8));
-        else if (e < 1.6) { hand = grip.clone().lerp(mouth, seg(.8, 1.6)); held = true; tilt = seg(.8, 1.6) * .6; }
-        else if (e < 2.6) { hand = mouth.clone(); held = true; tilt = .6 + Math.sin(seg(1.6, 2.6) * Math.PI) * .5; rotWorld(B.Head, right, -Math.sin(seg(1.6, 2.6) * Math.PI) * .3); }
-        else if (e < 3.4) { hand = mouth.clone().lerp(grip, seg(2.6, 3.4)); held = true; tilt = (1 - seg(2.6, 3.4)) * .6; }
-        else hand = grip.clone().lerp(rest, seg(3.4, 4.2));
-        if (sp.side === 'Left') goL = hand; else goR = hand;
-        p.sipHeld = held || e < .8;
-        if (held) { g.position.copy(hand).add(new THREE.Vector3(0, -1.05, 0)).addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(holder.quaternion), .45); const toward = new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld).sub(g.position); g.rotation.set(0, sp.rotY, 0); g.rotateOnWorldAxis(new THREE.Vector3(toward.z, 0, -toward.x).normalize(), tilt); }
-        else { g.position.copy(sp.home); g.rotation.set(0, sp.rotY, 0); }
+        const sm = x => x * x * (3 - 2 * x), seg = (a, b) => sm(THREE.MathUtils.clamp((e - a) / (b - a), 0, 1));
+        const bez = (a, c, b, k) => a.clone().multiplyScalar((1 - k) * (1 - k)).addScaledVector(c, 2 * k * (1 - k)).addScaledVector(b, k * k);
+        const hl = holder.worldToLocal(head.clone()), lips = hl.clone().add(new THREE.Vector3(0, .06, .11));
+        const tiltQ = th => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -th);
+        const baseAt = th => lips.clone().sub(new THREE.Vector3(0, sp.H, -sp.r).applyQuaternion(tiltQ(th)));   // rand van het glas tegen de lippen
+        const gripOff = th => new THREE.Vector3(sp.sx * (sp.r + .045), sp.H * .42, -.035).applyQuaternion(tiltQ(th));
+        const home = sp.homeL, sip0 = baseAt(.35), mid = new THREE.Vector3((home.x + sip0.x) / 2, sip0.y - .06, home.z * .35 + sip0.z * .65);
+        let base = home, th = 0;
+        if (e >= 1.3 && e < 2.4) { const k = seg(1.3, 2.4); base = bez(home, mid, sip0, k); th = .35 * seg(1.7, 2.4); }
+        else if (e >= 2.4 && e < 3.6) { const bump = seg(2.4, 2.95) - seg(3.15, 3.6); th = .35 + .55 * bump; base = baseAt(th); rotWorld(B.Head, right, -bump * .22); rotWorld(B.Neck, right, -bump * .08); }
+        else if (e >= 3.6 && e < 4.7) { const k = seg(3.6, 4.7); base = bez(sip0, mid, home, k); th = .35 * (1 - seg(3.6, 4.1)); }
+        const grip = base.clone().add(gripOff(th)), appr = home.clone().add(gripOff(0)).add(new THREE.Vector3(sp.sx * .05, .07, -.03));
+        const rest = sp.side === 'Left' ? restLl : restRl, up2 = new THREE.Vector3(0, .12, 0);
+        let hand;
+        if (e < .9) hand = bez(rest, rest.clone().lerp(appr, .5).add(up2), appr, seg(0, .9));
+        else if (e < 1.3) hand = appr.clone().lerp(grip, seg(.9, 1.3));
+        else if (e < 4.7) hand = grip;
+        else if (e < 5.0) hand = grip.clone().lerp(appr, seg(4.7, 5.0));
+        else hand = bez(appr, rest.clone().lerp(appr, .5).add(up2), rest, seg(5.0, 5.9));
+        const hw = toW(hand); if (sp.side === 'Left') goL = hw; else goR = hw;
+        sipGlass = { g, base, th, hold: seg(1.25, 1.45) * (1 - seg(4.45, 4.7)), gripOff: gripOff(th), held: e > 1.0 && e < 4.85 };
       }
     }
     // emote: de avatar doet het zelf (klappen, handen voor de ogen, juichen…)
-    if (p.gesture && ARM_GESTURES.has(p.gesture) && p.reach < .01 && !p.sip) {
+    if (p.gesture && ARM_GESTURES.has(p.gesture) && p.reach < .01 && !p.sip && !p.mo) {
       const g = Math.max(0, (now - p.gT) / 1000), env = Math.min(1, g / .3) * Math.min(1, Math.max(0, (2.4 - g) / .35));
       const hl = holder.worldToLocal(new THREE.Vector3().setFromMatrixPosition(B.Head.matrixWorld)), at = (x, y, z) => holder.localToWorld(new THREE.Vector3(hl.x + x, hl.y + y, hl.z + z));
       let L = null, R = null;
@@ -2871,20 +3215,46 @@ function updatePeople(now) {
       else if (k === 'bang') { const up = Math.max(0, Math.sin(g * 7)); R = holder.localToWorld(new THREE.Vector3(-.15, (p.rest ? p.rest.R.y : .6) + .12 + up * .25, SEAT_BACK + .1)); if (g > .3 && Math.sin(g * 7) < -.95 && !p.bangT) { p.bangT = now; try { sKnock(); } catch (e) {} shake = Math.max(shake, .08); } if (Math.sin(g * 7) > 0) p.bangT = 0; }
       if (L) goL = goL.clone().lerp(L, env); if (R) goR = goR.clone().lerp(R, env);
     }
-    ik2(B, 'Left', goL, poleL); ik2(B, 'Right', goR, poleR);
-    if (p.sip && p.sipHeld) {   // hand om het glas: vingers dwars, niet recht omhoog
-      const sd = p.sip.side, sx = sd === 'Left' ? -1 : 1, h = B[sd + 'Hand'], m = B[sd + 'HandMiddle1'];
-      if (h && m) aimBone(h, m, new THREE.Vector3(sx * 1, .15, .35).applyQuaternion(holder.quaternion).normalize());
+    const moH = mo && p.mo && p.mo.hand ? p.mo.hand(now) : null, moHand = moH && moH.p;
+    if (moHand) { if (p.mo.side === 'Left') goL = moHand; else goR = moHand; }
+    if (mo && p.mo.brace) { const bw = toW(p.mo.brace); if (p.mo.side === 'Left') goR = goR.clone().lerp(bw, mo.w); else goL = goL.clone().lerp(bw, mo.w); }   // andere hand steunt op de tafelrand
+    // de handen bewegen veerkrachtig naar hun doel: vloeiend op gang komen en afremmen, nooit verspringen
+    const flatL = goL === restL, flatR = goR === restR;
+    const wBase = p.gesture && ARM_GESTURES.has(p.gesture) ? 26 : p.reach > .01 ? 20 : 10;
+    const wL = moHand && p.mo.side === 'Left' ? (moH.fast ? 80 : 34) : p.sip && p.sip.side === 'Left' ? 26 : wBase, wR = moHand && p.mo.side === 'Right' ? (moH.fast ? 80 : 34) : p.sip && p.sip.side === 'Right' ? 26 : wBase;
+    const sL = springTo(p.sprL || (p.sprL = {}), goL, dt, wL), sR = springTo(p.sprR || (p.sprR = {}), goR, dt, wR);
+    let pL = poleL, pR = poleR;
+    if (p.sip) {   // bij het drinken hangt de elleboog naar beneden (niet opzij omhoog)
+      const e = (now - p.sip.t0) / 1000, k = THREE.MathUtils.smoothstep(e, 0, .7) * (1 - THREE.MathUtils.smoothstep(e, 5.1, 5.9));
+      const down = new THREE.Vector3(p.sip.sx * .45, -1, -.05).applyQuaternion(holder.quaternion).normalize();
+      if (p.sip.side === 'Left') pL = poleL.clone().lerp(down, k).normalize(); else pR = poleR.clone().lerp(down, k).normalize();
     }
-    if (goL === restL) flatHand(B, 'Left', holder.quaternion, -1); if (goR === restR) flatHand(B, 'Right', holder.quaternion, 1);
+    if (moHand) { if (p.mo.side === 'Left') pL = moH.pole; else pR = moH.pole; }
+    ik2(B, 'Left', sL, pL); ik2(B, 'Right', sR, pR);
+    if (mo) {
+      const off = p.mo.side === 'Left' ? 'Right' : 'Left';
+      flatHand(B, off, holder.quaternion, off === 'Left' ? -1 : 1);   // andere hand plat (op schoot of op de tafelrand)
+      if (moH) {
+        let fd = moH.f.normalize();
+        if (moH.fArm) { const fa = new THREE.Vector3().setFromMatrixPosition(B[p.mo.side + 'Hand'].matrixWorld).sub(new THREE.Vector3().setFromMatrixPosition(B[p.mo.side + 'ForeArm'].matrixWorld)).normalize(); fd = fd.clone().lerp(fa, moH.fArm).normalize(); }   // tijdens de zwaai: hand in het verlengde van de onderarm
+        orientHand(B, p.mo.side, fd, moH.n.normalize()); if (moH.curl > .01) curlFingers(B, p.mo.side, moH.curl);
+      }
+    }
+    if (sipGlass) {
+      const sd = p.sip.side, sx = p.sip.sx, hb = B[sd + 'Hand'], m = B[sd + 'HandMiddle1'], tq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -sipGlass.th);
+      if (sipGlass.held && hb && m) aimBone(hb, m, new THREE.Vector3(-sx * .55, -.05, .85).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -sipGlass.th * .35)).applyQuaternion(holder.quaternion).normalize());   // vingers om de voorkant van het glas
+      if (sipGlass.held && hb) curlFingers(B, sd, 1);
+      const g = sipGlass.g, fromHand = hb ? holder.worldToLocal(new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld)).sub(sipGlass.gripOff) : sipGlass.base;
+      g.position.copy(toW(sipGlass.base.clone().lerp(fromHand, sipGlass.hold)));
+      g.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(right, -sipGlass.th).multiply(p.sip.homeQ));
+    }
+    if (flatL && !(p.sip && p.sip.side === 'Left') && !mo) flatHand(B, 'Left', holder.quaternion, -1); if (flatR && !(p.sip && p.sip.side === 'Right') && !mo) flatHand(B, 'Right', holder.quaternion, 1);
+    if (sipGlass && !sipGlass.held) flatHand(B, p.sip.side, holder.quaternion, p.sip.side === 'Left' ? -1 : 1);   // op weg naar het glas en terug: hand ontspannen, niet gespreid
     // af en toe een slok nemen (alleen als ze iets te drinken hebben en niet bezig zijn)
-    if (!p.sip && !paused && p.reach < .01 && !p.gesture && !(phase === 'play' && current === p.seat) && now > (p.nextSip || (p.nextSip = now + 8000 + Math.random() * 20000))) {
+    if (!p.sip && !p.mo && !paused && p.reach < .01 && !p.gesture && !(phase === 'play' && current === p.seat) && now > (p.nextSip || (p.nextSip = now + 8000 + Math.random() * 20000))) {
       p.nextSip = now + 18000 + Math.random() * 30000;
       const h = HOLDERS.find(x => x.seat === p.seat);
-      if (h && h.drink) {
-        const lp = holder.worldToLocal(new THREE.Vector3(h.x, 0, h.z));
-        p.sip = { t0: now, home: h.drink.position.clone(), rotY: h.drink.rotation.y, side: lp.x > 0 ? 'Left' : 'Right' };
-      }
+      if (h && h.drink && h.type && h.type !== 'munten') startSip(p, h);
     }
     if (p.gesture === 'cheer') {
       const gt = Math.max(0, now - p.gT), g = Math.min(1, gt / 250) * (1 - Math.max(0, (gt / 1000 - 1.2) / .4));
@@ -2903,9 +3273,146 @@ function blendAim(bone, child, target, k) {
   const a = new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld), b = new THREE.Vector3().setFromMatrixPosition(child.matrixWorld);
   const cur = b.sub(a).normalize(); aimBone(bone, child, cur.lerp(target, k).normalize());
 }
+// Veer (kritisch gedempt): beweegt een punt vloeiend naar zijn doel, zonder door te schieten.
+function springTo(st, goal, dt, w) {
+  if (!st.x) { st.x = goal.clone(); st.v = new THREE.Vector3(); return st.x; }
+  const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n, a = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { a.copy(goal).sub(st.x).multiplyScalar(w * w).addScaledVector(st.v, -2 * w); st.v.addScaledVector(a, h); st.x.addScaledVector(st.v, h); }
+  return st.x;
+}
+// Vingers krommen (om een glas heen): elk kootje om de dwarsas van de hand, naar de handpalm toe.
+// Welke kant "naar de palm" is verschilt per model; dat bepalen we één keer door te kijken welke kant de vingertop naar de duim brengt.
+function curlFingers(B, side, k) {
+  const hb = B[side + 'Hand'], i1 = B[side + 'HandIndex1'], p1 = B[side + 'HandPinky1'] || B[side + 'HandRing1'], th = B[side + 'HandThumb2'] || B[side + 'HandThumb1'];
+  if (!hb || !i1 || !p1) return;
+  const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+  hb.updateWorldMatrix(true, true);
+  const ax = wp(p1).sub(wp(i1)).normalize();
+  B._curlSign = B._curlSign || {};
+  if (B._curlSign[side] === undefined) {
+    const tip = B[side + 'HandMiddle3'] || B[side + 'HandMiddle2'], m1 = B[side + 'HandMiddle1'];
+    if (!tip || !m1 || !th) { B._curlSign[side] = 1; }
+    else {
+      const q0 = m1.quaternion.clone(), d = sg => { rotWorld(m1, ax, sg * .8); hb.updateWorldMatrix(false, true); const r = wp(tip).distanceTo(wp(th)); m1.quaternion.copy(q0); hb.updateWorldMatrix(false, true); return r; };
+      B._curlSign[side] = d(1) < d(-1) ? 1 : -1;
+    }
+  }
+  const sg = B._curlSign[side];
+  B._fq = B._fq || []; B._fqs = B._fqs || new Set();   // beginstand onthouden, zodat het krommen niet elke frame optelt
+  ['Index', 'Middle', 'Ring', 'Pinky'].forEach((f, fi) => [1, 2, 3].forEach(i => { const b = B[side + 'Hand' + f + i]; if (b && !B._fqs.has(b)) { B._fqs.add(b); B._fq.push([b, b.quaternion.clone()]); } if (b) rotWorld(b, ax, sg * k * (i === 1 ? .7 + fi * .08 : .85)); }));
+}
+const SIP_T = 5.9;
+function startSip(p, h) {
+  const g = h.drink, box = new THREE.Box3().setFromObject(g), holder = p.holder;
+  const homeL = holder.worldToLocal(g.position.clone()), sx = homeL.x > 0 ? 1 : -1;
+  p.sip = { t0: performance.now(), home: g.position.clone(), rotY: g.rotation.y, homeQ: g.quaternion.clone(), homeL, sx, side: sx > 0 ? 'Left' : 'Right',
+    H: Math.min(.16, (box.max.y - box.min.y) / U), r: Math.min(.045, Math.max(.02, (box.max.x - box.min.x) / 2 / U * .9)) };
+}
+// ===== De klap uit een echte opname: Caribisch domino, iemand staat op en slaat de steen op tafel =====
+// Vier houdingen uit de opname (opstaan, arm omhoog, klap, na de klap), als richting per bot (x = links, y = omhoog, z = naar de tafel).
+// Ze worden vloeiend in elkaar overgezet; de hand met de steen volgt een eigen baan, zodat de steen precies op zijn plek komt.
+const SLAM_KEYS = {"rise": {"Spine": [-0.137, 0.751, 0.646], "Spine1": [-0.12, 0.754, 0.646], "Spine2": [-0.14, 0.749, 0.647], "Neck": [-0.228, 0.653, 0.723], "LeftArm": [0.464, -0.194, -0.865], "LeftForeArm": [0.546, -0.814, -0.198], "RightArm": [-0.352, -0.933, 0.072], "RightForeArm": [0.595, 0.185, 0.783], "LeftUpLeg": [0.131, -0.76, 0.637], "LeftLeg": [0.115, -0.737, -0.666], "RightUpLeg": [0.125, -0.729, 0.673], "RightLeg": [0.121, -0.688, -0.716], "hips": [-0.028, 0.182, 0.114]}, "up": {"Spine": [0.104, 0.906, 0.41], "Spine1": [0.104, 0.906, 0.41], "Spine2": [0.113, 0.904, 0.412], "Neck": [0.016, 0.897, 0.441], "LeftArm": [0.751, -0.66, -0.015], "LeftForeArm": [0.656, -0.742, 0.139], "RightArm": [-0.919, 0.39, 0.051], "RightForeArm": [-0.071, 0.055, 0.996], "LeftUpLeg": [-0.051, -0.514, 0.856], "LeftLeg": [-0.093, -0.872, -0.481], "RightUpLeg": [-0.059, -0.532, 0.845], "RightLeg": [-0.085, -0.896, -0.435], "hips": [0.209, 0.153, -0.116]}, "hit": {"Spine": [0.149, 0.922, 0.358], "Spine1": [0.124, 0.926, 0.358], "Spine2": [0.153, 0.92, 0.361], "Neck": [0.247, 0.777, 0.579], "LeftArm": [0.326, -0.857, -0.399], "LeftForeArm": [0.302, -0.895, -0.328], "RightArm": [-0.585, -0.718, 0.376], "RightForeArm": [0.396, -0.703, 0.591], "LeftUpLeg": [-0.069, -0.455, 0.888], "LeftLeg": [-0.13, -0.888, -0.44], "RightUpLeg": [-0.071, -0.463, 0.884], "RightLeg": [-0.13, -0.895, -0.426], "hips": [0.353, 0.142, -0.203]}, "after": {"Spine": [0.179, 0.925, 0.334], "Spine1": [0.146, 0.931, 0.334], "Spine2": [0.178, 0.925, 0.336], "Neck": [0.034, 0.897, 0.44], "LeftArm": [-0.03, -0.821, -0.57], "LeftForeArm": [-0.084, -0.955, -0.283], "RightArm": [-0.506, -0.854, 0.122], "RightForeArm": [0.339, -0.877, 0.34], "LeftUpLeg": [-0.084, -0.434, 0.897], "LeftLeg": [-0.167, -0.891, -0.422], "RightUpLeg": [-0.089, -0.439, 0.894], "RightLeg": [-0.165, -0.894, -0.416], "hips": [0.307, 0.247, -0.205]}};
+const MO_BODY = [['Spine', 'Spine1'], ['Spine1', 'Spine2'], ['Spine2', 'Neck'], ['Neck', 'Head']], MO_LEGS = [['LeftUpLeg', 'LeftLeg'], ['LeftLeg', 'LeftFoot'], ['RightUpLeg', 'RightLeg'], ['RightLeg', 'RightFoot']];
+const moMir = n => n.startsWith('Left') ? 'Right' + n.slice(4) : n.startsWith('Right') ? 'Left' + n.slice(5) : n;
+function moPose(name, mirror) { if (!name) return null; const k = SLAM_KEYS[name], o = {}; for (const b in k) { const v = k[b]; o[mirror && b !== 'hips' ? moMir(b) : b] = new THREE.Vector3(mirror && b !== 'hips' ? -v[0] : v[0], v[1], v[2]); } return o; }
+function moEval(p, now) {
+  const mo = p.mo, e = now - mo.t0, tr = mo.track;
+  if (e >= tr[tr.length - 1][0]) { p.mo = null; return null; }
+  let i = 0; while (i < tr.length - 2 && e >= tr[i + 1][0]) i++;
+  const [ta, na, wa] = tr[i], [tb, nb, wb] = tr[i + 1], k = THREE.MathUtils.smoothstep(e, ta, tb);
+  const A = moPose(na, mo.mirror), Bp = moPose(nb, mo.mirror), pose = {};
+  for (const key of new Set([...Object.keys(A || {}), ...Object.keys(Bp || {})])) {
+    const a = A && A[key], b = Bp && Bp[key];
+    if (key === 'hips') pose.hips = (a || new THREE.Vector3()).clone().lerp(b || new THREE.Vector3(), k);
+    else pose[key] = a && b ? a.clone().lerp(b, k).normalize() : (a || b).clone();
+  }
+  const wA = na ? wa : 0, wB = nb ? wb : 0;
+  return { pose, w: wA + (wB - wA) * k, e };
+}
 function personGesture(seat, kind, dur) { const p = people[seat]; if (!p) return; p.gesture = kind; p.gT = performance.now(); }
 const EMO_GESTURE = { '😂': 'laugh', '🤣': 'laugh', '😎': 'cool', '🔥': 'cheer', '🎉': 'cheer', '🥳': 'cheer', '💪': 'flex', '👏': 'clap', 'Bon hunga!': 'cheer', '😤': 'bang', '😡': 'bang', '😭': 'cry', '🙈': 'peek', '😱': 'shock', '🤯': 'shock', 'Kapot!': 'talk', 'Hala!': 'talk', 'Pas!': 'talk', 'Pas pas!': 'talk', '🙏': 'pray', '🤫': 'shh', '😴': 'sleep', '💥': 'bang' };
 const ARM_GESTURES = new Set(['laugh', 'cool', 'flex', 'clap', 'bang', 'cry', 'peek', 'shock', 'pray', 'shh', 'sleep']);
+// Hand richten met draaiing: vingers in richting f, rug van de hand in richting n (dus de handpalm de andere kant op).
+function orientHand(B, side, f, n) {
+  const h = B[side + 'Hand'], m = B[side + 'HandMiddle1'], i1 = B[side + 'HandIndex1'], p1 = B[side + 'HandPinky1'] || B[side + 'HandRing1'];
+  if (!h || !m) return; aimBone(h, m, f); if (!i1 || !p1) return;
+  const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), l = wp(i1).sub(wp(p1)).normalize();
+  const back = new THREE.Vector3().crossVectors(f, l).multiplyScalar(side === 'Right' ? 1 : -1).normalize();
+  const want = n.clone().addScaledVector(f, -n.dot(f)).normalize(); if (want.lengthSq() < .5) return;
+  const ang = Math.atan2(new THREE.Vector3().crossVectors(back, want).dot(f), back.dot(want));
+  rotWorld(h, f, ang);
+}
+// Waar zit de steen als je hem vasthoudt: plat tegen de handpalm, tussen duim en vingers (werkt voor elk skelet).
+function heldTile(B, side, under) {
+  const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), h = B[side + 'Hand'], m = B[side + 'HandMiddle1'], i1 = B[side + 'HandIndex1'], p1 = B[side + 'HandPinky1'] || B[side + 'HandRing1'];
+  const H = wp(h), M = wp(m), f = M.clone().sub(H), len = f.length(); f.normalize();
+  const l = i1 && p1 ? wp(i1).sub(wp(p1)).normalize() : new THREE.Vector3(1, 0, 0);
+  const back = new THREE.Vector3().crossVectors(f, l).multiplyScalar(side === 'Right' ? 1 : -1).normalize(), x = new THREE.Vector3().crossVectors(back, f).normalize();
+  const pos = M.clone().addScaledVector(f, len * (under ? .1 : .35)).addScaledVector(back, -len * (under ? .55 : .45));
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, back, f));
+  return { pos, q };
+}
+// Klap met het hele lichaam (alleen als het figuur er is). Romp en benen uit de opname (opstaan, voorover),
+// de arm met de steen zelf: steen pakken, hoog boven en achter het hoofd, en dan met de vlakke hand de steen op tafel slaan.
+const moReady = seat => !TURBO && !INSTANT && avatarsOn() && people[seat] && !people[seat].hiddenForShow && !people[seat].dancing;
+async function moSlam(seat, t, target, q, yaw, mega) {
+  const p = people[seat], H = p.holder, B = p.B, m = t.mesh, T0 = performance.now();
+  if (p.sip) { const h = HOLDERS.find(x => x.seat === seat); if (h && h.drink) { h.drink.position.copy(p.sip.home); h.drink.quaternion.copy(p.sip.homeQ); } p.sip = null; }
+  p.reach = 0; p.gesture = null; H.updateMatrixWorld(true);
+  const tgtW = new THREE.Vector3(...target), tl = H.worldToLocal(tgtW.clone()), side = tl.x > .1 ? 'Left' : 'Right', sx = side === 'Left' ? 1 : -1;
+  const wp = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+  const armLen = (wp(B[side + 'ForeArm']).distanceTo(wp(B[side + 'Arm'])) + wp(B[side + 'Hand']).distanceTo(wp(B[side + 'ForeArm']))) / U;
+  const rest = (p.rest ? p.rest[side === 'Left' ? 'L' : 'R'] : new THREE.Vector3(sx * HAND_REST.x, HAND_REST.y, HAND_REST.z)).clone();
+  const tileL = H.worldToLocal(m.position.clone()), grabL = tileL.clone().add(new THREE.Vector3(0, .05, -.04));
+  const D = mega ? { grab: 420, up: 1150, hold: 1400, hit: 1520, press: 1800, back: 2600 } : { grab: 280, up: 620, hold: 690, hit: 790, press: 980, back: 1550 };
+  const sm = x => x * x * (3 - 2 * x), seg = (e, a, b) => THREE.MathUtils.clamp((e - a) / (b - a), 0, 1);
+  const shL = () => H.worldToLocal(wp(B[side + 'Arm']));
+  const overL = () => shL().add(new THREE.Vector3(sx * .07, mega ? .44 : .3, mega ? -.05 : .02));   // hoog boven en iets achter het hoofd
+  const hitL = () => {   // pols vlak achter de steen; te ver weg? dan zo ver als de arm reikt, de steen glijdt de rest
+    const dir = new THREE.Vector3(tl.x, 0, tl.z).sub(new THREE.Vector3(sx * .1, 0, 0)).normalize(), w = tl.clone().addScaledVector(dir, -.07); w.y = tl.y / 1 + .035;
+    const sh = shL(), d = w.clone().sub(sh), max = armLen * .97; if (d.length() > max) w.copy(sh).addScaledVector(d.normalize(), max);
+    return w;
+  };
+  const V = (...a) => new THREE.Vector3(...a), nl = (a, b, k) => a.clone().lerp(b, k).normalize();
+  const fGrab = V(0, -.6, 1).normalize(), fUp = V(sx * .1, 1, -.2).normalize(), fFlat = V(sx * .1, -.12, 1).normalize();
+  const bDown = V(0, 1, 0), bBack = V(sx * .25, .1, -1).normalize();
+  const poleRest = V(sx * .5, -.4, -1).normalize(), poleUp = V(sx * .85, .15, .5).normalize(), poleHit = V(sx * .75, .25, -.3).normalize();
+  let hitFrom = null;
+  const handAt = e => {
+    if (e < D.grab) { const k = sm(seg(e, 0, D.grab * .7)); return { p: rest.clone().lerp(grabL, k), f: nl(fFlat, fGrab, k), n: bDown, pole: poleRest, curl: .2 + .3 * k }; }
+    if (e < D.up) { const k = sm(seg(e, D.grab, D.up)), mid = grabL.clone().lerp(overL(), .5).add(V(sx * .08, 0, .08)), a = grabL.clone().lerp(mid, k), b = mid.clone().lerp(overL(), k); return { p: a.lerp(b, k), f: nl(fGrab, fUp, k), n: nl(bDown, bBack, k), pole: nl(poleRest, poleUp, k), curl: .5 }; }
+    if (e < D.hold) { const k = seg(e, D.up, D.hold); return { p: overL().add(V(0, Math.sin(k * Math.PI * 5) * .008, -.02 * Math.sin(k * Math.PI))), f: fUp, n: bBack, pole: poleUp, curl: .5 }; }
+    if (e < D.hit) { const k = seg(e, D.hold, D.hit), kk = k * k; if (!hitFrom) hitFrom = overL(); return { p: hitFrom.clone().lerp(hitL(), kk), f: fFlat, fArm: 1 - sm(seg(k, .55, 1)), n: nl(bBack, bDown, sm(k)), pole: nl(poleUp, poleHit, k), curl: .5 * (1 - k), fast: true }; }
+    if (e < D.press) return { p: hitL(), f: fFlat, n: bDown, pole: poleHit, curl: 0, fast: true };
+    const k = sm(seg(e, D.press, D.back)), up = V(0, Math.sin(Math.PI * Math.min(1, k * 1.6)) * .08, 0);
+    return { p: hitL().lerp(rest, k).add(up), f: fFlat, n: bDown, pole: nl(poleHit, poleRest, k), curl: 0 };
+  };
+  const shNow = shL(), far = Math.hypot(tl.x - shNow.x, tl.z - shNow.z), need = THREE.MathUtils.clamp((far - armLen * .55) / .35, 0, 1) * (mega ? .55 : .38), yawT = Math.atan2(tl.x - shNow.x * .5, tl.z) * .35;
+  const leanAt = e => need * (sm(seg(e, D.hold - (mega ? 250 : 120), D.hit)) - sm(seg(e, D.press, D.back)));
+  p.mo = { t0: T0, side, mirror: side === 'Left', hips: mega ? 1 : 0, legs: mega ? .8 : 0, look: tgtW.clone(), lean: now => leanAt(now - T0), yawT,
+    brace: mega ? V(-sx * .22, .79, SEAT_BACK + .07) : null,
+    track: mega ? [[0, null, 0], [500, 'rise', 1], [1150, 'up', 1], [1400, 'up', 1], [1520, 'hit', 1], [1800, 'after', 1], [2600, null, 0]]
+                : [[0, null, 0], [400, 'up', .45], [690, 'up', .45], [790, 'hit', .5], [980, 'after', .4], [1550, null, 0]],
+    hand: now => { const e = now - T0; if (e >= D.back) return null; const r = handAt(e); r.p = H.localToWorld(r.p); r.f = r.f.clone().applyQuaternion(H.quaternion); r.n = r.n.clone().applyQuaternion(H.quaternion); r.pole = r.pole.clone().applyQuaternion(H.quaternion); return r; } };
+  // de steen: blijft liggen tot de hand er is, dan in de hand mee omhoog, en komt met de klap precies op zijn plek
+  const p0 = m.position.clone(), q0 = m.quaternion.clone(), pickT = D.grab * .75; let from = null, fromQ = null;
+  await tween(D.hit, k => {
+    const e = k * D.hit;
+    if (e < pickT) return;
+    const ht = heldTile(B, side, false);
+    if (e < D.grab) { const j = sm(seg(e, pickT, D.grab)); m.position.lerpVectors(p0, ht.pos, j); m.quaternion.slerpQuaternions(q0, ht.q, j); }
+    else if (e < D.hold) { m.position.copy(ht.pos); m.quaternion.copy(ht.q); }
+    else if (k < 1) {   // steen blijft in de hand tot vlak voor de klap, dan precies op zijn plek
+      const j = seg(e, D.hold, D.hit);
+      if (j < .8) { m.position.copy(ht.pos); m.quaternion.copy(ht.q); }
+      else { if (!from) { from = m.position.clone(); fromQ = m.quaternion.clone(); } const jj = (j - .8) / .2; m.position.lerpVectors(from, tgtW, jj); m.quaternion.slerpQuaternions(fromQ, q, jj); }
+    }
+  }, k => k);
+  m.position.copy(tgtW); m.quaternion.copy(q);
+  if (mega) { sBoom(); sClack(1.6); setTimeout(() => sBoom(), 90); shake = 1.15; dust(m.position, 60, 0xffe6b0); dust(m.position, 24, 0xffb347); quake(m.position, t, true); quakeUntil = performance.now() + 2600; }
+  else { sBoom(); sClack(1.4); shake = .5; dust(m.position, 34, 0xffe6b0); dust(m.position, 10, 0xffb347); quake(m.position, t); quakeUntil = performance.now() + 1500; }
+  await sleep(mega ? 300 : 200);
+}
 async function personReach(seat, point) {
   const p = people[seat]; if (!p) return;
   p.reachTo.copy(point); p.reachTo.y = 2.4;   // boven de stenen blijven
@@ -2962,6 +3469,8 @@ function logLine(txt, cls) {
 function whyPass(seat) {
   const h = hands[seat];
   if (!ends) return 'heeft de openingssteen niet';
+  // online ken je de stenen van anderen niet (die zijn op tafel maar ingevuld): dan niets over hun hand zeggen
+  if (NET.on && seat !== 0 && !(NET.st && NET.st.dealt && NET.st.dealt[l2g(seat)])) return `geen passende steen (open: ${ends.L.v} en ${ends.R.v})`;
   const fit = h.filter(t => ['L', 'R'].some(sd => t.a === ends[sd].v || t.b === ends[sd].v));
   const open = `open: ${ends.L.v} en ${ends.R.v}`;
   if (!fit.length) return `geen passende steen (${open}; hand: ${h.map(tileTxt).join(' ')})`;
@@ -3145,14 +3654,16 @@ async function takeTile(seat, t) {
 }
 async function humanPick(t) {
   const N = HAND_N(); if (hands[0].length >= N) return;
+  const had = hands[0].length;
   if (NET.on) await netTake(0, t); else await takeTile(0, t);
-  status(`Pak ${N} stenen (${hands[0].length}/${N})`);
+  if (hands[0].length !== had) status(`Pak ${N} stenen (${hands[0].length}/${N})`);   // niets gepakt (bijv. steen van een ander): melding laten staan
   if (hands[0].length === N && pickResolve) { pickResolve(); pickResolve = null; }
 }
 $('autoPick').onclick = async () => {
   while (hands[0].length < HAND_N()) {
-    const free = tiles.filter(t => t.state === 'table'); if (!free.length) break;
-    await humanPick(free[Math.floor(Math.random() * free.length)]);
+    const free = tiles.filter(t => t.state === 'table' && !t.reserved); if (!free.length) break;
+    const mine = NET.on && NET.pickWant && NET.pickWant[0] ? NET.pickWant[0].filter(t => t.state === 'table' && !t.reserved) : [];   // online: gewoon je eigen stenen (geen onnodige ruil)
+    await humanPick(mine.length ? mine[Math.floor(Math.random() * mine.length)] : free[Math.floor(Math.random() * free.length)]);
   }
 };
 
@@ -4253,10 +4764,12 @@ async function playMove(seat, mv, fx = 'normal') {
   const p = { x: pose.c[0], z: pose.c[1], yaw: pose.yaw };
   t.state = 'board'; board.push(t);
   layoutRack(seat, 300);
-  personReach(seat, new THREE.Vector3(p.x, 1, p.z));
+  const moOk = (fx === 'mega' || fx === 'slam') && moReady(seat);   // met figuur: de klap met het hele lichaam
+  if (!moOk) personReach(seat, new THREE.Vector3(p.x, 1, p.z));
   const [jx, jz] = jPos(t, p.x, p.z); p.x = jx; p.z = jz; p.yaw = jYaw(t, p.yaw);
   const m = t.mesh, target = [p.x, T / 2, p.z], q = Q_UP(p.yaw); t.boardQ = q.clone(); t.boardP = target.slice();
-  if (fx === 'mega') {   // de mega-klap: hoog optillen, even wachten… BAM
+  if (moOk) await moSlam(seat, t, target, q, p.yaw, fx === 'mega');
+  else if (fx === 'mega') {   // de mega-klap: hoog optillen, even wachten… BAM
     await moveTile(t, [p.x, 5.2, p.z], quat(-.5, p.yaw), 620, .8, easeOut);
     const p0 = m.position.clone(), q0 = m.quaternion.clone();
     await tween(320, k => { m.position.y = p0.y + Math.sin(k * Math.PI * 4) * .08 + k * .4; });
@@ -4414,6 +4927,7 @@ async function playRound() {
   let netIdx = 0; lastLaid = null;
   while (true) {
     setActivePlate(current);
+    if (NET.on && current === 0) netFixMyHand();
     const moves = legalMoves(current);
     let move = null;
     if (NET.on) {   // online: de zetten komen van de tafel (de server-host), jij kiest zelf je eigen zet
@@ -4494,7 +5008,7 @@ async function endRound(winnerSeat, changa, kind) {
   let team, pts = 1, title, text;
   if (WEGA()) {   // Wega di sen: ieder voor zich, om coins. De uitslag (wie betaalt wie) komt van de site
     const d = netHandData(NET.hand), r = d && d.result;
-    potToWinner(d && d.potWinner !== null && d.potWinner !== undefined ? g2l(d.potWinner) : null);
+    if (d && d.potSplit && d.potSplit.length) potSplitTo(d.potSplit.map(g2l)); else potToWinner(d && d.potWinner !== null && d.potWinner !== undefined ? g2l(d.potWinner) : null);
     if ((kind === 'fout' || kind === 'gemist' || kind === 'weg') && winnerSeat !== null) ACT().forEach(o => { if (o !== winnerSeat) flyCoins(seatSpot(winnerSeat), seatSpot(o), 3, 300 + o * 150); });   // de overtreder betaalt iedereen
     else if (changa && winnerSeat !== null) ACT().forEach(o => { if (o !== winnerSeat) flyCoins(seatSpot(o), seatSpot(winnerSeat), 3, 900 + o * 150); });   // changa: iedereen betaalt nog een keer
     title = kind === 'weg' ? (r && /stopt/.test(r.text) ? 'Spel gestopt' : 'Speler weg') : kind === 'gemist' ? 'Niet opgelet!' : kind === 'fout' ? 'Foute zet!' : winnerSeat === null ? (r && r.kind === 'gelijk' ? 'Vast: gelijk' : 'Vast!') : changa ? 'Changa!' : 'Domino!';
@@ -4678,7 +5192,10 @@ function showTally() {
 function sizeTally() { placeTally(); }
 const esc3 = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function netPost(m) { try { parent.postMessage(Object.assign({ wegi: 1 }, m), '*'); } catch (e) { } }
-function netHandData(h) { const st = NET.st; if (!st) return null; if (st.handNo === h) return { dealt: st.dealt, moves: st.moves || [], starter: st.starter, startTile: st.startTile, result: st.result, pot: st.pot, potWinner: st.potWinner, potFrom: st.potFrom, pays: st.pays, tallyStart: st.tallyStart, waitReady: st.waitReady, readyS: st.readyS || [], dealtCounts: st.dealtCounts, revealed: st.revealed }; if (st.prev && st.prev.handNo === h) return st.prev; return null; }
+// vraag aan de site met antwoord (bijv. beheerder: verdeling ophalen, steen kiezen)
+const NET_ASK = new Map(); let netAskN = 0;
+function netAsk(m, ms = 5000) { return new Promise(res => { const id = ++netAskN; NET_ASK.set(id, res); netPost(Object.assign({}, m, { id })); setTimeout(() => { if (NET_ASK.has(id)) { NET_ASK.delete(id); res({ ok: false, error: 'Geen antwoord van de site' }); } }, ms); }); }
+function netHandData(h) { const st = NET.st; if (!st) return null; if (st.handNo === h) return { dealt: st.dealt, moves: st.moves || [], starter: st.starter, startTile: st.startTile, result: st.result, pot: st.pot, potWinner: st.potWinner, potSplit: st.potSplit, potFrom: st.potFrom, pays: st.pays, tallyStart: st.tallyStart, waitReady: st.waitReady, readyS: st.readyS || [], dealtCounts: st.dealtCounts, revealed: st.revealed }; if (st.prev && st.prev.handNo === h) return st.prev; return null; }
 function sameT(t, a, b) { return (t.a === a && t.b === b) || (t.a === b && t.b === a); }
 function swapFaces(x, y) {
   if (x === y) return;
@@ -4693,6 +5210,20 @@ function netAlign(l, a, b, keep) {
   swapFaces(x, y); return true;
 }
 // Einde hand: de open handen van de server op de juiste plekken
+// Vangnet: je eigen stenen op tafel moeten precies die van de server zijn (wat je kreeg, min wat je legde).
+// Wijkt er iets af (bijv. een ruil die de server wel deed maar waarvan het antwoord te laat kwam), dan wordt het gelijkgezet.
+function netFixMyHand() {
+  if (!NET.on || NET.spec || !NET.st || NET.st.handNo !== NET.hand) return;
+  const me = l2g(0), dl = NET.st.dealt && NET.st.dealt[me]; if (!Array.isArray(dl) || !hands[0]) return;
+  const gone = (NET.st.moves || []).filter(m => m.s === me && (m.t === 'p' || m.t === 'f')).map(m => [m.a, m.b]);
+  const want = dl.filter(([a, b]) => !gone.some(([c, e]) => (a === c && b === e) || (a === e && b === c)));
+  if (want.length !== hands[0].length) return;   // nog bezig met pakken of leggen: later
+  const wrong = hands[0].filter(t => !want.some(([a, b]) => sameT(t, a, b)));
+  const missing = want.filter(([a, b]) => !hands[0].some(t => sameT(t, a, b)));
+  if (!wrong.length || wrong.length !== missing.length) return;
+  wrong.forEach((w, i) => { const [a, b] = missing[i], x = tiles.find(t => sameT(t, a, b)); if (x && x.state !== 'board') swapFaces(x, w); });
+  logLine(`Je stenen zijn gelijkgezet met de server (${missing.map(([a, b]) => a + '|' + b).join(', ')})`);
+}
 function netAlignAll(rev) {
   if (!Array.isArray(rev)) return;
   [0, 1, 2, 3].forEach(l => {
@@ -4731,23 +5262,46 @@ async function pickPhaseNet() {
     const known = new Set(NET.pickWant.flat()), pool = tiles.filter(t => t.state === 'table' && !known.has(t)).sort(() => Math.random() - .5);
     [0, 1, 2, 3].forEach(l => { const g = l2g(l); if (dl[g]) return; const n = d.dealtCounts ? d.dealtCounts[g] || 0 : (OFF(l) ? 0 : HAND_N()); NET.pickWant[l] = pool.splice(0, n); });
   }
+  // Beheerder met 'Alles zien' bij Wega: de stenen liggen open op tafel, zodat je ziet wie welke steen pakt.
+  // Jouw eigen stenen (die de site voor jou heeft verdeeld) lichten op.
+  // Speelt de beheerder zelf mee, dan haalt de tafel de verdeling op bij de site (alleen voor beheerders) en mag hij echt kiezen:
+  // tik op een vrije steen of een steen van een bot en je krijgt hem (je geeft er een van je eigen stenen voor terug).
+  // Stenen van andere spelers zie je wel, maar die kun je niet afpakken (blauw).
+  let peek = WEGA() && SET.seeAll && !NET.blind;
+  NET.choose = false;
+  if (WEGA() && SET.seeAll && IS_ADMIN && !NET.spec && NET.blind) {
+    const r = await netAsk({ type: 'peekDeal', hand: NET.hand }, 15000);
+    if (r && r.ok && r.hand === NET.hand && Array.isArray(r.dealt)) {
+      [1, 2, 3].forEach(l => { const g = l2g(l); if (Array.isArray(r.dealt[g])) NET.pickWant[l] = r.dealt[g].map(tOf).filter(Boolean); });
+      peek = true; NET.choose = true;
+    } else if (r && r.error) status(r.error);
+  }
+  if (peek) {
+    await Promise.all(tiles.filter(t => t.state === 'table').map(t => { const yaw = new THREE.Euler().setFromQuaternion(t.mesh.quaternion, 'YXZ').y; return moveTile(t, [t.mesh.position.x, T / 2, t.mesh.position.z], Q_UP(yaw), 380, .5); }));
+    if (!NET.spec) NET.pickWant[0].forEach(t => { t.faceMat.emissive.setHex(0x5a3c00); if (NET.choose) setHalo(t, 0xf5b324); });   // jouw stenen: goud
+    if (NET.choose) [1, 2, 3].forEach(l => { if (humanL(l)) NET.pickWant[l].forEach(t => setHalo(t, 0x3d8bff)); });   // van andere spelers: blauw (niet te kiezen)
+  }
   const auto = l => (async () => {
     await sleep(400 + Math.random() * 500);
     while (NET.pickWant[l].some(t => t.state === 'table')) {
-      const free = tiles.filter(t => t.state === 'table'); if (!free.length) break;
-      await netTake(l, free[Math.floor(Math.random() * free.length)]);
+      const free = tiles.filter(t => t.state === 'table' && !t.reserved); if (!free.length) { await sleep(200); continue; }
+      const mine = NET.pickWant[l].filter(t => t.state === 'table' && !t.reserved);
+      if (!mine.length && NET.pickWant[l].some(t => t.state === 'table')) { await sleep(200); continue; }   // even wachten: de beheerder ruilt net   // pak meteen een eigen steen (dan hoeft er niets van plek te ruilen; open zie je precies wie wat pakt)
+      await netTake(l, mine.length ? mine[Math.floor(Math.random() * mine.length)] : free[Math.floor(Math.random() * free.length)]);
       await sleep(350 + Math.random() * 650);
     }
   })();
   const others = [1, 2, 3].map(auto);
   if (NET.spec) await auto(0);
   else {
-    const N = HAND_N(); status(`Pak ${N} stenen (0/${N})`); $('autoPick').classList.remove('hidden');
+    const N = HAND_N(); status(NET.choose ? `Kies ${N} stenen · goud = van jou, blauw = van een speler` : `Pak ${N} stenen (0/${N})`); $('autoPick').classList.remove('hidden');
     const timer = setTimeout(() => { if (phase === 'pick' && hands[0].length < N) $('autoPick').click(); }, 30000);   // niet blijven hangen
     await new Promise(res => { pickResolve = res; if (hands[0].length >= N) { pickResolve = null; res(); } });
     clearTimeout(timer); $('autoPick').classList.add('hidden');
   }
   await Promise.all(others);
+  if (peek) tiles.forEach(t => t.faceMat.emissive.setHex(0));
+  clearHalos(); NET.choose = false;
   await layoutRack(0, 450);
   if (WEGA()) {   // de overige 6 blijven dicht en gaan van tafel (bijtrekken kan niet)
     const rest = tiles.filter(t => t.state === 'table');
@@ -4755,10 +5309,40 @@ async function pickPhaseNet() {
     const dd = netHandData(NET.hand), spot = POT_SPOTS().find(potClear) || POT_SPOTS()[0];
     await Promise.all(ACT().map(s => flyCoins(seatSpot(s), spot, 3, s * 120)));
     updatePot(dd && dd.pot || 0); talApply(p => p.to === 'pot');
+    netFixMyHand();
     if (!NET.spec) netPost({ type: 'picked', hand: NET.hand });   // het afroepen kan beginnen als iedereen klaar is
   }
 }
+// gekleurde rand onder een steen op tafel (beheerder bij het kiezen): goud = van jou, blauw = van een andere speler
+const PICK_HALOS = [];
+function setHalo(t, hex) {
+  let h = PICK_HALOS.find(x => x.t === t);
+  if (!hex) { if (h) { scene.remove(h.m); PICK_HALOS.splice(PICK_HALOS.indexOf(h), 1); } return; }
+  if (!h) { const m = new THREE.Mesh(new THREE.PlaneGeometry(W + .36, L + .36), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: .9, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; scene.add(m); h = { t, m }; PICK_HALOS.push(h); }
+  h.m.material.color.setHex(hex);
+}
+function clearHalos() { PICK_HALOS.splice(0).forEach(h => scene.remove(h.m)); }
+function updateHalos() {
+  for (const h of PICK_HALOS) {
+    const on = h.t.state === 'table'; h.m.visible = on; if (!on) continue;
+    const p = h.t.mesh.position; h.m.position.set(p.x, .012, p.z);
+    h.m.rotation.set(-Math.PI / 2, 0, new THREE.Euler().setFromQuaternion(h.t.mesh.quaternion, 'YXZ').y);
+  }
+}
+const humanL = l => !!(NET.st && NET.st.seats && NET.st.seats[l2g(l)] && NET.st.seats[l2g(l)].kind === 'human');
 async function netTake(l, clicked) {
+  if (l === 0 && NET.choose && clicked && clicked.state === 'table' && !clicked.reserved && NET.pickWant[0] && !NET.pickWant[0].includes(clicked)) {
+    const owner = [1, 2, 3].find(k => NET.pickWant[k] && NET.pickWant[k].includes(clicked));
+    if (owner !== undefined && humanL(owner)) { status(`Die steen is van ${NAMES[owner]}: kies een andere`); sTick(); return; }
+    const give = NET.pickWant[0].find(t => t.state === 'table' && !t.reserved); if (!give) return;
+    clicked.reserved = give.reserved = true;
+    const r = await netAsk({ type: 'choose', hand: NET.hand, take: [clicked.a, clicked.b], give: [give.a, give.b] }, 20000);   // de server kan even nodig hebben (koude start)
+    clicked.reserved = give.reserved = false;
+    if (!r || !r.ok) { status((r && r.error) || 'Kiezen lukte niet'); return; }
+    NET.pickWant[0][NET.pickWant[0].indexOf(give)] = clicked;
+    if (owner !== undefined) NET.pickWant[owner][NET.pickWant[owner].indexOf(clicked)] = give;
+    give.faceMat.emissive.setHex(0); clicked.faceMat.emissive.setHex(0x5a3c00); setHalo(give, null); setHalo(clicked, 0xf5b324);
+  }
   const want = NET.pickWant && NET.pickWant[l], target = want && (want.includes(clicked) && clicked.state === 'table' ? clicked : want.find(t => t.state === 'table'));
   if (!target) return;
   if (target !== clicked && clicked && clicked.state === 'table') {   // plekken ruilen: allebei dicht, niemand ziet het verschil
@@ -4789,14 +5373,29 @@ async function netKick() {
     }
   } finally { netRunning = false; }
 }
+// avatars van de server verwerken; bij een wijziging alleen die persoon opnieuw opbouwen
+function avatarMsg(m, first) {
+  AV.net = true; AV.all = !!m.avatarsAll;
+  if (typeof m.mySeat === 'number') AV.my = Math.max(0, m.mySeat);
+  const key = x => JSON.stringify(x ? Object.keys(x).sort().map(k => [k, x[k]]) : null);   // volgorde van velden telt niet
+  const old = AV.g.map(key), oldBot = AV.bot.slice();
+  AV.g = [0, 1, 2, 3].map(g => (Array.isArray(m.avatars) && m.avatars[g] && typeof m.avatars[g] === 'object') ? m.avatars[g] : null);
+  AV.bot = [0, 1, 2, 3].map(g => !!(Array.isArray(m.bots) && m.bots[g]));
+  if (first || !avatarsOn()) return;
+  for (let l = 0; l < 4; l++) {
+    const g = avG(l); if (l === 0 && studio.open) continue;   // je bent je eigen avatar aan het aanpassen
+    if (old[g] !== key(AV.g[g]) || oldBot[g] !== AV.bot[g]) { if (OFF(l)) continue; personBusy = personBusy.then(() => buildPerson(l)).catch(e => console.warn(e)); }
+  }
+}
 addEventListener('message', e => {
   const m = e.data; if (!m || !m.wegi || e.source !== parent) return;
+  if ((m.type === 'deal' || m.type === 'chosen') && NET_ASK.has(m.id)) { const f = NET_ASK.get(m.id); NET_ASK.delete(m.id); f(m); return; }
   if (m.type === 'init') {
     NET.on = true; NET.blind = !!m.blind; NET.spec = m.mySeat < 0; NET.my = Math.max(0, m.mySeat); NET.target = m.target || 10; NET.mode = m.mode === 'wega' ? 'wega' : 'klassiek'; NET.stake = +m.stake || 0; NET.coins = +m.coins || 0;
     NET.emptyG = Array.isArray(m.empty) ? m.empty.map(Boolean) : [false, false, false, false];
     $('score').style.display = NET.mode === 'wega' ? 'none' : '';   // Wega: geen wij/zij-stand maar een teller per speler (zie showTally)
     if (m.lang && typeof setLang === 'function') try { setLang(m.lang); } catch (err) { }
-    IS_ADMIN = !!m.admin; applyAdminUi(); applyAvatars();
+    IS_ADMIN = !!m.admin; avatarMsg(m, true); applyAdminUi(); applyAvatars();
     (m.names || []).forEach((n, g) => { NAMES[g2l(g)] = n; });
     $('start').hidden = true; $('hint').classList.add('hidden'); if (SET.music) setMusic(true);
     if (m.bgs) setSharedBgs(m.bgs);
@@ -4804,6 +5403,7 @@ addEventListener('message', e => {
   } else if (m.type === 'bgs') setSharedBgs(m.bgs);
   else if (m.type === 'coins') { NET.coins = +m.n || 0; const h0 = HOLDERS.find(h => h.seat === 0); if (h0 && h0.type === 'munten') setDrink(h0, 'munten', true); }
   else if (m.type === 'state') netState(m.st);
+  else if (m.type === 'avatars') { const wasOn = avatarsOn(); avatarMsg(m, false); applyAdminUi(); if (wasOn !== avatarsOn()) applyAvatars(); }
   else if (m.type === 'chat') { const l = g2l(m.seat); if (l !== 0 || NET.spec) { sPop(); bubble(l, m.text, true); } }
 });
 if (/[?&]net=1/.test(location.search)) { $('start').hidden = true; netPost({ type: 'ready' }); }
@@ -4837,7 +5437,7 @@ renderer.domElement.addEventListener('pointerup', e => {
     if (!tHit || tHit.distance > hh.distance) return openDrinkPop(hh.object.userData.holder);
   }
   // vangnet: ligt een gespeelde steen omgekeerd op tafel, tik erop en hij draait om
-  const bHit = ray.intersectObjects(board.map(t => t.mesh))[0]?.object?.userData?.tile;
+  const bHit = ray.intersectObjects((board || []).map(t => t.mesh))[0]?.object?.userData?.tile;   // board is leeg (null) tot de eerste steen van een nieuw spel ligt
   if (bHit && isUpsideDown(bHit)) { fixFlip(bHit); return; }
   const pool = phase === 'pick' ? tiles.filter(t => t.state === 'table') : phase === 'play' ? hands[0] : [];
   const hit = ray.intersectObjects(pool.map(t => t.mesh))[0]?.object || nearestOnScreen(pool.map(t => t.mesh), e.clientX, e.clientY, reach);
@@ -4853,7 +5453,7 @@ function isUpsideDown(t) {
 function fixFlip(t) { if (t.fixing) return; t.fixing = true; sClack(.6); moveTile(t, [t.mesh.position.x, T / 2, t.mesh.position.z], t.boardQ, 480, 1.1).then(() => { t.fixing = false; }); }
 // en vanzelf: ligt een gespeelde steen een paar seconden stil omgekeerd, dan draait hij zichzelf om
 setInterval(() => {
-  if (phase !== 'play' || paused) return;
+  if (phase !== 'play' || paused || !board) return;
   board.forEach(t => {
     if (t.quaking || t.mesh.userData.flying || t.fixing || !isUpsideDown(t)) { t.badN = 0; return; }
     if ((t.badN = (t.badN || 0) + 1) >= 3) { t.badN = 0; logLine(`Vangnet: ${t.a}|${t.b} lag omgekeerd en is weer opengelegd`); fixFlip(t); }
@@ -4923,6 +5523,7 @@ renderer.setAnimationLoop(now => {
   updateOverlays(now); updateSeats(now); placeTally();
   if (studio.open) { studioFrame(now); return; }
   fadeOwnHand();   // eigen stenen doorzichtig als ze stenen op tafel verbergen
+  if (PICK_HALOS.length) updateHalos();
   // Stenen van anderen: alleen de achterkant zichtbaar, van welke kant je ook kijkt (behalve voor admins of aan het einde van de hand)
   for (const t of tiles) { const hide = (!SET.seeAll || NET.blind) && t.state === 'hand' && t.owner !== 0 && !handsRevealed, want = hide ? t.mesh.material[3] : t.faceMat; if (t.mesh.material[2] !== want) t.mesh.material[2] = want; }
   updateSmoke(now);   // rook blijft ook doorkringelen als het spel gepauzeerd is

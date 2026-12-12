@@ -7,6 +7,7 @@ import { wdb, type WdPlayer } from './api';
 export interface WdSettings {
   registration_open: boolean; online_allowed: boolean; bots_allowed: boolean; wega_enabled: boolean;
   start_coins: number; daily_bonus: number; wega_stakes: number[]; wega_claim_secs: number[];
+  avatars_for_all?: boolean;
 }
 
 export function useWegiMe() {

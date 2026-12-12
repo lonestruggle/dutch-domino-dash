@@ -8,6 +8,7 @@ export function supabaseDb(sb) {
     async settings() { return must(await sb.from('wd_settings').select('*').eq('id', 1).single()); },
     async inviteCode() { return must(await sb.from('wd_settings_secret').select('invite_code').eq('id', 1).single()).invite_code; },
     async nameTaken(name, uid) { const rows = must(await sb.from('wd_players').select('user_id,name').ilike('name', name.replace(/[%_\\]/g, c => '\\' + c))); return rows.some(r => r.user_id !== uid && r.name.trim().toLowerCase() === name.toLowerCase()); },
+    async accountName(uid) { const r = must(await sb.from('profiles').select('username').eq('user_id', uid).maybeSingle()); return r ? r.username : ''; },
     async insertPlayer(uid, name) { must(await sb.from('wd_players').insert({ user_id: uid, name })); },
     async book(uid, amount, reason, table = null, hand = null) { return must(await sb.rpc('wd_book_coins', { _uid: uid, _amount: amount, _reason: reason, _table: table, _hand: hand })); },
     async setBonusDay(uid, day, prev) {
@@ -34,9 +35,13 @@ export function supabaseDb(sb) {
     async commit(o) {
       return must(await sb.rpc('wd_commit_game', { _table: o.table, _rev: o.rev, _gid: o.gid, _hand_no: o.hand_no, _public: o.public, _secret: o.secret, _hands: o.hands, _book: o.book, _stats: o.stats, _table_patch: o.patch }));
     },
+    async watchSeen(table, uid, hidden, atIso) { must(await sb.from('wd_watchers').upsert({ table_id: table, user_id: uid, hidden, seen_at: atIso })); },
+    async watcherCount(table, sinceIso) { const r = await sb.from('wd_watchers').select('user_id', { count: 'exact', head: true }).eq('table_id', table).eq('hidden', false).gte('seen_at', sinceIso); if (r.error) throw r.error; return r.count || 0; },
+    async setAdmin(uid, on) { if (on) { const r = must(await sb.from('user_roles').select('user_id').eq('user_id', uid).eq('role', 'admin')); if (!r.length) must(await sb.from('user_roles').insert({ user_id: uid, role: 'admin' })); } else must(await sb.from('user_roles').delete().eq('user_id', uid).eq('role', 'admin')); },
     async isAdmin(uid) { return !!must(await sb.rpc('has_role', { _user_id: uid, _role: 'admin' })); },
     async adminLog(actor, action, target, details) { must(await sb.from('wd_admin_log').insert({ actor, action, target, details: details || null })); },
     async saveSettings(s, code) { must(await sb.from('wd_settings').update({ ...s, updated_at: new Date().toISOString() }).eq('id', 1)); if (code) must(await sb.from('wd_settings_secret').update({ invite_code: code }).eq('id', 1)); },
+    async setAvatar(uid, avatar) { must(await sb.from('wd_players').update({ avatar, updated_at: new Date().toISOString() }).eq('user_id', uid)); },
     async setStatus(uid, status) { must(await sb.from('wd_players').update({ status }).eq('user_id', uid)); },
     async closeIdle(beforeIso) { return must(await sb.rpc('wd_close_idle', { _before: beforeIso })); },
   };

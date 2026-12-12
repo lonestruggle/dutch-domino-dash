@@ -17,6 +17,14 @@ serve(async (req) => {
   }
 
   try {
+    // Alleen een ingelogde beheerder mag dit starten
+    const authHeader = req.headers.get('Authorization') || '';
+    const supabaseAuth = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } });
+    const { data: { user: caller } } = await supabaseAuth.auth.getUser();
+    if (!caller) return new Response(JSON.stringify({ error: 'Log eerst in.' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    const { data: callerIsAdmin } = await supabaseAuth.rpc('is_admin', { _user_id: caller.id });
+    if (!callerIsAdmin) return new Response(JSON.stringify({ error: 'Alleen voor beheerders.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
     console.log('Starting display name sync...');
 
     // Create Supabase admin client

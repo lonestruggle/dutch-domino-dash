@@ -10,6 +10,8 @@ export interface TableView {
   hand: MyHand | null;        // jouw stenen (alleen als je meespeelt)
   allHands: MyHand[] | null;  // alleen voor een beheerder die NIET meespeelt (de database bepaalt dat)
   names: Record<string, string>;
+  avatars: Record<string, Record<string, unknown> | null>;   // avatar per speler (uid)
+  avatarsAll: boolean;                                       // beheer-instelling: avatars voor iedereen
   me: WdPlayer | null;
   mySeat: number;
   loading: boolean;
@@ -19,7 +21,7 @@ export interface TableView {
 const POLL_MS = 2500, TICK_MS = 1000;
 
 export function useWegiTable(tableId: string | undefined, uid: string | undefined) {
-  const [v, setV] = useState<TableView>({ table: null, st: null, rev: -1, hand: null, allHands: null, names: {}, me: null, mySeat: -1, loading: true, missing: false });
+  const [v, setV] = useState<TableView>({ table: null, st: null, rev: -1, hand: null, allHands: null, names: {}, avatars: {}, avatarsAll: false, me: null, mySeat: -1, loading: true, missing: false });
   const alive = useRef(true), busy = useRef(false), again = useRef(false), revRef = useRef(-1);
 
   const load = useCallback(async () => {
@@ -30,11 +32,12 @@ export function useWegiTable(tableId: string | undefined, uid: string | undefine
       let tries = 0;
       do {
         again.current = false; tries++;
-        const [t, g, h, p] = await Promise.all([
+        const [t, g, h, p, cfg] = await Promise.all([
           wdb.from('wd_tables').select('*').eq('id', tableId).maybeSingle(),
           wdb.from('wd_games').select('state, rev, hand_no').eq('table_id', tableId).maybeSingle(),
           wdb.from('wd_hands').select('seat, user_id, hand_no, tiles').eq('table_id', tableId),
           wdb.from('wd_players').select('*').eq('user_id', uid).maybeSingle(),
+          wdb.from('wd_settings').select('avatars_for_all').eq('id', 1).maybeSingle(),
         ]);
         if (!alive.current) return;
         const table: WdTable | null = t.data || null;
@@ -46,14 +49,15 @@ export function useWegiTable(tableId: string | undefined, uid: string | undefine
         if (seatedNow && mineRow && mineRow.hand_no !== st!.handNo && tries < 3) { again.current = true; continue; }
         const seatsUid = (table?.seats || []).filter(Boolean).map(s => (s as { uid?: string }).uid).filter(Boolean) as string[];
         const names: Record<string, string> = {};
+        const avatars: Record<string, Record<string, unknown> | null> = {};
         if (seatsUid.length) {
-          const pn = await wdb.from('wd_players').select('user_id, name').in('user_id', seatsUid);
-          (pn.data || []).forEach((r: { user_id: string; name: string }) => { names[r.user_id] = r.name; });
+          const pn = await wdb.from('wd_players').select('user_id, name, avatar').in('user_id', seatsUid);
+          (pn.data || []).forEach((r: { user_id: string; name: string; avatar: Record<string, unknown> | null }) => { names[r.user_id] = r.name; avatars[r.user_id] = r.avatar || null; });
         }
         const mySeat = (st?.seats || table?.seats || []).findIndex(s => s && s.kind === 'human' && s.uid === uid);
         revRef.current = g.data ? g.data.rev : -1;
         setV({
-          table, st, rev: g.data ? g.data.rev : -1, names, me: p.data || null, mySeat,
+          table, st, rev: g.data ? g.data.rev : -1, names, avatars, avatarsAll: !!(cfg.data && cfg.data.avatars_for_all), me: p.data || null, mySeat,
           hand: mineRow && seatedNow ? { seat: mineRow.seat, hand_no: mineRow.hand_no, tiles: mineRow.tiles } : null,
           allHands: mySeat < 0 && rows.length > 1 ? rows.map(r => ({ seat: r.seat, hand_no: r.hand_no, tiles: r.tiles })) : null,
           loading: false, missing: !table,
