@@ -1165,6 +1165,7 @@ export type Database = {
       }
       wd_players: {
         Row: {
+          avatar: Json | null
           bonus_day: string | null
           changas: number
           coins: number
@@ -1179,6 +1180,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatar?: Json | null
           bonus_day?: string | null
           changas?: number
           coins?: number
@@ -1192,6 +1194,7 @@ export type Database = {
           wins?: number
         }
         Update: {
+          avatar?: Json | null
           bonus_day?: string | null
           changas?: number
           coins?: number
@@ -1208,6 +1211,7 @@ export type Database = {
       }
       wd_settings: {
         Row: {
+          avatars_for_all: boolean
           bots_allowed: boolean
           daily_bonus: number
           id: number
@@ -1221,6 +1225,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatars_for_all?: boolean
           bots_allowed?: boolean
           daily_bonus?: number
           id?: number
@@ -1233,6 +1238,7 @@ export type Database = {
           wega_stakes?: number[]
         }
         Update: {
+          avatars_for_all?: boolean
           bots_allowed?: boolean
           daily_bonus?: number
           id?: number
