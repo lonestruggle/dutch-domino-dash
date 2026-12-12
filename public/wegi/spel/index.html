@@ -459,6 +459,7 @@ const I18N_RULES = [
   [/^(.+?): (kop|staart) wordt verlegd \((\d+) steen\/stenen\) om ruimte te maken$/, (m, a, s, n) => `${a}: ${trDir(s)} is moved (${n} tile${n > 1 ? 's' : ''}) to make room`],
   [/^(.+?): de hele rij wordt opnieuw neergelegd om ruimte te maken$/, '$1: the whole line is laid out again to make room'],
   [/^(.+?): de rij schuift op om ruimte te maken$/, '$1: the line shifts to make room'],
+  [/^Je stenen zijn gelijkgezet met de server \((.+)\)$/, 'Your tiles were synced with the server ($1)'],
   [/^LET OP: (.+) past wel, maar er is geen ruimte, ook niet na schuiven \((.+)\)$/, 'NOTE: $1 fits, but there is no room, not even after shifting ($2)'],
   [/^Drankje en asbak voor (.+)$/, 'Drink and ashtray for $1'],
   [/^(?:Test c|C)hanga-feest: (.+)$/, (m, s) => `Changa celebration: ${Tr(s)}`],
@@ -3468,6 +3469,8 @@ function logLine(txt, cls) {
 function whyPass(seat) {
   const h = hands[seat];
   if (!ends) return 'heeft de openingssteen niet';
+  // online ken je de stenen van anderen niet (die zijn op tafel maar ingevuld): dan niets over hun hand zeggen
+  if (NET.on && seat !== 0 && !(NET.st && NET.st.dealt && NET.st.dealt[l2g(seat)])) return `geen passende steen (open: ${ends.L.v} en ${ends.R.v})`;
   const fit = h.filter(t => ['L', 'R'].some(sd => t.a === ends[sd].v || t.b === ends[sd].v));
   const open = `open: ${ends.L.v} en ${ends.R.v}`;
   if (!fit.length) return `geen passende steen (${open}; hand: ${h.map(tileTxt).join(' ')})`;
@@ -3658,8 +3661,9 @@ async function humanPick(t) {
 }
 $('autoPick').onclick = async () => {
   while (hands[0].length < HAND_N()) {
-    const free = tiles.filter(t => t.state === 'table'); if (!free.length) break;
-    await humanPick(free[Math.floor(Math.random() * free.length)]);
+    const free = tiles.filter(t => t.state === 'table' && !t.reserved); if (!free.length) break;
+    const mine = NET.on && NET.pickWant && NET.pickWant[0] ? NET.pickWant[0].filter(t => t.state === 'table' && !t.reserved) : [];   // online: gewoon je eigen stenen (geen onnodige ruil)
+    await humanPick(mine.length ? mine[Math.floor(Math.random() * mine.length)] : free[Math.floor(Math.random() * free.length)]);
   }
 };
 
@@ -4923,6 +4927,7 @@ async function playRound() {
   let netIdx = 0; lastLaid = null;
   while (true) {
     setActivePlate(current);
+    if (NET.on && current === 0) netFixMyHand();
     const moves = legalMoves(current);
     let move = null;
     if (NET.on) {   // online: de zetten komen van de tafel (de server-host), jij kiest zelf je eigen zet
@@ -5205,6 +5210,20 @@ function netAlign(l, a, b, keep) {
   swapFaces(x, y); return true;
 }
 // Einde hand: de open handen van de server op de juiste plekken
+// Vangnet: je eigen stenen op tafel moeten precies die van de server zijn (wat je kreeg, min wat je legde).
+// Wijkt er iets af (bijv. een ruil die de server wel deed maar waarvan het antwoord te laat kwam), dan wordt het gelijkgezet.
+function netFixMyHand() {
+  if (!NET.on || NET.spec || !NET.st || NET.st.handNo !== NET.hand) return;
+  const me = l2g(0), dl = NET.st.dealt && NET.st.dealt[me]; if (!Array.isArray(dl) || !hands[0]) return;
+  const gone = (NET.st.moves || []).filter(m => m.s === me && (m.t === 'p' || m.t === 'f')).map(m => [m.a, m.b]);
+  const want = dl.filter(([a, b]) => !gone.some(([c, e]) => (a === c && b === e) || (a === e && b === c)));
+  if (want.length !== hands[0].length) return;   // nog bezig met pakken of leggen: later
+  const wrong = hands[0].filter(t => !want.some(([a, b]) => sameT(t, a, b)));
+  const missing = want.filter(([a, b]) => !hands[0].some(t => sameT(t, a, b)));
+  if (!wrong.length || wrong.length !== missing.length) return;
+  wrong.forEach((w, i) => { const [a, b] = missing[i], x = tiles.find(t => sameT(t, a, b)); if (x && x.state !== 'board') swapFaces(x, w); });
+  logLine(`Je stenen zijn gelijkgezet met de server (${missing.map(([a, b]) => a + '|' + b).join(', ')})`);
+}
 function netAlignAll(rev) {
   if (!Array.isArray(rev)) return;
   [0, 1, 2, 3].forEach(l => {
@@ -5251,7 +5270,7 @@ async function pickPhaseNet() {
   let peek = WEGA() && SET.seeAll && !NET.blind;
   NET.choose = false;
   if (WEGA() && SET.seeAll && IS_ADMIN && !NET.spec && NET.blind) {
-    const r = await netAsk({ type: 'peekDeal', hand: NET.hand });
+    const r = await netAsk({ type: 'peekDeal', hand: NET.hand }, 15000);
     if (r && r.ok && r.hand === NET.hand && Array.isArray(r.dealt)) {
       [1, 2, 3].forEach(l => { const g = l2g(l); if (Array.isArray(r.dealt[g])) NET.pickWant[l] = r.dealt[g].map(tOf).filter(Boolean); });
       peek = true; NET.choose = true;
@@ -5290,6 +5309,7 @@ async function pickPhaseNet() {
     const dd = netHandData(NET.hand), spot = POT_SPOTS().find(potClear) || POT_SPOTS()[0];
     await Promise.all(ACT().map(s => flyCoins(seatSpot(s), spot, 3, s * 120)));
     updatePot(dd && dd.pot || 0); talApply(p => p.to === 'pot');
+    netFixMyHand();
     if (!NET.spec) netPost({ type: 'picked', hand: NET.hand });   // het afroepen kan beginnen als iedereen klaar is
   }
 }
@@ -5316,7 +5336,7 @@ async function netTake(l, clicked) {
     if (owner !== undefined && humanL(owner)) { status(`Die steen is van ${NAMES[owner]}: kies een andere`); sTick(); return; }
     const give = NET.pickWant[0].find(t => t.state === 'table' && !t.reserved); if (!give) return;
     clicked.reserved = give.reserved = true;
-    const r = await netAsk({ type: 'choose', hand: NET.hand, take: [clicked.a, clicked.b], give: [give.a, give.b] });
+    const r = await netAsk({ type: 'choose', hand: NET.hand, take: [clicked.a, clicked.b], give: [give.a, give.b] }, 20000);   // de server kan even nodig hebben (koude start)
     clicked.reserved = give.reserved = false;
     if (!r || !r.ok) { status((r && r.error) || 'Kiezen lukte niet'); return; }
     NET.pickWant[0][NET.pickWant[0].indexOf(give)] = clicked;
