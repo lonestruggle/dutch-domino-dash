@@ -349,7 +349,7 @@ const Game = (() => {
    - Passen: je betaalt het pasgeld (hooguit de helft van de potprijs) aan wie het laatst legde; ligt er pas één steen, dan dubbel.
    - Foute zet (steen die niet past): je verliest de hand, de pot gaat terug en je betaalt elke andere speler de potprijs.
    - Uitgaan: je pakt de pot. Changa: je pakt de pot en iedereen betaalt je nog een keer de potprijs (dus dubbel).
-   - Vast: de speler met de minste ogen pakt de pot; gelijk = de pot gaat terug.
+   - Vast: de speler met de minste ogen pakt de pot; hebben meerdere spelers evenveel (de minste) ogen, dan wordt de pot onder hen verdeeld.
    - Bots doen gewoon mee met betalen en de pot (dat zie je op tafel), maar het is niet officieel: met een bot win of verlies je niets.
      Elke betaling heeft 'amt' (wat je ziet) en 'real' (wat echt van je saldo gaat; 0 als er een bot bij betrokken is). */
 const Wega = (() => {
@@ -384,14 +384,14 @@ const Wega = (() => {
   function deal(st) {
     if (st.official === undefined) st.official = official(st); if (!st.tally) st.tally = [0, 0, 0, 0];
     const d = shuffle(deck());
-    if (st.dealt) st.prev = { handNo: st.handNo, dealt: st.dealt, moves: st.moves || [], starter: st.starter, startTile: st.startTile, result: st.result, potWinner: st.potWinner, pays: st.pays, tallyStart: st.tallyStart };
+    if (st.dealt) st.prev = { handNo: st.handNo, dealt: st.dealt, moves: st.moves || [], starter: st.starter, startTile: st.startTile, result: st.result, potWinner: st.potWinner, potSplit: st.potSplit, pays: st.pays, tallyStart: st.tallyStart };
     const on = act(st); let k = 0;
     st.hands = [0, 1, 2, 3].map(s => on.includes(s) ? d.slice(5 * k, 5 * ++k) : []);
     st.closed = d.slice(5 * k).map(t => [t.a, t.b]);
     st.dealt = st.hands.map(h => h.map(t => [t.a, t.b])); st.moves = [];
     st.line = []; st.ends = null; st.passes = 0; st.played = []; st.voids = [[], [], [], []];
     st.handNo += 1; st.phase = 'claim'; st.result = null; st.last = null; st.turn = -1; st.starter = null; st.startTile = null;
-    st.callIdx = 0; st.callAt = null; st.dealtAt = Date.now(); st.picked = []; st.missed = []; st.pays = []; st.lastPlayer = null; st.pot = 0; st.potFrom = []; st.potWinner = undefined; st.tallyStart = st.tally.slice();
+    st.callIdx = 0; st.callAt = null; st.dealtAt = Date.now(); st.picked = []; st.missed = []; st.pays = []; st.lastPlayer = null; st.pot = 0; st.potFrom = []; st.potWinner = undefined; st.potSplit = undefined; st.tallyStart = st.tally.slice();
     act(st).forEach(s => { rec(st, { from: s, to: 'pot', amt: st.stake, real: st.official ? st.stake : 0, why: 'inleg pot', bot: !st.official }); st.pot += st.stake; st.potFrom.push(s); });   // ook bots leggen in (niet officieel)
     st.log = [`Hand ${st.handNo}: er wordt afgeroepen…`].concat(st.log).slice(0, 6);
     return st;
@@ -399,12 +399,21 @@ const Wega = (() => {
   const called = st => CALLS[st.callIdx] || null;
   const holderOf = (st, a, b) => st.hands.findIndex(h => h.some(t => same(t, a, b)));
   const human = (st, s) => !!(st.seats[s] && st.seats[s].kind === 'human');
-  // de pot naar de winnaar (is dat een bot, dan krijgt iedereen zijn inleg terug); null = pot terug naar iedereen
+  // de pot naar de winnaar; null = pot terug naar iedereen
   function takePot(st, seat) {
     if (!st.pot) return;
     if (seat !== null) rec(st, { from: 'pot', to: seat, amt: st.pot, real: st.official ? st.pot : 0, why: 'pot gewonnen', bot: !st.official });
     else st.potFrom.forEach(s => rec(st, { from: 'pot', to: s, amt: st.stake, real: st.official ? st.stake : 0, why: 'inleg terug', bot: !st.official }));
     st.potWinner = seat; st.pot = 0;
+  }
+  // gelijk bij vast: de pot wordt verdeeld onder wie evenveel (de minste) ogen heeft. Gaat het niet precies op,
+  // dan krijgen de eersten (in stoelvolgorde) elk 1 coin extra, zodat er niets overblijft.
+  const andList = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' en ' + a[a.length - 1] : a.join('');
+  function splitPot(st, seats) {
+    const pot = st.pot, n = seats.length, per = Math.floor(pot / n), rest = pot - per * n, shares = seats.map((s, i) => per + (i < rest ? 1 : 0));
+    seats.forEach((s, i) => { if (shares[i] > 0) rec(st, { from: 'pot', to: s, amt: shares[i], real: st.official ? shares[i] : 0, why: 'pot gedeeld', bot: !st.official }); });
+    st.potWinner = null; st.potSplit = seats.slice(); st.pot = 0;
+    return shares;
   }
   function pay(st, from, to, mult, why, base) {
     if (from === to) return;
@@ -505,7 +514,10 @@ const Wega = (() => {
     if (st.lastPlayer !== null && st.lastPlayer !== seat) pay(st, seat, st.lastPlayer, st.line.length === 1 ? 2 : 1, st.line.length === 1 ? 'pas (dubbel)' : 'pas', st.passFee);
     if (st.passes >= act(st).length) {
       const on = act(st), pp = st.hands.map((h, s) => on.includes(s) ? pips(h) : null), m = Math.min(...on.map(s => pp[s])), who = on.filter(s => pp[s] === m);
-      if (who.length > 1) { takePot(st, null); st.result = { kind: 'gelijk', pips: pp, text: `Vast! ${who.map(s => name(st, s)).join(' en ')} hebben evenveel ogen (${m}): niemand wint, de pot gaat terug.` }; }
+      if (who.length > 1) {
+        const potWas = st.pot, shares = splitPot(st, who), same = shares.every(x => x === shares[0]);
+        st.result = { kind: 'gelijk', seats: who, pips: pp, text: `Vast! ${andList(who.map(s => name(st, s)))} hebben evenveel ogen (${m}): de pot (${potWas}) wordt verdeeld, ${same ? `ieder krijgt ${shares[0]}` : who.map((s, i) => `${name(st, s)} ${shares[i]}`).join(', ')}.` };
+      }
       else { st.won[who[0]] += 1; const potWas = st.pot; takePot(st, who[0]); st.result = { kind: 'vast', seat: who[0], pips: pp, text: `Vast! ${name(st, who[0])} heeft de minste ogen (${m}) en pakt de pot (${potWas}).` }; }
       return end(st);
     }

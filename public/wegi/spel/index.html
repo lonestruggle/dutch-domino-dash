@@ -25,6 +25,7 @@ body{background:#1b1430}
 #score b{color:var(--gold);font-size:22px}
 .talc{position:fixed;left:0;top:0;z-index:6;display:flex;align-items:center;gap:8px;padding:3px 10px;border-radius:12px;font-weight:700;font-size:13px;pointer-events:none;background:rgba(12,16,26,.78)}.talc[hidden]{display:none}.talc b{font-size:16px;color:#e8e8e8}.talc b.up{color:#6fe08a}.talc b.dn{color:#ff8a7a}.talc.me{color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}@media(max-width:480px){.talc{font-size:11px;padding:2px 8px;gap:6px}.talc b{font-size:13px}}
 #nextBtn.urgent{animation:urg .8s ease-in-out infinite alternate}@keyframes urg{to{filter:brightness(1.25);transform:scale(1.04)}}
+[hidden]{display:none!important}   /* verborgen is verborgen, ook als een element zelf display:flex heeft (zoals het Klaar-venster) */
 #rgate{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 22px;border-radius:20px;text-align:center;max-width:92vw}#rgate[hidden]{display:none}#rgate b{font-size:20px}#rgate span{font-size:13px;opacity:.85}#rgate button{min-width:180px;padding:12px 26px;border-radius:16px;border:0;font-weight:800;font-size:19px;font-family:inherit;background:linear-gradient(#ffd34a,#f0a51c);color:#2b1a00;cursor:pointer;box-shadow:0 5px 0 #a8700c}#rgate button:disabled{background:#3a4a3a;color:#9fe0a8;box-shadow:none;cursor:default}
 #score.tally{gap:12px;font-size:14px;flex-wrap:wrap;max-width:calc(100% - 140px)}#score.tally b{font-size:17px;color:#e8e8e8}#score.tally b.up{color:#6fe08a}#score.tally b.dn{color:#ff8a7a}#score.tally .me{color:var(--gold)}#score.tally .oef{font-size:11px;opacity:.7;align-self:center;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:1px 6px}
 #tools{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:6px;padding:5px}
@@ -171,7 +172,26 @@ body{background:#1b1430}
 .card h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin-bottom:8px}
 .card p{font-size:16px;opacity:.88;margin-bottom:18px}
 .card small{display:block;margin-top:14px;font-size:13px;opacity:.7}
-#loading{position:fixed;inset:0;z-index:30;display:grid;place-items:center;font-size:18px;background:#1b1430}
+/* laadscherm: dezelfde dominofoto als de rest van de site, met een rij stenen die als domino-effect omvalt */
+#loading{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0d0b12;overflow:hidden;transition:opacity .6s ease}
+#loading.hidden{display:flex!important;opacity:0;pointer-events:none}
+#loading .ld-bg{position:absolute;inset:-30px;background:url('/lovable-uploads/c7e39ae4-84d3-4fb2-a05f-4ea95a7010d7.png') center/cover;filter:blur(10px) brightness(.38);transform:scale(1.08);animation:ldZoom 18s ease-in-out infinite alternate}
+#loading .ld-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 24px;text-align:center}
+#loading .ld-logo{font-size:clamp(30px,8vw,46px);font-weight:800;letter-spacing:.5px;text-shadow:0 3px 18px rgba(0,0,0,.6)}
+#loading .ld-logo span{color:#f5a524}
+#loading .ld-row{display:flex;align-items:flex-end;gap:14px;height:86px;padding:0 10px;transform:translateX(-22px)}
+#loading .ld-t{width:34px;height:68px;border-radius:7px;background:linear-gradient(160deg,#fffdf6,#ece4d2);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 -2px 0 rgba(0,0,0,.08);display:grid;grid-template-rows:1fr 1fr;padding:3px;transform-origin:100% 100%;animation:ldFall 3.2s cubic-bezier(.5,0,.75,0) infinite;position:relative}
+#loading .ld-t::after{content:'';position:absolute;left:5px;right:5px;top:50%;height:1.5px;background:#b9ad95;transform:translateY(-50%)}
+#loading .ld-h{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center}
+#loading .ld-h i{width:6px;height:6px;border-radius:50%;background:#1e1a22}
+#loading .ld-msg{font-size:18px;font-weight:700;opacity:.95}
+#loading .ld-bar{width:min(260px,70vw);height:6px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+#loading .ld-bar b{display:block;height:100%;width:35%;border-radius:6px;background:linear-gradient(90deg,#f5a524,#ffcf6b);animation:ldBar 1.4s ease-in-out infinite}
+#loading .ld-tip{max-width:420px;font-size:14px;opacity:.75;min-height:2.6em;transition:opacity .4s}
+@keyframes ldFall{0%,12%{transform:rotate(0)}22%,78%{transform:rotate(68deg)}90%,100%{transform:rotate(0)}}
+@keyframes ldBar{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+@keyframes ldZoom{from{transform:scale(1.08)}to{transform:scale(1.16) translate(-1%,1%)}}
+@media (prefers-reduced-motion:reduce){#loading .ld-t,#loading .ld-bg,#loading .ld-bar b{animation:none}}
 .hidden{display:none!important}
 @media(max-width:600px){#score{font-size:13px;gap:10px}#score b{font-size:18px}#tools button{padding:6px 8px;font-size:13px}#status{font-size:16px}}
 @media(max-width:480px){#score{padding:4px 10px;gap:8px}#tools{gap:2px;padding:3px;left:auto;max-width:calc(100% - 128px);overflow-x:auto}#tools button{padding:5px 6px;min-height:38px;font-size:16px}#autoPick{font-size:14px;padding:6px 14px;min-height:36px}}
@@ -181,7 +201,18 @@ body{background:#1b1430}
 </style>
 </head>
 <body>
-<div id="loading">3D-tafel laden…</div>
+<div id="loading"><div class="ld-bg"></div><div class="ld-in"><div class="ld-logo">Wegi <span>Domino</span></div><div class="ld-row"><div class="ld-t" style="animation-delay:0.00s"><div class="ld-h"><i></i><span></span><i></i><i></i><span></span><i></i><i></i><span></span><i></i></div><div class="ld-h"><i></i><span></span><i></i><i></i><span></span><i></i><i></i><span></span><i></i></div></div><div class="ld-t" style="animation-delay:0.14s"><div class="ld-h"><i></i><span></span><span></span><span></span><i></i><span></span><span></span><span></span><i></i></div><div class="ld-h"><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i></div></div><div class="ld-t" style="animation-delay:0.28s"><div class="ld-h"><i></i><span></span><span></span><span></span><span></span><span></span><span></span><span></span><i></i></div><div class="ld-h"><i></i><span></span><i></i><span></span><span></span><span></span><i></i><span></span><i></i></div></div><div class="ld-t" style="animation-delay:0.42s"><div class="ld-h"><span></span><span></span><span></span><span></span><i></i><span></span><span></span><span></span><span></span></div><div class="ld-h"><i></i><span></span><i></i><i></i><span></span><i></i><i></i><span></span><i></i></div></div><div class="ld-t" style="animation-delay:0.56s"><div class="ld-h"><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i></div><div class="ld-h"><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i></div></div><div class="ld-t" style="animation-delay:0.70s"><div class="ld-h"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="ld-h"><i></i><span></span><span></span><span></span><i></i><span></span><span></span><span></span><i></i></div></div></div><div class="ld-msg" id="ldMsg">Tafel klaarzetten…</div><div class="ld-bar"><b></b></div><div class="ld-tip" id="ldTip"></div></div></div>
+<script>
+(function () {   // laadscherm: taal en wisselende tips (draait meteen, nog voor de 3D-tafel er is)
+  var lang = 'nl'; try { lang = (JSON.parse(localStorage.getItem('wegi3d_set') || '{}').lang) || ((navigator.language || '').toLowerCase().indexOf('nl') === 0 ? 'nl' : 'en'); } catch (e) {}
+  var T = lang === 'en'
+    ? { msg: 'Setting up the table…', tips: ['Tip: tap a tile twice to flip its numbers.', 'Changa: your last tile fits both ends. In Wega di sen everyone then pays you again.', 'In Wega di sen, the pot is split when players tie with the fewest pips.', 'Mega slam: you get three per game. Use them well!', 'Blocked? The player with the fewest pips wins the hand.'] }
+    : { msg: 'Tafel klaarzetten…', tips: ['Tip: tik twee keer op een steen om de getallen om te draaien.', 'Changa: je laatste steen past aan beide kanten. Bij Wega di sen betaalt iedereen je dan nog een keer.', 'Bij Wega di sen wordt de pot verdeeld als spelers gelijk eindigen met de minste ogen.', 'Mega-klap: je hebt er drie per spel. Gebruik ze goed!', 'Vast? Wie de minste ogen heeft, wint de hand.'] };
+  var m = document.getElementById('ldMsg'), tip = document.getElementById('ldTip'), i = Math.floor(Math.random() * T.tips.length);
+  m.textContent = T.msg; tip.textContent = T.tips[i];
+  var iv = setInterval(function () { var el = document.getElementById('loading'); if (!el || el.classList.contains('hidden')) { clearInterval(iv); return; } tip.style.opacity = 0; setTimeout(function () { i = (i + 1) % T.tips.length; tip.textContent = T.tips[i]; tip.style.opacity = .75; }, 400); }, 3600);
+})();
+</script>
 <canvas id="sky"></canvas>
 <canvas id="c"></canvas>
 
@@ -317,7 +348,7 @@ const NAMES = ['Jij', 'Rechts', 'Partner', 'Links'];
    Alle Nederlandse teksten in beeld (knoppen, meldingen, logboek, gedachtewolkjes) worden in het Engels getoond
    als de taal op English staat. Vaste zinnen via een woordenlijst, zinnen met namen of getallen via patronen. */
 const I18N_DICT = {
-  '3D-tafel laden…': 'Loading 3D table…', 'Wij': 'Us', 'Zij': 'Them', 'Standaard': 'Default', 'Hoog': 'High', 'Boven': 'Top',
+  '3D-tafel laden…': 'Loading 3D table…', 'Tafel klaarzetten…': 'Setting up the table…', 'Wij': 'Us', 'Zij': 'Them', 'Standaard': 'Default', 'Hoog': 'High', 'Boven': 'Top',
   'Pak automatisch': 'Pick automatically', 'Normaal': 'Normal', 'Slam': 'Slam', 'Glijden': 'Slide', 'of': 'or',
   'Sleep om rond te kijken · knijp of scroll om te zoomen': 'Drag to look around · pinch or scroll to zoom',
   'Speelbaar voorbeeld van de nieuwe tafel. Je speelt met je partner (boven) tegen twee bots. Na het schudden pak je zelf je 7 stenen.': 'Playable preview of the new table. You play with your partner (top) against two bots. After shuffling you pick your own 7 tiles.',
@@ -382,6 +413,8 @@ const I18N_RULES = [
   [/^(.+) gaat uit en pakt de pot \((\d+)\)\.$/, '$1 goes out and takes the pot ($2).'],
   [/^(\d\|\d) past niet\.$/, "$1 doesn't fit."],
   [/^(.+) hebben evenveel ogen \((\d+)\): niemand wint, de pot gaat terug\.$/, (m, a, b) => `${a.replace(/ en /g, ' and ')} have the same number of pips (${b}): nobody wins, the pot is returned.`],
+  [/^(.+) hebben evenveel ogen \((\d+)\): de pot \((\d+)\) wordt verdeeld, ieder krijgt (\d+)\.$/, (m, a, b, c, d) => `${a.replace(/ en /g, ' and ')} have the same number of pips (${b}): the pot (${c}) is split, each gets ${d}.`],
+  [/^(.+) hebben evenveel ogen \((\d+)\): de pot \((\d+)\) wordt verdeeld, (.+)\.$/, (m, a, b, c, d) => `${a.replace(/ en /g, ' and ')} have the same number of pips (${b}): the pot (${c}) is split: ${d}.`],
   [/^(.+) heeft de minste ogen \((\d+)\) en pakt de pot \((\d+)\)\.$/, '$1 has the fewest pips ($2) and takes the pot ($3).'],
   [/^(.+) verlaat het spel en betaalt iedereen (\d+); de pot gaat terug\.$/, '$1 leaves the game and pays everyone $2; the pot is returned.'],
   [/^(.+) verlaat het spel en betaalt iedereen (\d+)\.$/, '$1 leaves the game and pays everyone $2.'],
@@ -1700,6 +1733,11 @@ function flyCoins(from, to, n = 3, delay = 0) {   // from/to: [x, z]
         .then(() => { scene.remove(c); sClink && sClink(); if (++done === n) res(); });
     }, i * 110));
   }, delay));
+}
+async function potSplitTo(seats) {   // gelijk bij vast: de pot wordt verdeeld, een deel naar ieder van hen
+  const g = potG; if (!g) return; potG = null; potSpot = null; potAmt = 0;
+  const a = [g.position.x, g.position.z]; seats.forEach((s, i) => flyCoins(a, seatSpot(s), 4, i * 160));
+  await tween(600, k => g.scale.setScalar(1 - k * .95), easeIO); scene.remove(g);
 }
 async function potToWinner(seat) {   // de winnaar pakt de pot; bij null gaat hij terug (verdwijnt)
   const g = potG; if (!g) return; potG = null; potSpot = null; potAmt = 0;
@@ -4962,7 +5000,7 @@ async function endRound(winnerSeat, changa, kind) {
   let team, pts = 1, title, text;
   if (WEGA()) {   // Wega di sen: ieder voor zich, om coins. De uitslag (wie betaalt wie) komt van de site
     const d = netHandData(NET.hand), r = d && d.result;
-    potToWinner(d && d.potWinner !== null && d.potWinner !== undefined ? g2l(d.potWinner) : null);
+    if (d && d.potSplit && d.potSplit.length) potSplitTo(d.potSplit.map(g2l)); else potToWinner(d && d.potWinner !== null && d.potWinner !== undefined ? g2l(d.potWinner) : null);
     if ((kind === 'fout' || kind === 'gemist' || kind === 'weg') && winnerSeat !== null) ACT().forEach(o => { if (o !== winnerSeat) flyCoins(seatSpot(winnerSeat), seatSpot(o), 3, 300 + o * 150); });   // de overtreder betaalt iedereen
     else if (changa && winnerSeat !== null) ACT().forEach(o => { if (o !== winnerSeat) flyCoins(seatSpot(o), seatSpot(winnerSeat), 3, 900 + o * 150); });   // changa: iedereen betaalt nog een keer
     title = kind === 'weg' ? (r && /stopt/.test(r.text) ? 'Spel gestopt' : 'Speler weg') : kind === 'gemist' ? 'Niet opgelet!' : kind === 'fout' ? 'Foute zet!' : winnerSeat === null ? (r && r.kind === 'gelijk' ? 'Vast: gelijk' : 'Vast!') : changa ? 'Changa!' : 'Domino!';
@@ -5146,7 +5184,7 @@ function showTally() {
 function sizeTally() { placeTally(); }
 const esc3 = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function netPost(m) { try { parent.postMessage(Object.assign({ wegi: 1 }, m), '*'); } catch (e) { } }
-function netHandData(h) { const st = NET.st; if (!st) return null; if (st.handNo === h) return { dealt: st.dealt, moves: st.moves || [], starter: st.starter, startTile: st.startTile, result: st.result, pot: st.pot, potWinner: st.potWinner, potFrom: st.potFrom, pays: st.pays, tallyStart: st.tallyStart, waitReady: st.waitReady, readyS: st.readyS || [], dealtCounts: st.dealtCounts, revealed: st.revealed }; if (st.prev && st.prev.handNo === h) return st.prev; return null; }
+function netHandData(h) { const st = NET.st; if (!st) return null; if (st.handNo === h) return { dealt: st.dealt, moves: st.moves || [], starter: st.starter, startTile: st.startTile, result: st.result, pot: st.pot, potWinner: st.potWinner, potSplit: st.potSplit, potFrom: st.potFrom, pays: st.pays, tallyStart: st.tallyStart, waitReady: st.waitReady, readyS: st.readyS || [], dealtCounts: st.dealtCounts, revealed: st.revealed }; if (st.prev && st.prev.handNo === h) return st.prev; return null; }
 function sameT(t, a, b) { return (t.a === a && t.b === b) || (t.a === b && t.b === a); }
 function swapFaces(x, y) {
   if (x === y) return;
@@ -5320,7 +5358,7 @@ renderer.domElement.addEventListener('pointerup', e => {
     if (!tHit || tHit.distance > hh.distance) return openDrinkPop(hh.object.userData.holder);
   }
   // vangnet: ligt een gespeelde steen omgekeerd op tafel, tik erop en hij draait om
-  const bHit = ray.intersectObjects(board.map(t => t.mesh))[0]?.object?.userData?.tile;
+  const bHit = ray.intersectObjects((board || []).map(t => t.mesh))[0]?.object?.userData?.tile;   // board is leeg (null) tot de eerste steen van een nieuw spel ligt
   if (bHit && isUpsideDown(bHit)) { fixFlip(bHit); return; }
   const pool = phase === 'pick' ? tiles.filter(t => t.state === 'table') : phase === 'play' ? hands[0] : [];
   const hit = ray.intersectObjects(pool.map(t => t.mesh))[0]?.object || nearestOnScreen(pool.map(t => t.mesh), e.clientX, e.clientY, reach);
@@ -5336,7 +5374,7 @@ function isUpsideDown(t) {
 function fixFlip(t) { if (t.fixing) return; t.fixing = true; sClack(.6); moveTile(t, [t.mesh.position.x, T / 2, t.mesh.position.z], t.boardQ, 480, 1.1).then(() => { t.fixing = false; }); }
 // en vanzelf: ligt een gespeelde steen een paar seconden stil omgekeerd, dan draait hij zichzelf om
 setInterval(() => {
-  if (phase !== 'play' || paused) return;
+  if (phase !== 'play' || paused || !board) return;
   board.forEach(t => {
     if (t.quaking || t.mesh.userData.flying || t.fixing || !isUpsideDown(t)) { t.badN = 0; return; }
     if ((t.badN = (t.badN || 0) + 1) >= 3) { t.badN = 0; logLine(`Vangnet: ${t.a}|${t.b} lag omgekeerd en is weer opengelegd`); fixFlip(t); }

@@ -633,7 +633,10 @@
     "kijkersMv": "{{n}} kijken mee",
     "onzichtbaar": "Onzichtbaar meekijken",
     "zichtbaar": "Zichtbaar meekijken",
-    "magNietKijken": "Aan deze tafel mag niemand meekijken."
+    "magNietKijken": "Aan deze tafel mag niemand meekijken.",
+    "modeKlassiek": "Twee tegen twee, om punten.",
+    "modeWega": "Ieder voor zich, om coins.",
+    "botsNiveau": "Niveau van de bots"
   },
   "wegiBeheer": {
     "geenToegang": "Alleen voor beheerders.",

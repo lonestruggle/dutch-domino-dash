@@ -633,7 +633,10 @@
     "kijkersMv": "{{n}} watching",
     "onzichtbaar": "Watch invisibly",
     "zichtbaar": "Watch visibly",
-    "magNietKijken": "Nobody may watch at this table."
+    "magNietKijken": "Nobody may watch at this table.",
+    "modeKlassiek": "Two against two, for points.",
+    "modeWega": "Everyone for themselves, for coins.",
+    "botsNiveau": "Bot level"
   },
   "wegiBeheer": {
     "geenToegang": "Admins only.",
