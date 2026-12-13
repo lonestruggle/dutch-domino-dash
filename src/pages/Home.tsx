@@ -16,7 +16,7 @@ import { isInstalledApp } from '@/lib/install';
 import { OnlineBadge } from '@/lib/wegi/online';
 
 // Homepagina in dezelfde stijl als de lobby: foto met een lichte laag, grote knoppen.
-// Taal en uitloggen zitten in het menu rechtsboven. Beheer zie je alleen als beheerder.
+// Taal en uitloggen zitten in het menu rechtsboven. Beheer zie je alleen als beheerder of moderator.
 const nlDay = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
 const fmt = (n: number) => new Intl.NumberFormat('nl-NL').format(n);
 
@@ -28,7 +28,7 @@ export default function Home() {
   const lang = (i18n.resolvedLanguage || i18n.language || 'nl').slice(0, 2);
   const { trackPageView } = useAnalytics();
   const { signOut, isAuthenticated } = useAuth();
-  const { user, me, admin, reload, settings } = useWegiMe();
+  const { user, me, admin, mod, reload, settings } = useWegiMe();
   const [username, setUsername] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -171,7 +171,7 @@ export default function Home() {
                   <span className="text-[15px] font-bold">{t('home.profiel')}</span>
                   <span className="text-[13px] text-white/70">{t('home.profielSub')}</span>
                 </Link>
-                {admin ? (
+                {admin || mod ? (
                   <Link to="/wegi/beheer" className="flex min-h-[108px] flex-col gap-2 rounded-2xl border border-orange-400/50 bg-orange-500/15 p-4 text-white hover:bg-orange-500/25">
                     <Shield className="h-6 w-6 text-orange-400" aria-hidden />
                     <span className="text-[15px] font-bold">{t('home.beheer')}</span>

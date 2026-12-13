@@ -170,7 +170,6 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
   const tb = v.table!, st = v.st!, me = v.mySeat;
   const frame = useRef<HTMLIFrameElement>(null), ready = useRef(false), lastSent = useRef('');
   const vr = useRef(v); vr.current = v;
-  const chan = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   const post = useCallback((m: Record<string, unknown>) => {
     const w = frame.current?.contentWindow; if (w && ready.current) w.postMessage({ wegi: 1, ...m }, window.location.origin);
@@ -210,7 +209,7 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
         const f = frameState(s, cur.mySeat, cur.hand, cur.allHands);
         post({ type: 'init', lang, admin, blind: !(cur.mySeat < 0 && cur.allHands), mySeat: cur.mySeat, ...avatarMsg(s, cur),
           names: s.seats.map(x => seatName(x, cur.names)), empty: s.seats.map(x => !x),
-          target: s.target, mode: s.mode, stake: s.stake || 0, coins: cur.me ? cur.me.coins : 0, st: f || undefined });
+          target: s.target, mode: s.mode, stake: s.stake || 0, coins: cur.me ? cur.me.coins : 0, limits: cur.limits, st: f || undefined });
         return;
       }
       if (m.type === 'avatar' && cur.mySeat >= 0) {   // je eigen avatar bewaren, zodat iedereen hem ziet
@@ -233,20 +232,29 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
       else if (m.type === 'next') act({ type: 'next' });
       else if (m.type === 'picked' && m.hand === s.handNo) act({ type: 'picked' });
       else if (m.type === 'again') nav('/wegi');
-      else if (m.type === 'chat' && chan.current) chan.current.send({ type: 'broadcast', event: 'chat', payload: { seat: cur.mySeat, text: String(m.text).slice(0, 40) } });
+      else if (m.type === 'chat') wegi('emote', { table: tb.id, text: String(m.text).slice(0, 40) }).catch((e) => toast.error((e as Error).message));
     };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
   }, [act, post, lang, admin, nav, tb.id]);
 
-  // emoji's van anderen (los van de spelstand)
+  // emotes en praatjes: de server schrijft ze weg (na controle), iedereen die de tafel mag zien krijgt ze live
   useEffect(() => {
-    const c = supabase.channel('wegi-chat-' + tb.id).on('broadcast', { event: 'chat' }, ({ payload }) => {
-      if (payload && typeof payload.seat === 'number') post({ type: 'chat', seat: payload.seat, text: String(payload.text || '').slice(0, 40) });
+    const c = supabase.channel('wegi-chat-' + tb.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wd_chat', filter: `table_id=eq.${tb.id}` }, ({ new: row }) => {
+      const r = row as { seat?: number; text?: string };
+      if (r && typeof r.seat === 'number') post({ type: 'chat', seat: r.seat, text: String(r.text || '').slice(0, 40) });
     }).subscribe();
-    chan.current = c;
-    return () => { supabase.removeChannel(c); chan.current = null; };
+    return () => { supabase.removeChannel(c); };
   }, [tb.id, post]);
+  // wat jij mag (chat, emotes, Slam/Mega/Glijden): bij elke wijziging naar de 3D-tafel
+  const limKey = JSON.stringify(v.limits);
+  useEffect(() => { post({ type: 'limits', limits: vr.current.limits }); }, [limKey, post]);
+  // van tafel gehaald door het beheer
+  const wasSeated = useRef(me >= 0);
+  useEffect(() => {
+    if (wasSeated.current && me < 0 && tb.status === 'playing') toast.warning(t('wegiTafel.vanTafel'));
+    wasSeated.current = me >= 0;
+  }, [me, tb.status, t]);
 
   // verlaten en stoppen: eerst tikken = "Zeker?", binnen 6 s nog eens = doen
   const [armed, setArmed] = useState<{ id: string; until: number } | null>(null);

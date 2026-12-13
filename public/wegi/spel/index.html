@@ -1474,6 +1474,15 @@ document.querySelectorAll('#fx button[data-fx]').forEach(b => b.onclick = () => 
 const EMOTES = ['😂', '🤣', '🔥', '😎', '😤', '😡', '👏', '🙏', '💪', '🎉', '😱', '🤯', '😭', '😴', '🤫', '🙈', 'Bon hunga!', 'Kapot!', 'Pas pas!', 'Hala!'];
 EMOTES.forEach((e, i) => { const b = document.createElement('button'); b.textContent = e; if (e.length > 3) b.className = 'txt'; b.style.animationDelay = (i * .12) + 's'; b.onclick = () => { emote(0, e); $('emoList').classList.add('hidden'); }; $('emoList').appendChild(b); });
 $('emoBtn').onclick = () => $('emoList').classList.toggle('hidden');
+// wat mag jij aan tafel (van de server: schakelaars voor iedereen en je eigen beperkingen)
+let LIMITS = { chat: true, emotes: true, fx: true };
+function applyLimits(l) {
+  if (l) LIMITS = { chat: l.chat !== false, emotes: l.emotes !== false, fx: l.fx !== false };
+  $('emoList').querySelectorAll('button').forEach(b => { b.hidden = b.classList.contains('txt') ? !LIMITS.chat : !LIMITS.emotes; });
+  $('emo').hidden = !LIMITS.chat && !LIMITS.emotes;
+  document.querySelectorAll('#fx button[data-fx]').forEach(b => { if (b.dataset.fx !== 'normal') b.hidden = !LIMITS.fx; });
+  if (!LIMITS.fx && typeof fxChoice !== 'undefined' && fxChoice !== 'normal') { const n = document.querySelector('#fx button[data-fx="normal"]'); if (n) n.click(); }
+}
 document.addEventListener('pointerdown', e => { if (!$('emo').contains(e.target)) $('emoList').classList.add('hidden'); });
 let lastEmote = 0;
 function emote(seat, e) {
@@ -5399,8 +5408,10 @@ addEventListener('message', e => {
     (m.names || []).forEach((n, g) => { NAMES[g2l(g)] = n; });
     $('start').hidden = true; $('hint').classList.add('hidden'); if (SET.music) setMusic(true);
     if (m.bgs) setSharedBgs(m.bgs);
+    if (m.limits) applyLimits(m.limits);
     if (m.st) netState(m.st);
-  } else if (m.type === 'bgs') setSharedBgs(m.bgs);
+  } else if (m.type === 'limits') applyLimits(m.limits);
+  else if (m.type === 'bgs') setSharedBgs(m.bgs);
   else if (m.type === 'coins') { NET.coins = +m.n || 0; const h0 = HOLDERS.find(h => h.seat === 0); if (h0 && h0.type === 'munten') setDrink(h0, 'munten', true); }
   else if (m.type === 'state') netState(m.st);
   else if (m.type === 'avatars') { const wasOn = avatarsOn(); avatarMsg(m, false); applyAdminUi(); if (wasOn !== avatarsOn()) applyAvatars(); }

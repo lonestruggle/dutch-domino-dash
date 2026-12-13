@@ -9,16 +9,38 @@ import { DominoIcon } from '@/components/DominoIcon';
 import { OnlineBadge } from '@/lib/wegi/online';
 import { useWegiMe } from '@/lib/wegi/useWegiMe';
 import { wegi, type WdPlayer } from '@/lib/wegi/api';
-import type { WdSettings } from '@/lib/wegi/useWegiMe';
+import type { WdSettings, WdRestriction } from '@/lib/wegi/useWegiMe';
 import { WegiBackground } from '@/components/wegi/WegiBackground';
 
 export const fmt = (n: number) => Number(n || 0).toLocaleString('nl-NL');
 
-export interface WegiCtx { me: WdPlayer; settings: WdSettings | null; admin: boolean; uid: string; reload: () => Promise<void> }
+export interface WegiCtx { me: WdPlayer; settings: WdSettings | null; admin: boolean; mod: boolean; limits: WdRestriction[]; uid: string; reload: () => Promise<void> }
+
+// "tot 14 dec 15:00" of "altijd"
+export function untilText(t: (k: string, o?: Record<string, unknown>) => string, until: string | null, lang: string) {
+  if (!until) return t('beperking.altijd');
+  return t('beperking.tot', { d: new Date(until).toLocaleString(lang === 'en' ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) });
+}
+
+// Wat er op jou staat: je ziet welke beperking, tot wanneer en waarom
+function LimitsBanner({ limits }: { limits: WdRestriction[] }) {
+  const { t, i18n } = useTranslation();
+  if (!limits.length) return null;
+  return (
+    <div className="rounded-xl border border-amber-300/40 bg-amber-500/15 p-3 text-sm flex flex-col gap-1">
+      <b>{t('beperking.kop')}</b>
+      {limits.map(r => (
+        <span key={r.id}>• {t('beperking.k_' + r.kind)} — {untilText(t, r.until, i18n.language)}{r.reason ? ` · ${t('beperking.reden')}: ${r.reason}` : ''}</span>
+      ))}
+    </div>
+  );
+}
 
 export function WegiLayout({ children, title }: { children: (c: WegiCtx) => React.ReactNode; title?: string }) {
   const { t } = useTranslation();
-  const { user, authLoading, me, settings, admin, reload } = useWegiMe();
+  const { t: tt, i18n } = useTranslation();
+  const { user, authLoading, me, settings, admin, mod, limits, reload } = useWegiMe();
+  const ban = limits.find(r => r.kind === 'ban');
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); try { await fn(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } };
 
@@ -32,7 +54,20 @@ export function WegiLayout({ children, title }: { children: (c: WegiCtx) => Reac
   );
   else if (me === null) body = <Register needCode={settings ? !settings.registration_open : null} busy={busy} onSubmit={(code) => run(async () => { await wegi('register', { code }); await reload(); toast.success(t('wegiLobby.welkom', { n: fmt(settings?.start_coins || 0) })); })} />;
   else if (me && me.status === 'geband') body = <p>{t('wegiLobby.geband')}</p>;
-  else body = children({ me: me!, settings, admin, uid: user.id, reload });
+  else if (ban && !admin) body = (
+    <div className={card + ' max-w-md flex flex-col gap-2'}>
+      <b>{t('beperking.geblokkeerd')}</b>
+      <span>{untilText(tt, ban.until, i18n.language)}</span>
+      {ban.reason ? <span>{t('beperking.reden')}: {ban.reason}</span> : null}
+    </div>
+  );
+  else body = (
+    <>
+      {settings?.maintenance ? <div className="rounded-xl border border-sky-300/40 bg-sky-500/15 p-3 text-sm">🛠️ {admin ? t('beperking.onderhoudBeheer') : t('beperking.onderhoud')}</div> : null}
+      <LimitsBanner limits={limits.filter(r => r.kind !== 'ban')} />
+      {children({ me: me!, settings, admin, mod, limits, uid: user.id, reload })}
+    </>
+  );
 
   // Dagbonus: alleen zichtbaar zolang je hem vandaag (Nederlandse tijd) nog niet hebt gehaald
   const nlDay = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });   // JJJJ-MM-DD, zoals de server
