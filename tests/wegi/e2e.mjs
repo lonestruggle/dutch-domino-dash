@@ -89,7 +89,7 @@ const before4 = (await db.player(A)).coins + (await db.player(B)).coins, games4 
 const t4 = (await H.createTable(A, { mode: 'wega', stake: 25, passPct: 50, claimSec: 3 })).table;
 await H.sit(B, { table: t4, seat: 2 }); await H.start(A, { table: t4 });
 ok('inleg betaald', (await db.player(A)).coins + (await db.player(B)).coins === before4 - 50);
-ok('niet-beheerder kan niet sluiten', (await tryErr(() => H.adminClose(B, { table: t4 }))) === 'Alleen voor beheerders.');
+ok('niet-beheerder kan niet sluiten', (await tryErr(() => H.adminClose(B, { table: t4 }))) === 'Alleen voor beheerders en moderators.');
 await H.adminClose(C, { table: t4 });
 const t4r = await db.table(t4), sec4 = (await db.game(t4)).secret;
 ok('beheerder sluit: tafel dicht', t4r.status === 'closed' && t4r.reason === 'beheer', t4r.status + '/' + t4r.reason);
@@ -124,7 +124,7 @@ NOW += 25000; ok('kijker die weg is telt niet meer', (await H.watch(B, { table: 
 ok('speler kan geen beheerder maken', (await tryErr(() => H.adminRole(A, { player: B, admin: true }))) === 'Alleen voor beheerders.');
 await H.adminRole(C, { player: A, admin: true }); ok('beheerder maakt beheerder', await db.isAdmin(A));
 await H.adminRole(C, { player: A, admin: false }); ok('beheerder neemt rechten af', !(await db.isAdmin(A)));
-ok('eigen rechten niet veranderen', (await tryErr(() => H.adminRole(C, { player: C, admin: false }))) === 'Je kunt je eigen beheerdersrechten niet veranderen.');
+ok('eigen rechten niet veranderen', (await tryErr(() => H.adminRole(C, { player: C, admin: false }))) === 'Je kunt je eigen rol niet veranderen.');
 // --- avatars
 ok('avatar: speler mag nog niet', (await tryErr(() => H.avatar(A, { cfg: { model: 'man' } }))) === 'Avatars staan nog niet aan voor iedereen.');
 const av = (await H.avatar(C, { cfg: { model: 'man', skin: 'donker', beard: true, size: 1.5, acc: ['ketting', '<script>', 'horloge'], url: 'https://x.y/z', evil: { a: 1 }, '__proto__x': 'a' } })).avatar;
@@ -172,6 +172,144 @@ await H.adminPlayer(C, { player: D, status: 'geband' }); ok('geblokkeerd kan nie
   ok('geen steen dubbel of kwijt', all.length === 26 && new Set(all).size === 26, all.length + ' / ' + new Set(all).size);
   await H.act(C, { table: tc, act: { type: 'picked' } });
   ok('na het pakken niet meer kiezen', (await tryErr(() => H.act(C, { table: tc, act: { type: 'choose', take: st2.closed[1], give: [st2.hands[cs][2].a, st2.hands[cs][2].b] } }))) === 'Kiezen kan alleen tijdens het pakken.');
+}
+
+// --- beperkingen, schakelaars, moderators (RUN_11)
+{
+  const { Game } = (await import('../../supabase/functions/_shared/wegi/engine.js'));
+  const has = (e, part) => typeof e === 'string' && e.includes(part);
+  await H.adminRole(C, { player: D, role: 'moderator' });
+  ok('moderator gemaakt', (await db.roles(D)).mod && !(await db.roles(D)).admin);
+  ok('moderator mag geen rollen geven', (await tryErr(() => H.adminRole(D, { player: A, role: 'moderator' }))) === 'Alleen voor beheerders.');
+  ok('moderator mag geen coins geven', (await tryErr(() => H.adminPlayer(D, { player: A, coins: 100 }))) === 'Alleen voor beheerders.');
+  ok('moderator mag geen instellingen', (await tryErr(() => H.adminSettings(D, { maintenance: true }))) === 'Alleen voor beheerders.');
+  ok('speler mag niet beperken', (await tryErr(() => H.modRestrict(A, { player: B, kind: 'chat', hours: 1 }))) === 'Alleen voor beheerders en moderators.');
+  ok('moderator: niet voor altijd', has(await tryErr(() => H.modRestrict(D, { player: A, kind: 'chat' })), 'hoogstens 7 dagen'));
+  ok('moderator: niet langer dan 7 dagen', has(await tryErr(() => H.modRestrict(D, { player: A, kind: 'chat', hours: 200 })), 'hoogstens 7 dagen'));
+  ok('moderator: geen beheerder beperken', (await tryErr(() => H.modRestrict(D, { player: C, kind: 'chat', hours: 1 }))) === 'Een beheerder kun je niet beperken.');
+  ok('onbekende beperking', (await tryErr(() => H.modRestrict(D, { player: A, kind: 'vliegen', hours: 1 }))) === 'Onbekende beperking.');
+  // emotes en chat
+  const te = (await H.createTable(A, { mode: 'klassiek' })).table; await H.sit(B, { table: te, seat: 1 });
+  await H.modRestrict(D, { player: A, kind: 'chat', hours: 2, reason: 'schelden' });
+  const e1 = await tryErr(() => H.emote(A, { table: te, text: 'Hala!' }));
+  ok('chat beperkt: met reden en tijd', has(e1, 'Je mag even niet chatten tot') && has(e1, 'Reden: schelden'), e1);
+  ok('emoji mag nog wel', (await tryErr(() => H.emote(A, { table: te, text: '😂' }))) === null);
+  ok('niet te snel', (await tryErr(() => H.emote(A, { table: te, text: '🔥' }))) === 'Even rustig aan.');
+  ok('alleen uit de lijst', (await tryErr(() => H.emote(B, { table: te, text: 'koop hier goedkoop' }))) === 'Dat kun je hier niet zeggen.');
+  ok('alleen wie aan tafel zit', (await tryErr(() => H.emote(C, { table: te, text: '😂' }))) === 'Je zit niet aan deze tafel.');
+  ok('praatje van Bob gaat door', (await tryErr(() => H.emote(B, { table: te, text: 'Kapot!' }))) === null);
+  const ch = await db.q('select seat, text from wd_chat where table_id=$1 order by id', [te]);
+  ok('server schreef de emotes weg met de goede plek', ch.length === 2 && ch[0].seat === 0 && ch[1].seat === 1 && ch[1].text === 'Kapot!', JSON.stringify(ch));
+  NOW += 3 * 3600e3;
+  ok('beperking verloopt vanzelf', (await tryErr(() => H.emote(A, { table: te, text: 'Hala!' }))) === null);
+  await H.adminSettings(C, { emotes_enabled: false }); NOW += 2000;
+  ok('emotes uit voor iedereen', (await tryErr(() => H.emote(B, { table: te, text: '👏' }))) === 'Emotes staan even uit.');
+  ok('praatjes staan los daarvan', (await tryErr(() => H.emote(B, { table: te, text: 'Hala!' }))) === null);
+  await H.adminSettings(C, { emotes_enabled: true, chat_enabled: false }); NOW += 2000;
+  ok('chat uit voor iedereen', (await tryErr(() => H.emote(B, { table: te, text: 'Hala!' }))) === 'De chat staat even uit.');
+  await H.adminSettings(C, { chat_enabled: true });
+  // tafels maken; wat een beheerder zet, heft een moderator niet op
+  const rid = (await H.modRestrict(C, { player: A, kind: 'create', reason: 'te veel lege tafels' })).id;
+  ok('beheerder mag voor altijd', !!rid && (await db.restriction(rid)).until === null);
+  ok('tafels maken beperkt', has(await tryErr(() => H.createTable(A, { mode: 'klassiek' })), 'Je mag even geen tafels maken.'));
+  ok('moderator heft beheerder-beperking niet op', has(await tryErr(() => H.modLift(D, { id: rid })), 'alleen een beheerder'));
+  await H.modLift(C, { id: rid });
+  ok('na opheffen weer tafels maken', (await tryErr(() => H.createTable(A, { mode: 'klassiek' }))) === null);
+  // tijdelijk bannen
+  const wt = (await H.createTable(A, { mode: 'wega', stake: 10 })).table;
+  await H.modRestrict(D, { player: B, kind: 'ban', hours: 1, reason: 'test' });
+  ok('ban: niet gaan zitten', has(await tryErr(() => H.sit(B, { table: wt, seat: 1 })), 'Je account is geblokkeerd tot'));
+  ok('ban: niet meekijken', has(await tryErr(() => H.watch(B, { table: wt })), 'geblokkeerd'));
+  NOW += 2 * 3600e3;
+  ok('ban verlopen: weer zitten', (await tryErr(() => H.sit(B, { table: wt, seat: 1 }))) === null);
+  // om coins spelen
+  const cid = (await H.modRestrict(D, { player: B, kind: 'coins', hours: 24 })).id;
+  ok('coins beperkt: geen Wega-tafel maken', has(await tryErr(() => H.createTable(B, { mode: 'wega', stake: 10 })), 'niet om coins spelen'));
+  ok('coins beperkt: Wega niet starten met hem', (await tryErr(() => H.start(A, { table: wt }))) === 'Bob mag even niet om coins spelen.');
+  ok('klassiek mag wel', (await tryErr(() => H.createTable(B, { mode: 'klassiek' }))) === null);
+  await H.modLift(D, { id: cid });
+  // avatar
+  await H.adminSettings(C, { avatars_for_all: true });
+  await H.modRestrict(D, { player: A, kind: 'avatar', hours: 1 });
+  ok('avatar beperkt', has(await tryErr(() => H.avatar(A, { cfg: { body: 'man' } })), 'avatar even niet aanpassen'));
+  ok('avatar voor anderen gewoon', (await tryErr(() => H.avatar(B, { cfg: { body: 'man' } }))) === null);
+  NOW += 2 * 3600e3;
+  // meekijken
+  const tw = (await H.createTable(C, { mode: 'klassiek' })).table;
+  await H.adminSettings(C, { watch_enabled: false });
+  ok('meekijken uit voor iedereen', (await tryErr(() => H.watch(A, { table: tw }))) === 'Meekijken staat even uit.');
+  ok('moderator kijkt toch mee', (await tryErr(() => H.watch(D, { table: tw }))) === null);
+  await H.adminSettings(C, { watch_enabled: true });
+  await H.modRestrict(D, { player: A, kind: 'watch', hours: 1 });
+  ok('meekijken beperkt', has(await tryErr(() => H.watch(A, { table: tw })), 'Je mag even niet meekijken'));
+  ok('ander kijkt wel mee', (await tryErr(() => H.watch(B, { table: tw }))) === null);
+  await db.q('reset role');
+  await db.q("select set_config('request.jwt.sub', $1::text, false)", [A]);
+  ok('database: beperkte speler mag niet meekijken', !(await db.q('select wd_may_watch($1,$2) m', [tw, A]))[0].m);
+  ok('database: ander mag wel', (await db.q('select wd_may_watch($1,$2) m', [tw, '00000000-0000-0000-0000-0000000000e1']))[0].m);
+  ok('database: moderator altijd', (await db.q('select wd_may_watch($1,$2) m', [tw, D]))[0].m);
+  await db.q('set role service_role');
+  NOW += 2 * 3600e3;
+  // onderhoud
+  await db.q("update wd_players set status='actief' where user_id in ($1,$2,$3)", [A, B, D]);
+  await H.adminSettings(C, { maintenance: true });
+  ok('onderhoud: speler geen tafel', (await tryErr(() => H.createTable(A, { mode: 'klassiek' }))) === 'Even onderhoud, we zijn zo terug.');
+  ok('onderhoud: niet gaan zitten', (await tryErr(() => H.sit(A, { table: tw, seat: 2 }))) === 'Even onderhoud, we zijn zo terug.');
+  ok('onderhoud: beheerder wel', (await tryErr(() => H.createTable(C, { mode: 'klassiek' }))) === null);
+  { const e = await tryErr(() => H.createTable(D, { mode: 'klassiek' })); ok('onderhoud: moderator niet', e === 'Even onderhoud, we zijn zo terug.', e); }
+  await H.adminSettings(C, { maintenance: false });
+  // Slam/Mega/Glijden
+  const tf = (await H.createTable(A, { mode: 'klassiek' })).table; await H.start(A, { table: tf });
+  await H.adminSettings(C, { effects_enabled: false });
+  let mine = 0;
+  for (let i = 0; i < 40 && mine < 2; i++) {
+    NOW += 30000; await H.tick(A, { table: tf });
+    const g = (await db.game(tf)).secret, me = g.seats.findIndex(x => x && x.uid === A);
+    if (g.phase === 'play' && g.turn === me) { const o = Game.options(g, me)[0]; if (o) { const t = g.hands[me][o.i]; await H.act(A, { table: tf, act: { type: 'play', tile: [t.a, t.b], side: o.side, fx: 'mega' } }); mine++; } }
+  }
+  const mv = (await db.game(tf)).secret.moves || [];
+  ok('effecten uit: niemand slaat (ook bots niet)', mine > 0 && mv.length > 2 && !mv.some(m => m.fx), mine + ' / ' + mv.length);
+  await H.adminSettings(C, { effects_enabled: true });
+  await H.modRestrict(D, { player: A, kind: 'effects', hours: 1 });
+  const before = ((await db.game(tf)).secret.moves || []).length; let did = false;
+  for (let i = 0; i < 40 && !did; i++) {
+    NOW += 30000; await H.tick(A, { table: tf });
+    const g = (await db.game(tf)).secret, me = g.seats.findIndex(x => x && x.uid === A);
+    if (g.phase === 'play' && g.turn === me) { const o = Game.options(g, me)[0]; if (o) { const t = g.hands[me][o.i]; await H.act(A, { table: tf, act: { type: 'play', tile: [t.a, t.b], side: o.side, fx: 'slam' } }); did = true; } }
+  }
+  const mv2 = ((await db.game(tf)).secret.moves || []).slice(before), meS = (await db.game(tf)).secret.seats.findIndex(x => x && x.uid === A);
+  ok('effecten beperkt: eigen slam wordt gewoon leggen', did && !mv2.some(m => m.s === meS && m.fx), JSON.stringify(mv2.filter(m => m.s === meS)));
+  // van tafel halen: klassiek = bot neemt over
+  const tk = (await H.createTable(B, { mode: 'klassiek' })).table; await H.sit(A, { table: tk, seat: 2 }); await H.start(B, { table: tk });
+  await H.modKick(D, { table: tk, player: A });
+  const gk = (await db.game(tk)).secret;
+  ok('klassiek: bot neemt de plek over', gk.seats[2].kind === 'bot' && /\(voor /.test(gk.seats[2].name) && /van tafel gehaald/.test(gk.log[0]), JSON.stringify(gk.seats[2]));
+  ok('moderator haalt geen beheerder weg', (await tryErr(() => H.modKick(D, { table: tw, player: C }))) === 'Een beheerder kun je niet van tafel halen.');
+  // Wega: inleg blijft in de pot, pot naar de anderen, geen boete; coins blijven kloppen
+  await db.q("update wd_players set status='actief' where user_id in ($1,$2,$3)", [A, B, D]);
+  await db.q('update wd_players set coins = coins + 2000 where user_id in ($1,$2,$3)', [A, B, D]);
+  await db.q("insert into wd_coin_ledger(user_id, amount, reason) select user_id, 2000, 'test' from wd_players where user_id in ($1,$2,$3)", [A, B, D]).catch(() => {});
+  const tg = (await H.createTable(A, { mode: 'wega', stake: 10 })).table; await H.sit(B, { table: tg, seat: 1 }); await H.sit(D, { table: tg, seat: 2 }); await H.start(A, { table: tg });
+  const c0 = { A: (await db.player(A)).coins, B: (await db.player(B)).coins, D: (await db.player(D)).coins }, g0 = (await db.game(tg)).secret;
+  await H.modKick(C, { table: tg, player: B });
+  const g1 = (await db.game(tg)).secret, c1 = { A: (await db.player(A)).coins, B: (await db.player(B)).coins, D: (await db.player(D)).coins };
+  ok('wega: plek leeg, hand gestopt', g1.seats[1] === null && g1.phase === 'handEnd' && g1.result.kind === 'weg', g1.phase);
+  ok('wega: weggehaalde speler krijgt zijn inleg niet terug, geen boete', c1.B === c0.B, JSON.stringify([c0, c1, g0.pot]));
+  ok('wega: de anderen delen de pot', c1.A + c1.D - c0.A - c0.D === g0.pot && g1.pot === 0, JSON.stringify([c0, c1, g0.pot]));
+  ok('wega: spel loopt door met 2', !g1.over);
+  // moderator sluit een tafel
+  ok('moderator sluit een tafel', (await tryErr(() => H.adminClose(D, { table: tw }))) === null && (await db.table(tw)).status === 'closed');
+  // spelers lezen alleen hun eigen beperkingen
+  await db.q('reset role'); await db.q('set role authenticated');
+  await db.q("select set_config('request.jwt.sub', $1::text, false)", [A]);
+  const own = await db.q('select distinct user_id from wd_restrictions');
+  ok('speler ziet alleen eigen beperkingen', own.length === 1 && own[0].user_id === A, JSON.stringify(own));
+  ok('speler kan zelf geen beperking opheffen', !!(await db.q('update wd_restrictions set lifted_at=now()').catch(e => e.message)).length);
+  ok('speler kan zelf geen emote schrijven', typeof (await db.q("insert into wd_chat(table_id,seat,text) values($1,0,'x')", [te]).catch(e => e.message)) === 'string');
+  await db.q("select set_config('request.jwt.sub', $1::text, false)", [D]);
+  ok('moderator ziet alle beperkingen', (await db.q('select distinct user_id from wd_restrictions')).length >= 2);
+  ok('moderator ziet geen stenen', (await db.q('select * from wd_hands').catch(() => [])).every(r => r.user_id === D));
+  await db.q('reset role'); await db.q('set role service_role');
 }
 console.log('SAMENVATTING', R.filter(Boolean).length, '/', R.length);
 await db.c.end();

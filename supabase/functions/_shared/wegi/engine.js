@@ -597,6 +597,23 @@ const Wega = (() => {
     if (act(st).length < 2 || !act(st).some(s => human(st, s))) { st.over = true; st.overText = 'Te weinig spelers over: het spel is afgelopen.'; }
     return st;
   }
+  // een beheerder of moderator haalt een speler van tafel: geen boete. Tijdens een hand stopt de hand;
+  // zijn inleg blijft in de pot en de pot wordt verdeeld onder de anderen die inlegden. Zijn plek wordt leeg
+  // (een bot kan bij Wega niet invallen: dan klopt het echte geld niet meer).
+  function kick(st0, seat, text) {
+    if (!st0.seats[seat] || st0.over) return null;
+    const st = clone(st0);
+    if (inHand(st0)) {
+      if (st0.phase === 'play') st.moves.push({ s: seat, t: 'q' });
+      const others = (st.potFrom || []).filter(s => s !== seat && st.seats[s]);
+      if (others.length) splitPot(st, others); else takePot(st, null);
+      st.last = { seat, type: 'quit', at: Date.now() };
+      st.result = { kind: 'weg', seat, text }; end(st);
+    } else st.log = [text].concat(st.log).slice(0, 6);
+    st.seats[seat] = null; st.hands[seat] = [];
+    if (act(st).length < 2 || !act(st).some(s => human(st, s))) { st.over = true; st.overText = 'Te weinig spelers over: het spel is afgelopen.'; }
+    return st;
+  }
   // de eigenaar stopt het spel: tussen twee handen gratis, tijdens een hand verliest hij en betaalt hij iedereen
   function stop(st0, seat) {
     if (st0.over) return null;
@@ -628,7 +645,7 @@ const Wega = (() => {
     const i = hand.indexOf(o.t), r = Math.random();
     return play(st, seat, i, o.side, r < .05 ? 'mega' : r < .22 ? 'slam' : r < .4 ? 'glide' : 'normal');
   }
-  return { READY_MS, BANNER_MS, act, official, leave, stop, close, markReady, forceReady, worstHand, newGame, options, play, pass, foul, claim, callTimeout, called, holderOf, nextHand, botMove, markPicked, choose, forceStart, CALLS };
+  return { READY_MS, BANNER_MS, act, official, leave, kick, stop, close, markReady, forceReady, worstHand, newGame, options, play, pass, foul, claim, callTimeout, called, holderOf, nextHand, botMove, markPicked, choose, forceStart, CALLS };
 })();
 
 return { BotAI, Game, Wega };

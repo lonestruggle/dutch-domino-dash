@@ -38,6 +38,16 @@ export function supabaseDb(sb) {
     async watchSeen(table, uid, hidden, atIso) { must(await sb.from('wd_watchers').upsert({ table_id: table, user_id: uid, hidden, seen_at: atIso })); },
     async watcherCount(table, sinceIso) { const r = await sb.from('wd_watchers').select('user_id', { count: 'exact', head: true }).eq('table_id', table).eq('hidden', false).gte('seen_at', sinceIso); if (r.error) throw r.error; return r.count || 0; },
     async setAdmin(uid, on) { if (on) { const r = must(await sb.from('user_roles').select('user_id').eq('user_id', uid).eq('role', 'admin')); if (!r.length) must(await sb.from('user_roles').insert({ user_id: uid, role: 'admin' })); } else must(await sb.from('user_roles').delete().eq('user_id', uid).eq('role', 'admin')); },
+    async roles(uid) { const r = must(await sb.from('user_roles').select('role').eq('user_id', uid)); const k = r.map(x => x.role); return { admin: k.includes('admin'), mod: k.includes('moderator') }; },
+    async setRole(uid, role) {
+      must(await sb.from('user_roles').delete().eq('user_id', uid).in('role', ['admin', 'moderator']));
+      if (role === 'admin' || role === 'moderator') must(await sb.from('user_roles').insert({ user_id: uid, role }));
+    },
+    async restrictions(uid, nowIso) { return must(await sb.from('wd_restrictions').select('*').eq('user_id', uid).is('lifted_at', null).or(`until.is.null,until.gt.${nowIso}`)); },
+    async restriction(id) { return must(await sb.from('wd_restrictions').select('*').eq('id', id).maybeSingle()); },
+    async addRestriction(r) { return must(await sb.from('wd_restrictions').insert(r).select('id').single()).id; },
+    async liftRestriction(id, by, atIso) { must(await sb.from('wd_restrictions').update({ lifted_at: atIso, lifted_by: by }).eq('id', id).is('lifted_at', null)); },
+    async chat(table, seat, text, atIso, oldIso) { must(await sb.from('wd_chat').insert({ table_id: table, seat, text, at: atIso })); await sb.from('wd_chat').delete().lt('at', oldIso); },
     async isAdmin(uid) { return !!must(await sb.rpc('has_role', { _user_id: uid, _role: 'admin' })); },
     async adminLog(actor, action, target, details) { must(await sb.from('wd_admin_log').insert({ actor, action, target, details: details || null })); },
     async saveSettings(s, code) { must(await sb.from('wd_settings').update({ ...s, updated_at: new Date().toISOString() }).eq('id', 1)); if (code) must(await sb.from('wd_settings_secret').update({ invite_code: code }).eq('id', 1)); },
