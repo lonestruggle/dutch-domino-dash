@@ -778,7 +778,7 @@
     "geenBeperkingenSpeler": "Geen beperkingen.",
     "nietJezelf": "Jezelf kun je niet beperken.",
     "beschermd": "Deze speler kun jij niet beperken (beheerder, of moderator terwijl jij moderator bent).",
-    "watUit": "Wat zet je uit?",
+    "watUit": "Wat zet je uit? (meerdere mogelijk)",
     "hoeLang": "Hoe lang?",
     "d1u": "1 uur",
     "d1d": "1 dag",
@@ -838,8 +838,6 @@
     "u_chat_enabled": "De korte zinnen zoals \"Bon hunga!\".",
     "s_emotes_enabled": "Emotes",
     "u_emotes_enabled": "De emoji's aan tafel.",
-    "s_effects_enabled": "Slam, Mega en Glijden",
-    "u_effects_enabled": "Uit = iedereen (ook bots) legt gewoon neer.",
     "s_avatars_for_all": "Avatars voor iedereen",
     "u_avatars_for_all": "Uit = alleen beheerders hebben een avatar.",
     "s_start_coins": "Startcoins",
@@ -862,7 +860,15 @@
     "l_peek": "{{a}} bekeek de stenen tijdens het pakken",
     "l_anders": "{{a}}: {{x}} {{b}}",
     "blokkeerAltijd": "Voor altijd blokkeren",
-    "alleenBeheerderOpheffen": "alleen een beheerder kan dit opheffen"
+    "alleenBeheerderOpheffen": "alleen een beheerder kan dit opheffen",
+    "kiesIets": "Kies minstens één optie.",
+    "zetBeperkingen": "{{n}} beperkingen zetten",
+    "s_slam_enabled": "Hard slaan",
+    "u_slam_enabled": "Uit = niemand (ook bots) slaat hard.",
+    "s_mega_enabled": "Mega-klap",
+    "u_mega_enabled": "Uit = niemand (ook bots) doet een Mega.",
+    "s_glide_enabled": "Glijden/schuiven",
+    "u_glide_enabled": "Uit = niemand (ook bots) laat stenen glijden."
   },
   "beperking": {
     "kop": "Er staat een beperking op je account",
@@ -875,11 +881,13 @@
     "k_ban": "Tijdelijk bannen",
     "k_chat": "Chatten",
     "k_emotes": "Emotes",
-    "k_effects": "Slam/Mega/Glijden",
     "k_create": "Tafels maken",
     "k_coins": "Om coins spelen (Wega)",
     "k_watch": "Meekijken",
-    "k_avatar": "Avatar aanpassen"
+    "k_avatar": "Avatar aanpassen",
+    "k_slam": "Hard slaan",
+    "k_mega": "Mega",
+    "k_glide": "Glijden/schuiven"
   },
   "account": {
     "kop": "Account",

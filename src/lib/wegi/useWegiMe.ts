@@ -8,7 +8,7 @@ export interface WdSettings {
   registration_open: boolean; online_allowed: boolean; bots_allowed: boolean; wega_enabled: boolean;
   start_coins: number; daily_bonus: number; wega_stakes: number[]; wega_claim_secs: number[];
   avatars_for_all?: boolean;
-  chat_enabled?: boolean; emotes_enabled?: boolean; effects_enabled?: boolean; watch_enabled?: boolean; maintenance?: boolean;
+  chat_enabled?: boolean; emotes_enabled?: boolean; slam_enabled?: boolean; mega_enabled?: boolean; glide_enabled?: boolean; watch_enabled?: boolean; maintenance?: boolean;
 }
 
 // een beperking die op jou staat (alleen jij en het beheer kunnen hem lezen)

@@ -260,7 +260,7 @@ await H.adminPlayer(C, { player: D, status: 'geband' }); ok('geblokkeerd kan nie
   await H.adminSettings(C, { maintenance: false });
   // Slam/Mega/Glijden
   const tf = (await H.createTable(A, { mode: 'klassiek' })).table; await H.start(A, { table: tf });
-  await H.adminSettings(C, { effects_enabled: false });
+  await H.adminSettings(C, { slam_enabled: false, mega_enabled: false, glide_enabled: false });
   let mine = 0;
   for (let i = 0; i < 40 && mine < 2; i++) {
     NOW += 30000; await H.tick(A, { table: tf });
@@ -269,8 +269,10 @@ await H.adminPlayer(C, { player: D, status: 'geband' }); ok('geblokkeerd kan nie
   }
   const mv = (await db.game(tf)).secret.moves || [];
   ok('effecten uit: niemand slaat (ook bots niet)', mine > 0 && mv.length > 2 && !mv.some(m => m.fx), mine + ' / ' + mv.length);
-  await H.adminSettings(C, { effects_enabled: true });
-  await H.modRestrict(D, { player: A, kind: 'effects', hours: 1 });
+  await H.adminSettings(C, { slam_enabled: true, mega_enabled: true, glide_enabled: true });
+  await H.modRestrict(D, { player: A, kinds: ['slam', 'mega'], hours: 1 });
+  ok('meerdere beperkingen tegelijk', (await db.restrictions(A, new Date(NOW).toISOString())).filter(r => r.kind === 'slam' || r.kind === 'mega').length === 2);
+  ok('geen keuze geweigerd', (await tryErr(() => H.modRestrict(D, { player: A, kinds: [], hours: 1 }))) === 'Kies minstens één beperking.');
   const before = ((await db.game(tf)).secret.moves || []).length; let did = false;
   for (let i = 0; i < 40 && !did; i++) {
     NOW += 30000; await H.tick(A, { table: tf });

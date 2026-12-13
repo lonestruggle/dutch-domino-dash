@@ -19,8 +19,8 @@ export interface TableView {
   missing: boolean;
 }
 
-export interface TableLimits { chat: boolean; emotes: boolean; fx: boolean }
-const ALL_OK: TableLimits = { chat: true, emotes: true, fx: true };
+export interface TableLimits { chat: boolean; emotes: boolean; slam: boolean; mega: boolean; glide: boolean }
+const ALL_OK: TableLimits = { chat: true, emotes: true, slam: true, mega: true, glide: true };
 
 const POLL_MS = 2500, TICK_MS = 1000;
 
@@ -47,7 +47,7 @@ export function useWegiTable(tableId: string | undefined, uid: string | undefine
         const nowMs = Date.now();
         const mine = new Set(((rs.data || []) as { kind: string; until: string | null }[]).filter(r => !r.until || Date.parse(r.until) > nowMs).map(r => r.kind));
         const c = cfg.data || {};
-        const limits: TableLimits = { chat: c.chat_enabled !== false && !mine.has('chat'), emotes: c.emotes_enabled !== false && !mine.has('emotes'), fx: c.effects_enabled !== false && !mine.has('effects') };
+        const limits: TableLimits = { chat: c.chat_enabled !== false && !mine.has('chat'), emotes: c.emotes_enabled !== false && !mine.has('emotes'), slam: c.slam_enabled !== false && !mine.has('slam'), mega: c.mega_enabled !== false && !mine.has('mega'), glide: c.glide_enabled !== false && !mine.has('glide') };
         if (!alive.current) return;
         const table: WdTable | null = t.data || null;
         const st: PublicState | null = g.data ? g.data.state : null;

@@ -20,7 +20,7 @@ export default function WegiAdmin() {
 }
 
 type Tab = 'overzicht' | 'spelers' | 'tafels' | 'instellingen' | 'log';
-const KINDS = ['ban', 'chat', 'emotes', 'effects', 'create', 'coins', 'watch', 'avatar'];
+const KINDS = ['ban', 'chat', 'emotes', 'slam', 'mega', 'glide', 'create', 'coins', 'watch', 'avatar'];
 const run = async (fn: () => Promise<unknown>, ok?: string) => { try { await fn(); if (ok) toast.success(ok); return true; } catch (e) { toast.error((e as Error).message); return false; } };
 const chip = (on: boolean) => 'px-3 py-1.5 rounded-full text-sm border transition ' + (on ? 'bg-amber-400 text-black border-amber-300 font-semibold' : 'border-white/25 hover:bg-white/10');
 type Names = Record<string, string>;
@@ -175,7 +175,8 @@ function PlayerDetail({ c, p, role, limits, adm, reload }: { c: WegiCtx; p: WdPl
   const { t, i18n } = useTranslation();
   const self = p.user_id === c.uid;
   const shielded = role === 'admin' || (role === 'moderator' && !c.admin);   // wie jij niet mag beperken
-  const [kind, setKind] = useState('chat');
+  const [kinds, setKinds] = useState<string[]>([]);
+  const toggle = (k: string) => setKinds(kinds.includes(k) ? kinds.filter(x => x !== k) : [...kinds, k]);
   const [hours, setHours] = useState<number | null>(24);
   const [reason, setReason] = useState('');
   const [coins, setCoins] = useState('');
@@ -183,7 +184,7 @@ function PlayerDetail({ c, p, role, limits, adm, reload }: { c: WegiCtx; p: WdPl
   const [email, setEmail] = useState<string | null>(null);
   const arm = useArm();
   const durs: { h: number | null; k: string }[] = [{ h: 1, k: 'd1u' }, { h: 24, k: 'd1d' }, { h: 168, k: 'd7d' }, ...(c.admin ? [{ h: null, k: 'dAltijd' }] : [])];
-  const restrict = () => run(async () => { await wegi('modRestrict', { player: p.user_id, kind, hours, reason }); setReason(''); await reload(); }, t('bh.beperkingGezet'));
+  const restrict = () => run(async () => { if (!kinds.length) throw new Error(t('bh.kiesIets')); await wegi('modRestrict', { player: p.user_id, kinds, hours, reason }); setReason(''); setKinds([]); await reload(); }, t('bh.beperkingGezet'));
   return (
     <div className="flex flex-col gap-4 border-t border-white/10 pt-3">
       <div className="grid sm:grid-cols-4 gap-2 text-sm">
@@ -201,12 +202,12 @@ function PlayerDetail({ c, p, role, limits, adm, reload }: { c: WegiCtx; p: WdPl
         {self ? <p className="text-xs text-white/60">{t('bh.nietJezelf')}</p> : shielded ? <p className="text-xs text-white/60">{t('bh.beschermd')}</p> : (
           <div className="flex flex-col gap-2 rounded-lg bg-black/20 p-3">
             <span className="text-xs text-white/70">{t('bh.watUit')}</span>
-            <div className="flex flex-wrap gap-1.5">{KINDS.map(k => <button key={k} className={chip(kind === k)} onClick={() => setKind(k)}>{t('beperking.k_' + k)}</button>)}</div>
+            <div className="flex flex-wrap gap-1.5">{KINDS.map(k => <button key={k} type="button" aria-pressed={kinds.includes(k)} className={chip(kinds.includes(k))} onClick={() => toggle(k)}>{kinds.includes(k) ? '✓ ' : ''}{t('beperking.k_' + k)}</button>)}</div>
             <span className="text-xs text-white/70">{t('bh.hoeLang')}</span>
             <div className="flex flex-wrap gap-1.5">{durs.map(d => <button key={d.k} className={chip(hours === d.h)} onClick={() => setHours(d.h)}>{t('bh.' + d.k)}</button>)}</div>
             <Input className="text-black" maxLength={200} placeholder={t('bh.redenPlaceholder')} value={reason} onChange={e => setReason(e.target.value)} />
             <p className="text-xs text-white/60">{t('bh.redenUitleg')}</p>
-            <div><Button variant="destructive" onClick={restrict}>{kind === 'ban' ? t('bh.bannen') : t('bh.zetBeperking')}</Button></div>
+            <div><Button variant="destructive" disabled={!kinds.length} onClick={restrict}>{kinds.length > 1 ? t('bh.zetBeperkingen', { n: kinds.length }) : kinds[0] === 'ban' ? t('bh.bannen') : t('bh.zetBeperking')}</Button></div>
           </div>
         )}
       </section>
@@ -301,7 +302,7 @@ function Tables({ c, open }: { c: WegiCtx; open: (uid: string) => void }) {
 const GROUPS: { k: string; sw: string[]; tx: string[] }[] = [
   { k: 'toegang', sw: ['maintenance', 'online_allowed', 'registration_open'], tx: ['invite_code'] },
   { k: 'spel', sw: ['bots_allowed', 'wega_enabled', 'watch_enabled'], tx: ['wega_stakes', 'wega_claim_secs'] },
-  { k: 'aanTafel', sw: ['chat_enabled', 'emotes_enabled', 'effects_enabled', 'avatars_for_all'], tx: [] },
+  { k: 'aanTafel', sw: ['chat_enabled', 'emotes_enabled', 'slam_enabled', 'mega_enabled', 'glide_enabled', 'avatars_for_all'], tx: [] },
   { k: 'coins', sw: [], tx: ['start_coins', 'daily_bonus'] },
 ];
 function Settings({ c }: { c: WegiCtx }) {
@@ -314,7 +315,7 @@ function Settings({ c }: { c: WegiCtx }) {
     wdb.from('wd_settings_secret').select('invite_code').eq('id', 1).maybeSingle().then((r: { data: { invite_code: string } | null }) => {
       setF({
         registration_open: s.registration_open, online_allowed: s.online_allowed, bots_allowed: s.bots_allowed, wega_enabled: s.wega_enabled, avatars_for_all: !!s.avatars_for_all,
-        chat_enabled: s.chat_enabled !== false, emotes_enabled: s.emotes_enabled !== false, effects_enabled: s.effects_enabled !== false, watch_enabled: s.watch_enabled !== false, maintenance: !!s.maintenance,
+        chat_enabled: s.chat_enabled !== false, emotes_enabled: s.emotes_enabled !== false, slam_enabled: s.slam_enabled !== false, mega_enabled: s.mega_enabled !== false, glide_enabled: s.glide_enabled !== false, watch_enabled: s.watch_enabled !== false, maintenance: !!s.maintenance,
         start_coins: String(s.start_coins), daily_bonus: String(s.daily_bonus), wega_stakes: s.wega_stakes.join(', '), wega_claim_secs: s.wega_claim_secs.join(', '),
         invite_code: r.data ? r.data.invite_code : '',
       });

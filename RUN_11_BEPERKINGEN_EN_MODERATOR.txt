@@ -1,5 +1,5 @@
 -- Wegi Domino – beperkingen per speler, schakelaars voor iedereen, moderators.
--- 1) Schakelaars voor iedereen: chat, emotes, Slam/Mega/Glijden, meekijken, onderhoudsmodus.
+-- 1) Schakelaars voor iedereen: chat, emotes, hard slaan, Mega, glijden (elk apart), meekijken, onderhoudsmodus.
 -- 2) Beperkingen per speler (ook tijdelijk bannen), met reden en einddatum. Alleen de server schrijft ze
 --    (na controle of je beheerder of moderator bent); een speler leest alleen zijn eigen beperkingen.
 -- 3) Meekijken houdt rekening met de schakelaar en met een beperking 'meekijken' of 'ban'.
@@ -17,7 +17,9 @@ $$;
 -- 1) schakelaars voor iedereen
 ALTER TABLE public.wd_settings ADD COLUMN IF NOT EXISTS chat_enabled    boolean NOT NULL DEFAULT true;
 ALTER TABLE public.wd_settings ADD COLUMN IF NOT EXISTS emotes_enabled  boolean NOT NULL DEFAULT true;
-ALTER TABLE public.wd_settings ADD COLUMN IF NOT EXISTS effects_enabled boolean NOT NULL DEFAULT true;   -- Slam, Mega, Glijden
+ALTER TABLE public.wd_settings ADD COLUMN IF NOT EXISTS slam_enabled    boolean NOT NULL DEFAULT true;   -- hard slaan
+ALTER TABLE public.wd_settings ADD COLUMN IF NOT EXISTS mega_enabled    boolean NOT NULL DEFAULT true;
+ALTER TABLE public.wd_settings ADD COLUMN IF NOT EXISTS glide_enabled   boolean NOT NULL DEFAULT true;   -- schuiven/glijden
 ALTER TABLE public.wd_settings ADD COLUMN IF NOT EXISTS watch_enabled   boolean NOT NULL DEFAULT true;
 ALTER TABLE public.wd_settings ADD COLUMN IF NOT EXISTS maintenance     boolean NOT NULL DEFAULT false;
 
@@ -25,7 +27,7 @@ ALTER TABLE public.wd_settings ADD COLUMN IF NOT EXISTS maintenance     boolean 
 CREATE TABLE IF NOT EXISTS public.wd_restrictions (
   id          bigserial PRIMARY KEY,
   user_id     uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  kind        text NOT NULL CHECK (kind IN ('ban', 'chat', 'emotes', 'effects', 'create', 'coins', 'watch', 'avatar')),
+  kind        text NOT NULL CHECK (kind IN ('ban', 'chat', 'emotes', 'slam', 'mega', 'glide', 'create', 'coins', 'watch', 'avatar')),
   until       timestamptz,                                   -- leeg = altijd
   reason      text CHECK (reason IS NULL OR char_length(reason) <= 200),
   created_by  uuid REFERENCES auth.users(id) ON DELETE SET NULL,

@@ -778,7 +778,7 @@
     "geenBeperkingenSpeler": "No restrictions.",
     "nietJezelf": "You cannot restrict yourself.",
     "beschermd": "You cannot restrict this player (admin, or a moderator while you are a moderator).",
-    "watUit": "What do you switch off?",
+    "watUit": "What do you switch off? (several possible)",
     "hoeLang": "How long?",
     "d1u": "1 hour",
     "d1d": "1 day",
@@ -838,8 +838,6 @@
     "u_chat_enabled": "The short phrases such as \"Bon hunga!\".",
     "s_emotes_enabled": "Emotes",
     "u_emotes_enabled": "The emoji at the table.",
-    "s_effects_enabled": "Slam, Mega and Slide",
-    "u_effects_enabled": "Off = everyone (bots too) places tiles normally.",
     "s_avatars_for_all": "Avatars for everyone",
     "u_avatars_for_all": "Off = only admins have an avatar.",
     "s_start_coins": "Starting coins",
@@ -862,7 +860,15 @@
     "l_peek": "{{a}} looked at the tiles during picking",
     "l_anders": "{{a}}: {{x}} {{b}}",
     "blokkeerAltijd": "Block permanently",
-    "alleenBeheerderOpheffen": "only an admin can lift this"
+    "alleenBeheerderOpheffen": "only an admin can lift this",
+    "kiesIets": "Choose at least one option.",
+    "zetBeperkingen": "Set {{n}} restrictions",
+    "s_slam_enabled": "Hard slam",
+    "u_slam_enabled": "Off = nobody (bots too) slams.",
+    "s_mega_enabled": "Mega slam",
+    "u_mega_enabled": "Off = nobody (bots too) does a Mega.",
+    "s_glide_enabled": "Slide",
+    "u_glide_enabled": "Off = nobody (bots too) slides tiles."
   },
   "beperking": {
     "kop": "There is a restriction on your account",
@@ -875,11 +881,13 @@
     "k_ban": "Temporary ban",
     "k_chat": "Chat",
     "k_emotes": "Emotes",
-    "k_effects": "Slam/Mega/Slide",
     "k_create": "Creating tables",
     "k_coins": "Playing for coins (Wega)",
     "k_watch": "Watching",
-    "k_avatar": "Changing avatar"
+    "k_avatar": "Changing avatar",
+    "k_slam": "Hard slam",
+    "k_mega": "Mega",
+    "k_glide": "Slide"
   },
   "account": {
     "kop": "Account",

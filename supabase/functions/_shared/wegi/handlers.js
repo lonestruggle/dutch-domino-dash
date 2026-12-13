@@ -23,15 +23,18 @@ const cleanAvatar = (cfg) => {
 };
 const WATCH_MS = 20000;   // een kijker telt mee tot 20 s na zijn laatste melding
 // beperkingen per speler (ook tijdelijk bannen). Een moderator mag hoogstens 7 dagen.
-const KINDS = ['ban', 'chat', 'emotes', 'effects', 'create', 'coins', 'watch', 'avatar'];
+const KINDS = ['ban', 'chat', 'emotes', 'slam', 'mega', 'glide', 'create', 'coins', 'watch', 'avatar'];
+const FX = ['slam', 'mega', 'glide'];
+// welke effecten staan voor iedereen uit (de instelling <fx>_enabled)
+const fxOffSet = set => new Set(FX.filter(f => set[f + '_enabled'] === false));
 const MOD_MAX_H = 7 * 24;
 // wat je aan tafel kunt zeggen: dezelfde lijst als op de 3D-tafel. Langer dan 3 tekens = een praatje (chat), anders een emoji.
 const EMOTES = ['😂', '🤣', '🔥', '😎', '😤', '😡', '👏', '🙏', '💪', '🎉', '😱', '🤯', '😭', '😴', '🤫', '🙈', 'Bon hunga!', 'Kapot!', 'Pas pas!', 'Hala!'];
 const iso = ms => new Date(ms).toISOString();
 const untilTxt = r => r.until ? ' tot ' + new Date(r.until).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 const blocked = (rs, kind, msg) => { const r = (rs || []).find(x => x.kind === kind); if (r) fail(msg + untilTxt(r) + '.' + (r.reason ? ' Reden: ' + r.reason : '')); };
-// Slam, Mega en Glijden staan uit: de zetten worden gewoon neergelegd
-const stripFx = st => { (st.moves || []).forEach(m => { if (m && m.fx) delete m.fx; }); return st; };
+// een effect staat uit: die zetten worden gewoon neergelegd (ook bij bots)
+const stripFx = (st, off) => { (st.moves || []).forEach(m => { if (m && m.fx && off.has(m.fx)) delete m.fx; }); return st; };
 const cleanName = n => String(n || '').trim().replace(/\s+/g, ' ');
 const needCoins = t => Wega.worstHand(t.stake || 10, t.pass_fee || 1, 4);
 
@@ -179,8 +182,8 @@ export function makeHandlers(db, now = () => Date.now()) {
     // ---------- aan tafel ----------
     async act(uid, { table: id, act: a }) {
       const p = await me(uid), set = await db.settings();
-      const fxOff = set.effects_enabled === false;
-      if (a && a.fx && (fxOff || p._rs.some(r => r.kind === 'effects'))) a = { ...a, fx: undefined };
+      const fxOff = fxOffSet(set);
+      if (a && a.fx && (fxOff.has(a.fx) || p._rs.some(r => r.kind === a.fx))) a = { ...a, fx: undefined };
       const isAdm = a && a.type === 'choose' ? await db.isAdmin(uid) : false;
       return withGame(id, (st) => {
         const seat = S.seatOf(st, uid); if (seat < 0) fail('Je speelt niet mee aan deze tafel.');
@@ -192,7 +195,7 @@ export function makeHandlers(db, now = () => Date.now()) {
         const r = S.tick(n, now()); let fin = n;
         if (r) { fin = r.st; const e2 = S.allEffects(r.steps); eff.book.push(...e2.book); eff.stats.push(...e2.stats); }
         Object.assign(patch, tablePatch(fin));
-        if (fxOff) stripFx(fin);
+        if (fxOff.size) stripFx(fin, fxOff);
         return { st: fin, eff, patch };
       });
     },
@@ -208,10 +211,10 @@ export function makeHandlers(db, now = () => Date.now()) {
     },
     // Iedereen aan tafel roept dit om de seconde aan: de server doet wat op tijd moet gebeuren (bots, timers).
     async tick(uid, { table: id }) {
-      const fxOff = (await db.settings()).effects_enabled === false;
+      const fxOff = fxOffSet(await db.settings());
       return withGame(id, (st) => {
         const r = S.tick(st, now()); if (!r) return null;
-        if (fxOff) stripFx(r.st);
+        if (fxOff.size) stripFx(r.st, fxOff);
         return { st: r.st, eff: S.allEffects(r.steps), patch: tablePatch(r.st) };
       });
     },
@@ -299,22 +302,27 @@ export function makeHandlers(db, now = () => Date.now()) {
     // ---------- moderatie (beheerders en moderators) ----------
     // Een beperking zetten: kind uit KINDS, hours leeg = altijd (alleen beheerders), reden die de speler te zien krijgt.
     // Niemand kan een beheerder beperken; een moderator ook geen andere moderator, en hoogstens 7 dagen.
-    async modRestrict(uid, { player, kind, hours, reason }) {
+    async modRestrict(uid, { player, kind, kinds, hours, reason }) {
       const r = await staff(uid);
       if (player === uid) fail('Je kunt jezelf niet beperken.');
       if (!(await db.player(player))) fail('Die speler bestaat niet.');
       const tr = await db.roles(player);
       if (tr.admin) fail('Een beheerder kun je niet beperken.');
       if (tr.mod && !r.admin) fail('Een andere moderator kun je niet beperken.');
-      if (!KINDS.includes(kind)) fail('Onbekende beperking.');
+      const list = [...new Set(Array.isArray(kinds) ? kinds : kind ? [kind] : [])];
+      if (!list.length) fail('Kies minstens één beperking.');
+      if (list.some(k => !KINDS.includes(k))) fail('Onbekende beperking.');
       const h = hours == null || hours === '' || hours === 'altijd' ? null : Number(hours);
       if (h !== null && !(h > 0 && h <= 24 * 366)) fail('Ongeldige duur.');
       if (!r.admin && (h === null || h > MOD_MAX_H)) fail('Een moderator kan hoogstens 7 dagen beperken.');
       const why = String(reason || '').trim().replace(/\s+/g, ' ').slice(0, 200) || null;
       const until = h === null ? null : iso(now() + h * 3600e3);
-      const id = await db.addRestriction({ user_id: player, kind, until, reason: why, created_by: uid });
-      await db.adminLog(uid, 'beperking', player, { kind, until, reason: why });
-      return { ok: true, id };
+      const ids = [];
+      for (const k of list) {
+        ids.push(await db.addRestriction({ user_id: player, kind: k, until, reason: why, created_by: uid }));
+        await db.adminLog(uid, 'beperking', player, { kind: k, until, reason: why });
+      }
+      return { ok: true, id: ids[0], ids };
     },
     // Een beperking opheffen. Wat een beheerder zette, kan alleen een beheerder opheffen.
     async modLift(uid, { id }) {
@@ -390,10 +398,10 @@ export function makeHandlers(db, now = () => Date.now()) {
         wega_stakes: nums(a.wega_stakes, cur.wega_stakes), wega_claim_secs: nums(a.wega_claim_secs, cur.wega_claim_secs).filter(n => n <= 30),
         avatars_for_all: a.avatars_for_all ?? cur.avatars_for_all ?? false,
         chat_enabled: a.chat_enabled ?? cur.chat_enabled ?? true, emotes_enabled: a.emotes_enabled ?? cur.emotes_enabled ?? true,
-        effects_enabled: a.effects_enabled ?? cur.effects_enabled ?? true, watch_enabled: a.watch_enabled ?? cur.watch_enabled ?? true,
+        slam_enabled: a.slam_enabled ?? cur.slam_enabled ?? true, mega_enabled: a.mega_enabled ?? cur.mega_enabled ?? true, glide_enabled: a.glide_enabled ?? cur.glide_enabled ?? true, watch_enabled: a.watch_enabled ?? cur.watch_enabled ?? true,
         maintenance: a.maintenance ?? cur.maintenance ?? false,
       };
-      for (const k of ['registration_open', 'online_allowed', 'bots_allowed', 'wega_enabled', 'avatars_for_all', 'chat_enabled', 'emotes_enabled', 'effects_enabled', 'watch_enabled', 'maintenance']) s[k] = !!s[k];
+      for (const k of ['registration_open', 'online_allowed', 'bots_allowed', 'wega_enabled', 'avatars_for_all', 'chat_enabled', 'emotes_enabled', 'slam_enabled', 'mega_enabled', 'glide_enabled', 'watch_enabled', 'maintenance']) s[k] = !!s[k];
       await db.saveSettings(s, a.invite_code != null ? String(a.invite_code).trim().slice(0, 40) : null);
       await db.adminLog(uid, 'instellingen', null, s);
       return { ok: true };

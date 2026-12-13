@@ -1475,13 +1475,13 @@ const EMOTES = ['😂', '🤣', '🔥', '😎', '😤', '😡', '👏', '🙏', 
 EMOTES.forEach((e, i) => { const b = document.createElement('button'); b.textContent = e; if (e.length > 3) b.className = 'txt'; b.style.animationDelay = (i * .12) + 's'; b.onclick = () => { emote(0, e); $('emoList').classList.add('hidden'); }; $('emoList').appendChild(b); });
 $('emoBtn').onclick = () => $('emoList').classList.toggle('hidden');
 // wat mag jij aan tafel (van de server: schakelaars voor iedereen en je eigen beperkingen)
-let LIMITS = { chat: true, emotes: true, fx: true };
+let LIMITS = { chat: true, emotes: true, slam: true, mega: true, glide: true };
 function applyLimits(l) {
-  if (l) LIMITS = { chat: l.chat !== false, emotes: l.emotes !== false, fx: l.fx !== false };
+  if (l) LIMITS = { chat: l.chat !== false, emotes: l.emotes !== false, slam: l.slam !== false, mega: l.mega !== false, glide: l.glide !== false };
   $('emoList').querySelectorAll('button').forEach(b => { b.hidden = b.classList.contains('txt') ? !LIMITS.chat : !LIMITS.emotes; });
   $('emo').hidden = !LIMITS.chat && !LIMITS.emotes;
-  document.querySelectorAll('#fx button[data-fx]').forEach(b => { if (b.dataset.fx !== 'normal') b.hidden = !LIMITS.fx; });
-  if (!LIMITS.fx && typeof fxChoice !== 'undefined' && fxChoice !== 'normal') { const n = document.querySelector('#fx button[data-fx="normal"]'); if (n) n.click(); }
+  document.querySelectorAll('#fx button[data-fx]').forEach(b => { if (b.dataset.fx !== 'normal') b.hidden = LIMITS[b.dataset.fx] === false; });
+  if (typeof fxChoice !== 'undefined' && fxChoice !== 'normal' && LIMITS[fxChoice] === false) { const n = document.querySelector('#fx button[data-fx="normal"]'); if (n) n.click(); }
 }
 document.addEventListener('pointerdown', e => { if (!$('emo').contains(e.target)) $('emoList').classList.add('hidden'); });
 let lastEmote = 0;
