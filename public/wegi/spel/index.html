@@ -122,7 +122,7 @@ body{background:#1b1430}
 #logList div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 #logList div.think{color:#cfe3ff;font-style:italic;border-bottom:0;padding:0 0 1px}
 #camCycle{display:none}
-@media(max-width:520px){#camStd,#camHigh,#camTop{display:none}#camCycle{display:block}}
+@media(max-width:520px){#camSeat,#camStd,#camHigh,#camTop{display:none}#camCycle{display:block}}
 #setPop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px}
 #setPop.hidden{display:none}
 #setPop .sheet{width:min(94vw,520px);max-height:86vh;overflow:auto;padding:14px 16px 18px;animation:pop .22s cubic-bezier(.2,1.3,.4,1)}
@@ -219,10 +219,11 @@ body{background:#1b1430}
 <div id="hud">
   <div id="score" class="glass"><span>Wij <b id="s0">0</b></span><span>Zij <b id="s1">0</b></span></div>
   <div id="tools" class="glass">
-    <button id="camStd" class="on" aria-label="Camera standaard">Standaard</button>
+    <button id="camSeat" class="on" aria-label="Camera aan tafel">Aan tafel</button>
+    <button id="camStd" aria-label="Camera standaard">Standaard</button>
     <button id="camHigh" aria-label="Camera hoog">Hoog</button>
     <button id="camTop" aria-label="Camera boven">Boven</button>
-    <button id="camCycle" aria-label="Camera wisselen">🎥 Standaard</button>
+    <button id="camCycle" aria-label="Camera wisselen">🎥 Aan tafel</button>
     <button id="setBtn" aria-label="Instellingen">⚙️</button>
     <button id="logBtn" aria-label="Logboek">📋</button>
     <button id="musicBtn" aria-label="Muziek aan of uit">🎵</button>
@@ -348,7 +349,7 @@ const NAMES = ['Jij', 'Rechts', 'Partner', 'Links'];
    Alle Nederlandse teksten in beeld (knoppen, meldingen, logboek, gedachtewolkjes) worden in het Engels getoond
    als de taal op English staat. Vaste zinnen via een woordenlijst, zinnen met namen of getallen via patronen. */
 const I18N_DICT = {
-  '3D-tafel laden…': 'Loading 3D table…', 'Tafel klaarzetten…': 'Setting up the table…', 'Wij': 'Us', 'Zij': 'Them', 'Standaard': 'Default', 'Hoog': 'High', 'Boven': 'Top',
+  '3D-tafel laden…': 'Loading 3D table…', 'Tafel klaarzetten…': 'Setting up the table…', 'Wij': 'Us', 'Zij': 'Them', 'Standaard': 'Default', 'Hoog': 'High', 'Boven': 'Top', 'Aan tafel': 'At the table',
   'Pak automatisch': 'Pick automatically', 'Kiezen lukte niet': 'Choosing failed', 'Normaal': 'Normal', 'Slam': 'Slam', 'Glijden': 'Slide', 'of': 'or',
   'Sleep om rond te kijken · knijp of scroll om te zoomen': 'Drag to look around · pinch or scroll to zoom',
   'Speelbaar voorbeeld van de nieuwe tafel. Je speelt met je partner (boven) tegen twee bots. Na het schudden pak je zelf je 7 stenen.': 'Playable preview of the new table. You play with your partner (top) against two bots. After shuffling you pick your own 7 tiles.',
@@ -682,17 +683,20 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.enablePan = false;
 controls.minDistance = 7; controls.maxDistance = 90; controls.maxPolarAngle = 1.3;
 const CAMS = {
+  seat: { pos: [0, 9, 17], tgt: [0, 0, PORTRAIT ? 1.6 : 1.2] },   // aan tafel: laag achter je eigen stenen
   std: { pos: [0, 15.5, 17.5], tgt: [0, 0, PORTRAIT ? 0 : -.6] },
   high: { pos: [0, 23, 10], tgt: [0, 0, 0.6] },
   top: { pos: [0, 27, 0.01], tgt: [0, 0, 0] },
 };
-let curCam = 'std';
+var CAM_NAMES = { seat: 'Aan tafel', std: 'Standaard', high: 'Hoog', top: 'Boven' };
+let curCam = (() => { try { const c = localStorage.getItem('wegi_cam'); return c && c in CAMS ? c : 'seat'; } catch { return 'seat'; } })();
 const fitCam = new THREE.PerspectiveCamera();
 function camPos(name) {
   const c = CAMS[name], t = new THREE.Vector3(...c.tgt);
   const dir = new THREE.Vector3(...c.pos).sub(t).normalize();
   if (name === 'std') dir.set(0, PORTRAIT ? .74 : .6, PORTRAIT ? .67 : .8).normalize();   // alsof je aan tafel zit
   if (PORTRAIT && name === 'high') dir.set(0, .93, .36).normalize();
+  if (name === 'seat') return seatCamPos(t);
   // Zoek de kleinste afstand waarbij de hele tafel in beeld past (boven ruimte voor de knoppen).
   const lowScreen = innerHeight < 500;   // telefoon dwars: knoppen mogen over de tafelrand vallen
   const topSafe = 1 - 2 * (lowScreen ? 30 : isMobile ? 112 : 96) / innerHeight, botSafe = -1 + 2 * (lowScreen ? 4 : isMobile ? 64 : 20) / innerHeight;
@@ -711,11 +715,32 @@ function camPos(name) {
   for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; ok(m) ? hi = m : lo = m; }
   return t.clone().addScaledVector(dir, hi);
 }
+// Aan tafel: je kijkt van net achter je eigen stenen over de tafel. Je stenen staan groot onderin, de overkant
+// van de tafel past nog net in beeld; de hoeken vlak voor je mogen buiten beeld vallen.
+function seatCamPos(t) {
+  const lowScreen = innerHeight < 500;
+  const dir = new THREE.Vector3(0, PORTRAIT ? .66 : .5, PORTRAIT ? .75 : .87).normalize();
+  const topSafe = 1 - 2 * (lowScreen ? 30 : isMobile ? 112 : 96) / innerHeight, botSafe = -1 + 2 * (lowScreen ? 6 : isMobile ? 70 : 24) / innerHeight;
+  const pts = [];
+  for (const x of [-(HX + .3), HX + .3]) for (const y of [0, 1.9]) pts.push(new THREE.Vector3(x, y, HZ));   // jouw stenen
+  const fx = PORTRAIT ? TX - .5 : TX - .6;
+  for (const x of [-fx, fx]) pts.push(new THREE.Vector3(x, .3, -TZ + .2));                             // overkant van de tafel
+  pts.push(new THREE.Vector3(0, .3, -TZ - .6));
+  fitCam.fov = camera.fov; fitCam.aspect = innerWidth / innerHeight; fitCam.near = .1; fitCam.far = 300; fitCam.updateProjectionMatrix();
+  const ok = d => {
+    fitCam.position.copy(t).addScaledVector(dir, d); fitCam.lookAt(t); fitCam.updateMatrixWorld();
+    return pts.every(p => { const v = p.clone().project(fitCam); return v.z < 1 && Math.abs(v.x) < .98 && v.y < topSafe && v.y > botSafe; });
+  };
+  let lo = 4, hi = 120;
+  for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; ok(m) ? hi = m : lo = m; }
+  return t.clone().addScaledVector(dir, hi);
+}
 function setCam(name, instant) {
   const c = CAMS[name], p = camPos(name), t = new THREE.Vector3(...c.tgt);
   curCam = name;
-  const cc = document.getElementById('camCycle'); if (cc) cc.textContent = innerWidth < 430 ? '🎥' : '🎥 ' + ({ std: 'Standaard', high: 'Hoog', top: 'Boven' })[name];
-  ['camStd', 'camHigh', 'camTop'].forEach(id => $(id).classList.toggle('on', id === 'cam' + name[0].toUpperCase() + name.slice(1)));
+  try { localStorage.setItem('wegi_cam', name); } catch { /* geen opslag */ }
+  const cc = document.getElementById('camCycle'); if (cc) cc.textContent = innerWidth < 430 ? '🎥' : '🎥 ' + CAM_NAMES[name];
+  ['camSeat', 'camStd', 'camHigh', 'camTop'].forEach(id => $(id).classList.toggle('on', id === 'cam' + name[0].toUpperCase() + name.slice(1)));
   if (instant) { camera.position.copy(p); controls.target.copy(t); return; }
   const p0 = camera.position.clone(), t0 = controls.target.clone();
   tween(700, k => { camera.position.lerpVectors(p0, p, k); controls.target.lerpVectors(t0, t, k); });
@@ -5482,11 +5507,12 @@ renderer.domElement.addEventListener('pointermove', e => {
 });
 
 /* ---------- knoppen ---------- */
+$('camSeat').onclick = () => setCam('seat');
 $('camStd').onclick = () => setCam('std');
 $('camHigh').onclick = () => setCam('high');
 $('camTop').onclick = () => setCam('top');
-const CAM_ORDER = ['std', 'high', 'top'], CAM_NAMES = { std: 'Standaard', high: 'Hoog', top: 'Boven' };
-$('camCycle').onclick = () => { const n = CAM_ORDER[(CAM_ORDER.indexOf(curCam) + 1) % 3]; setCam(n); };
+const CAM_ORDER = ['seat', 'std', 'high', 'top'];
+$('camCycle').onclick = () => { const n = CAM_ORDER[(CAM_ORDER.indexOf(curCam) + 1) % CAM_ORDER.length]; setCam(n); };
 function setPause(on) {
   if (on === paused) return;
   paused = on;
@@ -5524,7 +5550,7 @@ tiles.forEach((t, i) => {
   t.mesh.position.set((i % 7 - 3) * 1.25, T / 2, (Math.floor(i / 7) - 1.5) * 2.3);
   t.mesh.quaternion.copy(Q_DOWN(0));
 });
-setCam('std', true);
+setCam(curCam, true);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); setCam(curCam, true);
