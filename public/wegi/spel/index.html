@@ -275,37 +275,38 @@ body{background:#1b1430}
 <div id="setPop" class="hidden"><div class="sheet glass">
   <div class="dp-head"><b>Instellingen</b><button id="setClose" aria-label="Sluiten">✕</button></div>
   <h3>Taal</h3><div class="chips" id="swLang" style="margin:0 2px 6px"></div>
-  <h3>Sfeer</h3><div class="sw" id="swMood"></div>
-  <div class="panoAdd"><input id="panoName" maxlength="40" placeholder="Naam, bv. Willemstad – Punda" aria-label="Naam van de achtergrond"><button id="panoBtn" class="btn small">+ 360°-foto</button><input type="file" id="panoFile" accept="image/*" hidden></div>
+  <div id="moodBox"><h3>Sfeer</h3><div class="sw" id="swMood"></div></div>
+  <div id="panoBox"><div class="panoAdd"><input id="panoName" maxlength="40" placeholder="Naam, bv. Willemstad – Punda" aria-label="Naam van de achtergrond"><button id="panoBtn" class="btn small">+ 360°-foto</button><input type="file" id="panoFile" accept="image/*" hidden></div>
   <p class="panoCredit hidden" id="panoCredit"></p>
-  <p class="panoHint">Eigen achtergrond: een 360°-foto (verhouding 2:1) van je stad of wijk. Maak hem met de 360°/fotosfeer-stand van je telefoon of een 360-camera. <button id="panoDel" class="linkBtn hidden">Deze achtergrond verwijderen</button></p>
+  <p class="panoHint">Eigen achtergrond: een 360°-foto (verhouding 2:1) van je stad of wijk. Maak hem met de 360°/fotosfeer-stand van je telefoon of een 360-camera. <button id="panoDel" class="linkBtn hidden">Deze achtergrond verwijderen</button></p></div>
   <div id="avatarBox"><h3>Avatars <span id="avatarAdminTag" style="font-size:11px;font-weight:800;color:#2a1c00;background:#FFD34A;border-radius:6px;padding:1px 6px">alleen admin</span></h3>
   <div class="chips" id="swAvatars" style="margin:0 2px 6px"></div>
   <button class="upload" id="openStudio" style="width:100%;border:0;color:#fff;font:inherit;font-weight:700">🧍 Avatar-studio openen (jij en de andere spelers)</button></div>
-  <h3>Niveau van de bots</h3>
+  <div id="botBox" hidden><h3>Niveau van de bots</h3>
   <div class="chips" id="swBotLevel" style="margin:0 2px 6px"></div>
-  <div id="swBotPer"></div>
-  <h3>Admin</h3>
+  <div id="swBotPer"></div></div>
+  <div id="adminBox"><h3>Admin</h3>
   <small style="display:block;opacity:.7;margin:0 2px 8px">Op de echte site alleen voor admins.</small>
   <h3 style="font-size:14px">Gedachten van de bots</h3>
   <div class="chips" id="swThoughts" style="margin:0 2px 2px"></div>
   <small style="display:block;opacity:.7;margin:0 2px 8px">Een wolkje en het logboek laten zien waarom een bot een zet doet. Dat verraadt soms iets over zijn stenen.</small>
   <h3 style="font-size:14px">Stenen van anderen</h3>
   <div class="chips" id="swSeeAll" style="margin:0 2px 2px"></div>
-  <small style="display:block;opacity:.7;margin:0 2px 8px">Spelers zien bij het rondkijken alleen de achterkant.</small>
+  <small style="display:block;opacity:.7;margin:0 2px 8px">Spelers zien bij het rondkijken alleen de achterkant.</small></div>
   <h3>Passen</h3>
   <div class="chips" id="swPass" style="margin:0 2px 6px"></div>
   <h3>Changa-feest</h3>
   <div class="chips" id="swChanga" style="margin:0 2px 6px"></div>
-  <button class="upload" id="runChanga" style="width:100%;border:0;color:#fff;font:inherit;font-weight:700">▶ Bekijk dit feest nu (zonder te spelen)</button>
-  <h3>Tafelmodel</h3><div class="sw" id="swModel"></div>
+  <button class="upload adminOnly" id="runChanga" style="width:100%;border:0;color:#fff;font:inherit;font-weight:700">▶ Bekijk dit feest nu (zonder te spelen)</button>
+  <div id="lookBox"><h3>Tafelmodel</h3><div class="sw" id="swModel"></div>
   <h3>Tafelblad</h3><div class="sw" id="swTable"></div>
   <h3>Stenen (voorkant)</h3><div class="sw" id="swTile"></div>
-  <h3>Achterkant van de stenen</h3><div class="sw" id="swBack"></div>
+  <h3>Achterkant van de stenen</h3><div class="sw" id="swBack"></div></div>
+  <p id="lookNote" class="panoHint" hidden>Tafel, stenen en sfeer heeft de maker van deze tafel gekozen.</p>
   <h3>Geluid</h3>
   <div class="vol"><span>🎵 Muziek</span><input type="range" id="volMusic" min="0" max="1" step="0.05"></div>
   <div class="vol"><span>🔊 Effecten</span><input type="range" id="volSfx" min="0" max="1" step="0.05"></div>
-  <label class="upload"><input type="file" id="backFile" accept="image/*"> 📷 Kies je eigen plaatje voor de achterkant</label>
+  <label class="upload adminOnly"><input type="file" id="backFile" accept="image/*"> 📷 Kies je eigen plaatje voor de achterkant</label>
 </div></div>
 <div id="fxLayer"></div>
 <div id="drinkPop" class="hidden"><div class="sheet glass"><div class="dp-head"><b id="dpTitle">Kies je drankje</b><button id="dpClose" aria-label="Sluiten">✕</button></div><div id="dpGrid"></div><div class="dp-sub">Asbak</div><div id="dpSmoke"></div></div></div>
@@ -399,7 +400,7 @@ const I18N_DICT = {
   'Mijn laatste steen past daarna niet.': "My last tile won't fit after this.", 'Mijn laatste steen past dan aan beide kanten: kans op changa!': 'My last tile then fits on both ends: a chance for changa!',
   'Dichtgooien? Dan heeft de tegenpartij waarschijnlijk minder ogen.': 'Block the game? Then the other team probably has fewer pips.',
   'heeft de openingssteen niet': "doesn't have the opening tile",
-  'Admin': 'Admin', 'Op de echte site alleen voor admins.': 'On the real site for admins only.', 'Een wolkje en het logboek laten zien waarom een bot een zet doet. Dat verraadt soms iets over zijn stenen.': 'A cloud and the log show why a bot makes a move. This sometimes gives away something about its tiles.', 'Spelers zien bij het rondkijken alleen de achterkant.': 'Players only see the backs when looking around.', 'Aan': 'On',
+  'Tafel, stenen en sfeer heeft de maker van deze tafel gekozen.': 'The table, tiles and scenery were chosen by the creator of this table.',   'Admin': 'Admin', 'Op de echte site alleen voor admins.': 'On the real site for admins only.', 'Een wolkje en het logboek laten zien waarom een bot een zet doet. Dat verraadt soms iets over zijn stenen.': 'A cloud and the log show why a bot makes a move. This sometimes gives away something about its tiles.', 'Spelers zien bij het rondkijken alleen de achterkant.': 'Players only see the backs when looking around.', 'Aan': 'On',
   'Rechtsonder zitten de emotes.': 'The emotes are at the bottom right.', 'Tik op je bekerhouder (gouden ring rechtsonder) voor een drankje.': 'Tap your cup holder (gold ring at the bottom right) for a drink.',
 };
 // Zinnen met namen of getallen. $n verwijst naar de stukken tussen haakjes; Tr() vertaalt losse woorden erin.
@@ -776,7 +777,11 @@ const SET = { table: 'walnoot', tile: 'ivoor', back: 'w-groen', backImg: null, m
 try { Object.assign(SET, JSON.parse(localStorage.getItem('wegi3d_set') || '{}')); } catch (e) {}
 // avatars online (zie personCfg); hier bovenaan zodat alles het meteen kan gebruiken
 var AV = { net: false, all: false, g: [null, null, null, null], bot: [false, false, false, false], my: 0, saveT: 0 };
-function saveSet() { try { localStorage.setItem('wegi3d_set', JSON.stringify(SET)); } catch (e) { /* plaatje te groot of opslag uit */ } }
+// Het uiterlijk dat de maker van de tafel koos, geldt aan deze tafel; je eigen keuze blijft bewaard voor later.
+const LOOK_KEYS = { model: 'tableModel', table: 'table', tile: 'tile', back: 'back', mood: 'mood' };
+let OWN_LOOK = null;
+let LOOK_SURF = null;   // tafelblad dat de maker koos: het tafelmodel zet dan niet zijn eigen blad terug
+function saveSet() { try { localStorage.setItem('wegi3d_set', JSON.stringify(OWN_LOOK ? { ...SET, ...OWN_LOOK } : SET)); } catch (e) { /* plaatje te groot of opslag uit */ } }
 function seeded(seed) { let s = seed * 9973 + 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function marble(g, w, h, base, vein, seed, n = 9) {
   g.fillStyle = base; g.fillRect(0, 0, w, h);
@@ -2139,7 +2144,7 @@ function swatchRow(el, entries, key, preview, apply, extraClass) {
   el.innerHTML = ''; if (extraClass) el.classList.add(extraClass);
   entries.forEach(([id, label]) => {
     const b = document.createElement('button'); const i = document.createElement('i'); const sp = document.createElement('span');
-    i.style.backgroundImage = `url(${preview(id)})`; sp.textContent = label; b.append(i, sp);
+    i.style.backgroundImage = `url(${preview(id)})`; sp.textContent = label; b.append(i, sp); b.dataset.id = id;
     b.classList.toggle('on', SET[key] === id);
     b.onclick = () => { if (id === 'eigen' && !backImgEl) { $('backFile').click(); return; } SET[key] = id; saveSet(); apply(); [...el.children].forEach(x => x.classList.toggle('on', x === b)); sTick(); };
     el.appendChild(b);
@@ -2180,7 +2185,7 @@ function modelPreview(id) {
 async function applyTableModel() {
   if (tableBroken) await repairTable();
   buildTableModel(SET.tableModel);
-  const def = TABLE_MODELS[tableModel.id].surf; if (def && SET.table !== def) { SET.table = def; saveSet(); applyTable(); if (!$('setPop').classList.contains('hidden')) buildSettings(); }
+  const def = TABLE_MODELS[tableModel.id].surf; if (def && SET.table !== def && !LOOK_SURF) { SET.table = def; saveSet(); applyTable(); if (!$('setPop').classList.contains('hidden')) buildSettings(); }
   people.forEach((p, seat) => { if (!p) return; const [px, pz, ry] = seatPos(seat); p.holder.position.set(px, FLOOR, pz); p.holder.rotation.y = ry; });
   emptyChairs.forEach((h, seat) => { const [px, pz, ry] = seatPos(seat); h.position.set(px, FLOOR, pz); h.rotation.y = ry; });
 }
@@ -2380,6 +2385,7 @@ function buildMoodRow() {
   swatchRow($('swMood'), list, 'mood', prev, () => { applyMood(); $('panoDel').classList.toggle('hidden', !SET.mood.startsWith('p:')); showPanoCredit(); });
   $('panoDel').classList.toggle('hidden', !(typeof SET.mood === 'string' && SET.mood.startsWith('p:')));
   showPanoCredit();
+  if (typeof applyAdminUi === 'function') applyAdminUi();
 }
 function showPanoCredit() {   // de maker staat alleen hier bij het kiezen, niet tijdens het spelen
   const sh = String(SET.mood).startsWith('s:') ? SHARED_BGS.find(b => 's:' + b.id === SET.mood) : null, el = $('panoCredit');
@@ -3073,9 +3079,16 @@ async function buildPerson(seat) {
 let IS_ADMIN = window.top === window || /[?&]admin=1/.test(location.search);
 const avatarsAllowed = () => IS_ADMIN || AV.all;
 const avatarsOn = () => avatarsAllowed() && (SET.avatars ?? AV.net) === true;
+// Wat alleen voor beheerders is (testen): foto's uploaden, gedachten van de bots, alles zien, het feest los bekijken.
+// Het uiterlijk van de tafel kiest de maker bij het maken; spelers zien dat en kunnen het hier niet veranderen.
 function applyAdminUi() {
   const b = document.getElementById('avatarBox'); if (b) b.hidden = !avatarsAllowed();
   const tag = document.getElementById('avatarAdminTag'); if (tag) tag.hidden = AV.all;
+  for (const id of ['panoBox', 'adminBox']) { const e = document.getElementById(id); if (e) e.hidden = !IS_ADMIN; }
+  document.querySelectorAll('.adminOnly').forEach(e => { e.hidden = !IS_ADMIN; });
+  document.querySelectorAll('#swBack button[data-id="eigen"], #swMood button[data-id^="p:"]').forEach(e => { e.hidden = !IS_ADMIN; });
+  for (const id of ['lookBox', 'moodBox']) { const e = document.getElementById(id); if (e) e.hidden = !IS_ADMIN; }
+  const n = document.getElementById('lookNote'); if (n) n.hidden = IS_ADMIN;
 }
 // Zonder avatars: alleen lege stoelen rond de tafel.
 const emptyChairs = [];
@@ -5434,8 +5447,10 @@ addEventListener('message', e => {
     $('start').hidden = true; $('hint').classList.add('hidden'); if (SET.music) setMusic(true);
     if (m.bgs) setSharedBgs(m.bgs);
     if (m.limits) applyLimits(m.limits);
+    if (m.look) applyTableLook(m.look);
     if (m.st) netState(m.st);
   } else if (m.type === 'limits') applyLimits(m.limits);
+  else if (m.type === 'look') applyTableLook(m.look);
   else if (m.type === 'bgs') setSharedBgs(m.bgs);
   else if (m.type === 'coins') { NET.coins = +m.n || 0; const h0 = HOLDERS.find(h => h.seat === 0); if (h0 && h0.type === 'munten') setDrink(h0, 'munten', true); }
   else if (m.type === 'state') netState(m.st);
@@ -5506,6 +5521,19 @@ renderer.domElement.addEventListener('pointermove', e => {
   hovered = t;
 });
 
+function applyTableLook(look) {
+  if (!look || typeof look !== 'object' || !Object.keys(look).length) return;
+  if (!OWN_LOOK) { OWN_LOOK = {}; for (const k of Object.values(LOOK_KEYS)) OWN_LOOK[k] = SET[k]; }
+  if (typeof look.table === 'string') LOOK_SURF = look.table;
+  let changed = false;
+  for (const [k, key] of Object.entries(LOOK_KEYS)) if (typeof look[k] === 'string' && SET[key] !== look[k]) { SET[key] = look[k]; changed = true; }
+  if (!changed) return;
+  try { applyTableModel(); applyTable(); applyTiles(); applyBack(); applyMood(); } catch (e) { console.warn(e); }
+  document.querySelectorAll('#swModel button, #swTable button, #swTile button, #swBack button, #swMood button').forEach(b => {
+    const key = { swModel: 'tableModel', swTable: 'table', swTile: 'tile', swBack: 'back', swMood: 'mood' }[b.parentElement.id];
+    b.classList.toggle('on', SET[key] === b.dataset.id);
+  });
+}
 /* ---------- knoppen ---------- */
 $('camSeat').onclick = () => setCam('seat');
 $('camStd').onclick = () => setCam('std');

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { WegiLayout, fmt, card, type WegiCtx } from '@/components/wegi/WegiLayout';
-import { wdb, wegi, type WdTable, type Seat } from '@/lib/wegi/api';
+import { wdb, wegi, type WdTable, type Seat, type TableLook } from '@/lib/wegi/api';
 import { Users, Coins, Check } from 'lucide-react';
 
 export default function WegiHome() {
@@ -19,6 +19,7 @@ function Lobby({ c }: { c: WegiCtx }) {
   const [tables, setTables] = useState<WdTable[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);   // zolang je een tafel maakt: alleen het formulier
 
   const load = useCallback(async () => {
     const tl = await wdb.from('wd_tables').select('*').in('status', ['open', 'playing']).order('created_at', { ascending: false }).limit(60);
@@ -68,7 +69,8 @@ function Lobby({ c }: { c: WegiCtx }) {
   return (
     <>
       {offline ? <div className={card + ' border-yellow-500/50'}>{t('wegiLobby.onlineUit')}</div> : null}
-      <NewTable c={c} busy={busy} onCreate={a => run(async () => { const r = await wegi<{ table: string }>('createTable', a); nav('/wegi/tafel/' + r.table); })} />
+      <NewTable c={c} busy={busy} open={creating} setOpen={setCreating} onCreate={a => run(async () => { const r = await wegi<{ table: string }>('createTable', a); nav('/wegi/tafel/' + r.table); })} />
+      {creating ? null : <>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-bold">{t('wegiLobby.openTafels')}</h2>
         {open.length ? open.map(tb => <TableRow key={tb.id} tb={tb} names={names} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
@@ -81,6 +83,7 @@ function Lobby({ c }: { c: WegiCtx }) {
           action={mineAt(tb) ? t('wegiLobby.terug') : (tb.allow_watch !== false || c.admin) ? t('wegiLobby.meekijken') : ''} onAction={() => nav('/wegi/tafel/' + tb.id)} />)
           : <p className="text-sm text-white/60">{t('wegiLobby.niemandSpeelt')}</p>}
       </section>
+      </>}
     </>
   );
 }
@@ -129,7 +132,7 @@ function Chips<T extends string | number>({ label, value, options, onChange }: {
 }
 
 // De twee spellen als kaarten: wat het is in één regel
-function ModeCards({ value, wegaOn, onChange }: { value: 'klassiek' | 'wega'; wegaOn: boolean; onChange: (m: 'klassiek' | 'wega') => void }) {
+function ModeCards({ value, wegaOn, onChange }: { value: 'klassiek' | 'wega' | null; wegaOn: boolean; onChange: (m: 'klassiek' | 'wega') => void }) {
   const { t } = useTranslation();
   const items = [
     { v: 'klassiek' as const, icon: Users, title: t('wegiTafel.klassiek'), text: t('wegiLobby.modeKlassiek') },
@@ -161,14 +164,53 @@ function ModeCards({ value, wegaOn, onChange }: { value: 'klassiek' | 'wega'; we
 const NumberChips = Chips<number>;
 const StringChips = Chips<string>;
 
-function NewTable({ c, busy, onCreate }: { c: WegiCtx; busy: boolean; onCreate: (a: Record<string, unknown>) => void }) {
+// Het uiterlijk van de tafel: de maker kiest, iedereen aan de tafel ziet het. Dezelfde lijsten als de server (LOOKS).
+const LOOK_OPTS: { k: keyof TableLook; ids: string[] }[] = [
+  { k: 'model', ids: ['klassiek', 'cafe', 'pro', 'lounge', 'steiger', 'marmer'] },
+  { k: 'table', ids: ['walnoot', 'eiken', 'mahonie', 'ebben', 'groen', 'blauw', 'rood', 'zwartvilt', 'steiger', 'marmerwit', 'marmerzwart', 'marmergroen'] },
+  { k: 'tile', ids: ['ivoor', 'wit', 'zwart', 'marmer'] },
+  { k: 'back', ids: ['w-groen', 'w-rood', 'w-blauw', 'w-zwart', 'curacao', 'palm', 'marmer', 'hout'] },
+  { k: 'mood', ids: ['avond', 'dag', 'nacht'] },
+];
+// elk tafelmodel heeft een eigen standaard tafelblad (zoals op de 3D-tafel); daarna kun je het blad nog wijzigen
+const MODEL_SURF: Record<string, string> = { klassiek: 'walnoot', cafe: 'eiken', pro: 'groen', lounge: 'mahonie', steiger: 'steiger', marmer: 'marmerwit' };
+const LOOK_DEFAULT: TableLook = { model: 'klassiek', table: 'walnoot', tile: 'ivoor', back: 'w-groen', mood: 'avond' };
+const loadLook = (): TableLook => { try { return { ...LOOK_DEFAULT, ...JSON.parse(localStorage.getItem('wegi_look') || '{}') }; } catch { return { ...LOOK_DEFAULT }; } };
+
+function LookPicker({ value, onChange }: { value: TableLook; onChange: (l: TableLook) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-black/25 p-3">
+      <span className="text-sm font-bold">{t('look.kop')}</span>
+      {LOOK_OPTS.map(o => (
+        <div key={o.k} className="flex flex-col gap-1.5">
+          <span className="text-xs text-white/80">{t('look.' + o.k)}</span>
+          <div role="radiogroup" aria-label={t('look.' + o.k)} className="flex gap-2 overflow-x-auto pb-1">
+            {o.ids.map(id => {
+              const on = value[o.k] === id;
+              return (
+                <button key={id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.k === 'model' ? { ...value, model: id, table: MODEL_SURF[id] || value.table } : { ...value, [o.k]: id })}
+                  className={'flex w-[70px] shrink-0 flex-col items-center gap-1 rounded-lg border p-1 text-[11px] leading-tight transition-colors ' + (on ? 'border-orange-400 bg-orange-500/25' : 'border-white/15 bg-black/30 hover:bg-white/10')}>
+                  <img src={`/wegi/looks/${o.k}-${id}.jpg`} alt="" loading="lazy" className={'h-12 w-full rounded ' + (o.k === 'tile' || o.k === 'back' ? 'object-contain' : 'object-cover')} />
+                  <span className="text-center">{t(`look.o.${o.k}.${id}`)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function NewTable({ c, busy, open, setOpen, onCreate }: { c: WegiCtx; busy: boolean; open: boolean; setOpen: (o: boolean) => void; onCreate: (a: Record<string, unknown>) => void }) {
   const { t } = useTranslation();
   const stakes = c.settings?.wega_stakes?.length ? c.settings.wega_stakes : [10, 25, 50, 100];
   const claims = c.settings?.wega_claim_secs?.length ? c.settings.wega_claim_secs : [3, 5, 8];
   const wegaOn = !c.settings || c.settings.wega_enabled;
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
-  const [mode, setMode] = useState<'klassiek' | 'wega'>('klassiek');
+  const [mode, setMode] = useState<'klassiek' | 'wega' | null>(null);   // eerst het spel kiezen, dan pas opties en regels
+  const [look, setLook] = useState<TableLook>(loadLook);
   const [target, setTarget] = useState(10), [stake, setStake] = useState(stakes[0]), [passPct, setPassPct] = useState(25);
   const [claimSec, setClaimSec] = useState(claims.includes(5) ? 5 : claims[0]), [readyAll, setReadyAll] = useState(true), [level, setLevel] = useState('normaal'), [allowWatch, setAllowWatch] = useState(true);
   const [quote, setQuote] = useState<{ passFee: number; need: number } | null>(null);
@@ -184,9 +226,20 @@ function NewTable({ c, busy, onCreate }: { c: WegiCtx; busy: boolean; onCreate: 
   const lab = 'flex flex-col text-xs gap-1 text-white/80';
   const coins = c.me.coins;
   return (
-    <form className={card + ' flex flex-col gap-4'} onSubmit={e => { e.preventDefault(); onCreate({ name, mode, target, stake, passPct, claimSec, readyAll, level, allowWatch }); }}>
+    <form className={card + ' flex flex-col gap-4'} onSubmit={e => {
+      e.preventDefault(); if (!mode) return;
+      try { localStorage.setItem('wegi_look', JSON.stringify(look)); } catch { /* geen opslag */ }
+      onCreate({ name, mode, target, stake, passPct, claimSec, readyAll, level, allowWatch, look });
+    }}>
       <label className={lab}>{t('wegiLobby.naamTafel')}<Input className="text-black h-9 w-full max-w-xs" value={name} maxLength={30} onChange={e => setName(e.target.value)} placeholder={t('wegiLobby.tafelVan', { name: c.me.name })} /></label>
       <ModeCards value={mode} wegaOn={wegaOn} onChange={setMode} />
+      {!mode ? <p className="text-sm text-white/70">{t('wegiLobby.kiesEerstSpel')}</p> : <>
+      <div className="rounded-lg border border-white/15 bg-black/30 p-3 text-sm">
+        <b className="block mb-1">{t('wegiLobby.regels', { spel: mode === 'wega' ? 'Wega di sen' : t('wegiTafel.klassiek') })}</b>
+        <ul className="list-disc pl-5 flex flex-col gap-0.5 text-white/85">
+          {(t(mode === 'wega' ? 'wegiLobby.regelsWega' : 'wegiLobby.regelsKlassiek', { returnObjects: true }) as string[]).map((r, i) => <li key={i}>{r}</li>)}
+        </ul>
+      </div>
       {mode === 'klassiek'
         ? <NumberChips label={t('wegiTafel.spelenTot')} value={target} onChange={setTarget} options={[5, 10, 15, 20].map(n => ({ v: n, l: String(n) }))} />
         : <>
@@ -205,7 +258,9 @@ function NewTable({ c, busy, onCreate }: { c: WegiCtx; busy: boolean; onCreate: 
           {coins >= quote.need ? t('wegiLobby.kunSpelen', { worst: Math.floor(coins / quote.need), gewoon: Math.floor(coins / stake), stake: fmt(stake) }) : t('wegiLobby.teWeinig')}
         </p> : null}
       </> : null}
-      <div className="flex gap-2"><Button type="submit" disabled={busy}>{t('wegiLobby.maak')}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t('wegiLobby.annuleer')}</Button></div>
+      <LookPicker value={look} onChange={setLook} />
+      </>}
+      <div className="flex gap-2"><Button type="submit" disabled={busy || !mode}>{t('wegiLobby.maak')}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t('wegiLobby.annuleer')}</Button></div>
     </form>
   );
 }

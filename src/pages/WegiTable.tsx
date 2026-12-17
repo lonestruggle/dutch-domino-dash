@@ -113,19 +113,19 @@ function WaitingRoom({ v, uid, admin, eye, onGone }: { v: V; uid: string; admin:
           <div className="flex items-center gap-2"><EyeBadge eye={eye} />{v.me ? <span className="rounded-full bg-white/10 px-3 py-1 text-sm">🪙 {fmt(v.me.coins)}</span> : null}</div>
         </div>
         <p className="rounded-lg border border-white/15 bg-black/30 p-3 text-sm">{tb.mode === 'wega' ? t('wegiTafel.uitlegWega') : t('wegiTafel.uitlegKlassiek')}</p>
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="grid sm:grid-cols-2 gap-2">
           {seats.map((s, i) => (
-            <div key={i} className="rounded-lg border border-white/15 bg-black/30 p-3 flex items-center justify-between gap-2 min-h-[72px]">
+            <div key={i} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 flex items-center justify-between gap-2">
               <div className="flex flex-col">
-                <b>{s ? seatName(s, v.names) + (s.kind === 'bot' ? ' 🤖' : '') : t('wegiTafel.vrij')}</b>
-                <span className="text-xs text-white/70">{label[i]}{tb.mode === 'wega' ? '' : ` · ${t('wegiTafel.team')} ${i % 2 + 1}`}</span>
+                <b className="text-sm">{s ? seatName(s, v.names) + (s.kind === 'bot' ? ' 🤖' : '') : t('wegiTafel.vrij')}</b>
+                <span className="text-[11px] text-white/60">{label[i]}{tb.mode === 'wega' ? '' : ` · ${t('wegiTafel.team')} ${i % 2 + 1}`}</span>
               </div>
-              <div className="flex gap-2">
-                {!s && mine < 0 ? <Button size="sm" disabled={busy} onClick={() => run('sit', { seat: i })}>{t('wegiTafel.zitten')}</Button> : null}
-                {!s && mine >= 0 && !isHost ? <Button size="sm" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('sit', { seat: i })}>{t('wegiTafel.wissel')}</Button> : null}
-                {!s && isHost ? <Button size="sm" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('setBot', { seat: i, on: true })}>+ Bot</Button> : null}
-                {s && s.kind === 'bot' && isHost ? <Button size="sm" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('setBot', { seat: i, on: false })}>{t('wegiTafel.weg')}</Button> : null}
-                {i === mine && !isHost ? <Button size="sm" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('stand', {})}>{t('wegiTafel.opstaan')}</Button> : null}
+              <div className="flex gap-1.5">
+                {!s && mine < 0 ? <Button size="sm" className="h-7 px-2.5 text-xs" disabled={busy} onClick={() => run('sit', { seat: i })}>{t('wegiTafel.zitten')}</Button> : null}
+                {!s && mine >= 0 && !isHost ? <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('sit', { seat: i })}>{t('wegiTafel.wissel')}</Button> : null}
+                {!s && isHost ? <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('setBot', { seat: i, on: true })}>+ Bot</Button> : null}
+                {s && s.kind === 'bot' && isHost ? <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('setBot', { seat: i, on: false })}>{t('wegiTafel.weg')}</Button> : null}
+                {i === mine && !isHost ? <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={() => run('stand', {})}>{t('wegiTafel.opstaan')}</Button> : null}
               </div>
             </div>
           ))}
@@ -209,7 +209,7 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
         const f = frameState(s, cur.mySeat, cur.hand, cur.allHands);
         post({ type: 'init', lang, admin, blind: !(cur.mySeat < 0 && cur.allHands), mySeat: cur.mySeat, ...avatarMsg(s, cur),
           names: s.seats.map(x => seatName(x, cur.names)), empty: s.seats.map(x => !x),
-          target: s.target, mode: s.mode, stake: s.stake || 0, coins: cur.me ? cur.me.coins : 0, limits: cur.limits, st: f || undefined });
+          target: s.target, mode: s.mode, stake: s.stake || 0, coins: cur.me ? cur.me.coins : 0, limits: cur.limits, look: cur.table?.look || undefined, st: f || undefined });
         return;
       }
       if (m.type === 'avatar' && cur.mySeat >= 0) {   // je eigen avatar bewaren, zodat iedereen hem ziet
@@ -246,6 +246,9 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
     }).subscribe();
     return () => { supabase.removeChannel(c); };
   }, [tb.id, post]);
+  // het uiterlijk dat de maker van de tafel koos
+  const lookKey = JSON.stringify(v.table?.look || {});
+  useEffect(() => { if (lookKey !== '{}') post({ type: 'look', look: JSON.parse(lookKey) }); }, [lookKey, post]);
   // wat jij mag (chat, emotes, Slam/Mega/Glijden): bij elke wijziging naar de 3D-tafel
   const limKey = JSON.stringify(v.limits);
   useEffect(() => { post({ type: 'limits', limits: vr.current.limits }); }, [limKey, post]);

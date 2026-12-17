@@ -313,5 +313,14 @@ await H.adminPlayer(C, { player: D, status: 'geband' }); ok('geblokkeerd kan nie
   ok('moderator ziet geen stenen', (await db.q('select * from wd_hands').catch(() => [])).every(r => r.user_id === D));
   await db.q('reset role'); await db.q('set role service_role');
 }
+
+// --- tafeluiterlijk (RUN_12): de maker kiest, alleen toegestane waarden
+{
+  const lt = (await H.createTable(C, { mode: 'klassiek', look: { model: 'lounge', table: 'groen', tile: 'zwart', back: 'eigen', mood: 'p:mijnfoto', hack: 'x' } })).table;
+  const row = await db.table(lt);
+  ok('uiterlijk bewaard, rare waarden weg', row.look.model === 'lounge' && row.look.table === 'groen' && row.look.tile === 'zwart' && Object.keys(row.look).length === 3, JSON.stringify(row.look));
+  const lt2 = (await H.createTable(C, { mode: 'klassiek' })).table;
+  ok('zonder keuze: leeg uiterlijk', JSON.stringify((await db.table(lt2)).look) === '{}');
+}
 console.log('SAMENVATTING', R.filter(Boolean).length, '/', R.length);
 await db.c.end();

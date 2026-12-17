@@ -640,7 +640,28 @@
     "magNietKijken": "Nobody may watch at this table.",
     "modeKlassiek": "Two against two, for points.",
     "modeWega": "Everyone for themselves, for coins.",
-    "botsNiveau": "Bot level"
+    "botsNiveau": "Bot level",
+    "kiesEerstSpel": "First choose which game you want to play. Then you will see the rules and the settings.",
+    "regels": "Rules of {{spel}}",
+    "regelsKlassiek": [
+      "Four players in two teams: your partner sits opposite you. Empty seats become bots.",
+      "28 tiles, everyone gets 7. Whoever has 6|6 starts the hand.",
+      "Take turns placing a tile that fits. If you cannot, you pass.",
+      "Going out = 1 point for your team. Changa = 2 points: your last tile closes both ends. If both ends are the same, only a double counts.",
+      "Blocked (everyone passes): whoever has the fewest pips wins the hand. If several players tie, nobody wins.",
+      "The first team to reach the target wins the game."
+    ],
+    "regelsWega": [
+      "Everyone for themselves, for coins. 26 tiles (without 0|0 and 6|6), everyone gets 5; the rest stay face down.",
+      "Every hand, everyone puts the stake in the pot. Whoever wins the hand takes the pot.",
+      "Tiles are called: first the highest double, then the highest sum. If you have that tile, claim it within the claim time and start with it.",
+      "If you miss a called tile and play it later anyway, you lose the hand and pay everyone the stake.",
+      "Passing costs a pass fee to whoever played last (double if only one tile is on the table).",
+      "A tile that does not fit: you lose the hand and pay everyone the stake.",
+      "Going out: you take the pot. Changa: you take the pot and everyone pays you the stake once more.",
+      "Blocked: whoever has the fewest pips takes the pot; on a tie the pot is split.",
+      "With a bot at the table it is practice: you do not win or lose real coins."
+    ]
   },
   "wegiBeheer": {
     "geenToegang": "Admins only.",
@@ -901,5 +922,58 @@
     "gewijzigd": "Your password has been changed.",
     "beperkingen": "Restrictions on your account",
     "geenBeperkingen": "There are no restrictions on your account."
+  },
+  "look": {
+    "kop": "What does your table look like? (everyone at your table sees this)",
+    "model": "Table model",
+    "table": "Table top",
+    "tile": "Tiles (front)",
+    "back": "Back of the tiles",
+    "mood": "Scenery",
+    "o": {
+      "model": {
+        "klassiek": "Classic",
+        "cafe": "Café",
+        "pro": "Pro (leather edge)",
+        "lounge": "Lounge (round)",
+        "steiger": "Scaffold wood",
+        "marmer": "Marble & gold"
+      },
+      "table": {
+        "walnoot": "Walnut",
+        "eiken": "Oak",
+        "mahonie": "Mahogany",
+        "ebben": "Black wood",
+        "groen": "Green felt",
+        "blauw": "Blue felt",
+        "rood": "Red felt",
+        "zwartvilt": "Black felt",
+        "steiger": "Scaffold wood",
+        "marmerwit": "White marble",
+        "marmerzwart": "Black marble",
+        "marmergroen": "Green marble"
+      },
+      "tile": {
+        "ivoor": "Ivory",
+        "wit": "White",
+        "zwart": "Black",
+        "marmer": "Marble"
+      },
+      "back": {
+        "w-groen": "W green",
+        "w-rood": "W red",
+        "w-blauw": "W blue",
+        "w-zwart": "W black-gold",
+        "curacao": "Curaçao",
+        "palm": "Palm tree",
+        "marmer": "Black marble",
+        "hout": "Wood"
+      },
+      "mood": {
+        "avond": "Evening",
+        "dag": "Day (beach)",
+        "nacht": "Night"
+      }
+    }
   }
 }

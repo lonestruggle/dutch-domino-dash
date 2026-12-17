@@ -640,7 +640,28 @@
     "magNietKijken": "Aan deze tafel mag niemand meekijken.",
     "modeKlassiek": "Twee tegen twee, om punten.",
     "modeWega": "Ieder voor zich, om coins.",
-    "botsNiveau": "Niveau van de bots"
+    "botsNiveau": "Niveau van de bots",
+    "kiesEerstSpel": "Kies eerst welk spel je wilt spelen. Daarna zie je de regels en de instellingen.",
+    "regels": "Regels van {{spel}}",
+    "regelsKlassiek": [
+      "Met z'n vieren in twee teams: je partner zit tegenover je. Lege plekken worden bots.",
+      "28 stenen, ieder krijgt er 7. Wie 6|6 heeft, begint de hand.",
+      "Om de beurt leg je een steen die past. Kun je niet, dan pas je.",
+      "Uitgaan = 1 punt voor je team. Changa = 2 punten: je laatste steen sluit beide kanten af. Zijn beide eindes gelijk, dan telt alleen een dubbel.",
+      "Vast (iedereen past): wie de minste ogen heeft, wint de hand. Hebben meer spelers evenveel, dan wint niemand.",
+      "Het eerste team dat het doel haalt, wint de partij."
+    ],
+    "regelsWega": [
+      "Ieder voor zich, om coins. 26 stenen (zonder 0|0 en 6|6), ieder krijgt er 5; de rest blijft dicht.",
+      "Elke hand legt iedereen de potprijs in. Wie de hand wint, pakt de pot.",
+      "Er wordt afgeroepen: eerst de hoogste dubbel, dan de hoogste som. Heb jij die steen, claim hem binnen de claimtijd en begin ermee.",
+      "Mis je een afgeroepen steen en leg je hem later toch, dan verlies je de hand en betaal je iedereen de potprijs.",
+      "Passen kost pasgeld voor wie het laatst legde (dubbel als er nog maar één steen ligt).",
+      "Een steen die niet past: je verliest de hand en betaalt iedereen de potprijs.",
+      "Uitgaan: je pakt de pot. Changa: je pakt de pot en iedereen betaalt je nog een keer de potprijs.",
+      "Vast: wie de minste ogen heeft, pakt de pot; bij gelijkspel wordt de pot verdeeld.",
+      "Zit er een bot aan tafel, dan is het oefenen: je wint en verliest geen echte coins."
+    ]
   },
   "wegiBeheer": {
     "geenToegang": "Alleen voor beheerders.",
@@ -901,5 +922,58 @@
     "gewijzigd": "Je wachtwoord is gewijzigd.",
     "beperkingen": "Beperkingen op je account",
     "geenBeperkingen": "Er staan geen beperkingen op je account."
+  },
+  "look": {
+    "kop": "Hoe ziet je tafel eruit? (iedereen aan je tafel ziet dit)",
+    "model": "Tafelmodel",
+    "table": "Tafelblad",
+    "tile": "Stenen (voorkant)",
+    "back": "Achterkant van de stenen",
+    "mood": "Sfeer",
+    "o": {
+      "model": {
+        "klassiek": "Klassiek",
+        "cafe": "Café",
+        "pro": "Pro (leren rand)",
+        "lounge": "Lounge (rond)",
+        "steiger": "Steigerhout",
+        "marmer": "Marmer & goud"
+      },
+      "table": {
+        "walnoot": "Walnoot",
+        "eiken": "Eiken",
+        "mahonie": "Mahonie",
+        "ebben": "Zwart hout",
+        "groen": "Groen vilt",
+        "blauw": "Blauw vilt",
+        "rood": "Rood vilt",
+        "zwartvilt": "Zwart vilt",
+        "steiger": "Steigerhout",
+        "marmerwit": "Wit marmer",
+        "marmerzwart": "Zwart marmer",
+        "marmergroen": "Groen marmer"
+      },
+      "tile": {
+        "ivoor": "Ivoor",
+        "wit": "Wit",
+        "zwart": "Zwart",
+        "marmer": "Marmer"
+      },
+      "back": {
+        "w-groen": "W groen",
+        "w-rood": "W rood",
+        "w-blauw": "W blauw",
+        "w-zwart": "W zwart-goud",
+        "curacao": "Curaçao",
+        "palm": "Palmboom",
+        "marmer": "Zwart marmer",
+        "hout": "Hout"
+      },
+      "mood": {
+        "avond": "Avond",
+        "dag": "Dag (strand)",
+        "nacht": "Nacht"
+      }
+    }
   }
 }

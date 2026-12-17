@@ -31,6 +31,16 @@ const MOD_MAX_H = 7 * 24;
 // wat je aan tafel kunt zeggen: dezelfde lijst als op de 3D-tafel. Langer dan 3 tekens = een praatje (chat), anders een emoji.
 const EMOTES = ['😂', '🤣', '🔥', '😎', '😤', '😡', '👏', '🙏', '💪', '🎉', '😱', '🤯', '😭', '😴', '🤫', '🙈', 'Bon hunga!', 'Kapot!', 'Pas pas!', 'Hala!'];
 const iso = ms => new Date(ms).toISOString();
+// Het uiterlijk van een tafel: alleen waarden uit deze lijsten (dezelfde als op de 3D-tafel). 'eigen' plaatje en
+// eigen 360°-foto's staan alleen op het apparaat van de beheerder en horen hier dus niet bij.
+const LOOKS = {
+  model: ['klassiek', 'cafe', 'pro', 'lounge', 'steiger', 'marmer'],
+  table: ['walnoot', 'eiken', 'mahonie', 'ebben', 'groen', 'blauw', 'rood', 'zwartvilt', 'steiger', 'marmerwit', 'marmerzwart', 'marmergroen'],
+  tile: ['ivoor', 'wit', 'zwart', 'marmer'],
+  back: ['w-groen', 'w-rood', 'w-blauw', 'w-zwart', 'curacao', 'palm', 'marmer', 'hout'],
+  mood: ['avond', 'dag', 'nacht'],
+};
+const cleanLook = l => { const o = {}; if (l && typeof l === 'object') for (const k of Object.keys(LOOKS)) if (LOOKS[k].includes(l[k])) o[k] = l[k]; return o; };
 const untilTxt = r => r.until ? ' tot ' + new Date(r.until).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 const blocked = (rs, kind, msg) => { const r = (rs || []).find(x => x.kind === kind); if (r) fail(msg + untilTxt(r) + '.' + (r.reason ? ' Reden: ' + r.reason : '')); };
 // een effect staat uit: die zetten worden gewoon neergelegd (ook bij bots)
@@ -110,7 +120,7 @@ export function makeHandlers(db, now = () => Date.now()) {
       const mode = a.mode === 'wega' ? 'wega' : 'klassiek';
       if (mode === 'wega' && !set.wega_enabled) fail('Wega di sen staat even uit.');
       if (mode === 'wega') blocked(p._rs, 'coins', 'Je mag even niet om coins spelen');
-      const t = { name: cleanName(a.name).slice(0, 30) || `Tafel van ${p.name}`, host: uid, mode, bot_level: LEVELS.includes(a.level) ? a.level : 'normaal', seats: [{ kind: 'human', uid }, null, null, null], allow_watch: a.allowWatch !== false };
+      const t = { name: cleanName(a.name).slice(0, 30) || `Tafel van ${p.name}`, host: uid, mode, bot_level: LEVELS.includes(a.level) ? a.level : 'normaal', look: cleanLook(a.look), seats: [{ kind: 'human', uid }, null, null, null], allow_watch: a.allowWatch !== false };
       if (mode === 'klassiek') t.target = [5, 10, 15, 20].includes(Number(a.target)) ? Number(a.target) : 10;
       else {
         t.stake = set.wega_stakes.includes(Number(a.stake)) ? Number(a.stake) : set.wega_stakes[0];
