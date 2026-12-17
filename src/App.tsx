@@ -3,19 +3,18 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Home from "./pages/Home";
 import Auth from "./pages/Auth";
-import Profile from "./pages/Profile";
-import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 import MensRedirect from "./pages/MensRedirect";
-import { GameVisualControls } from "@/components/GameVisualControls";
 import WegiHome from "./pages/WegiHome";
 import WegiTable from "./pages/WegiTable";
 import WegiScores from "./pages/WegiScores";
 import WegiProfile from "./pages/WegiProfile";
 import WegiAdmin from "./pages/WegiAdmin";
+import DownloadPage from './pages/Download';
+import { OnlinePresence } from './lib/wegi/online';
 import { GameVisualSettingsProvider } from "@/hooks/useGameVisualSettings";
 
 console.log('App.tsx: Creating QueryClient...');
@@ -29,14 +28,6 @@ const queryClient = new QueryClient({
 });
 console.log('App.tsx: QueryClient created successfully');
 
-// Hide visual controls on certain routes
-const ConditionalControls: React.FC = () => {
-  const location = useLocation();
-  const hideOn = ['/scoreboard', '/wegi'];
-  const shouldHide = hideOn.some((p) => location.pathname.startsWith(p));
-  if (shouldHide) return null;
-  return <GameVisualControls />;
-};
 
 const App = () => {
   console.log('App component rendering...');
@@ -49,11 +40,12 @@ const App = () => {
             <Toaster />
             <Sonner />
             <BrowserRouter>
+              <OnlinePresence />
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/auth" element={<Auth />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/profile" element={<Navigate to="/wegi/profiel" replace />} />
+                <Route path="/admin" element={<Navigate to="/wegi/beheer" replace />} />
                 <Route path="/single-player" element={<Navigate to="/wegi" replace />} />
                 <Route path="/lobbies" element={<Navigate to="/wegi" replace />} />
                 <Route path="/lobby/:lobbyId" element={<Navigate to="/wegi" replace />} />
@@ -68,10 +60,10 @@ const App = () => {
                 <Route path="/wegi/ranglijst" element={<WegiScores />} />
                 <Route path="/wegi/profiel" element={<WegiProfile />} />
                 <Route path="/wegi/beheer" element={<WegiAdmin />} />
+                <Route path="/download" element={<DownloadPage />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
-              <ConditionalControls />
             </BrowserRouter>
           </GameVisualSettingsProvider>
         </TooltipProvider>
