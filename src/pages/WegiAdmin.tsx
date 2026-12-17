@@ -274,7 +274,7 @@ function Tables({ c, open }: { c: WegiCtx; open: (uid: string) => void }) {
         <div key={tb.id} className={card + ' flex flex-col gap-2'}>
           <div className="flex flex-wrap items-center gap-2">
             <b>{tb.name}</b>
-            <span className="text-xs text-white/70">{tb.mode === 'wega' ? 'Wega di sen' : t('wegiLobby.modeKlassiek')} · {tb.status === 'playing' ? t('bh.bezig') : t('bh.wacht')} · {(tb.seats || []).filter(Boolean).length}/4{tb.allow_watch === false ? ' · ' + t('bh.geenKijkers') : ''}</span>
+            <span className="text-xs text-white/70">{tb.mode === 'wega' ? t('wegiTafel.wegaNaam') : t('wegiLobby.modeKlassiek')} · {tb.status === 'playing' ? t('bh.bezig') : t('bh.wacht')} · {(tb.seats || []).filter(Boolean).length}/4{tb.allow_watch === false ? ' · ' + t('bh.geenKijkers') : ''}</span>
             <div className="ml-auto flex gap-2">
               <Button size="sm" variant="secondary" asChild><Link to={'/wegi/tafel/' + tb.id}>{t('wegiLobby.meekijken')}</Link></Button>
               <Button size="sm" variant="destructive" onClick={() => arm('sluit' + tb.id, () => run(async () => { await wegi('adminClose', { table: tb.id }); await load(); }, t('wegiBeheer.gesloten')))}>{t('wegiBeheer.sluit')}</Button>

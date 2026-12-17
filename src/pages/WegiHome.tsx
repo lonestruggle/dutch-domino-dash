@@ -136,7 +136,7 @@ function ModeCards({ value, wegaOn, onChange }: { value: 'klassiek' | 'wega' | n
   const { t } = useTranslation();
   const items = [
     { v: 'klassiek' as const, icon: Users, title: t('wegiTafel.klassiek'), text: t('wegiLobby.modeKlassiek') },
-    ...(wegaOn ? [{ v: 'wega' as const, icon: Coins, title: 'Wega di sen', text: t('wegiLobby.modeWega') }] : []),
+    ...(wegaOn ? [{ v: 'wega' as const, icon: Coins, title: t('wegiTafel.wegaNaam'), text: t('wegiLobby.modeWega') }] : []),
   ];
   return (
     <div className="flex flex-col gap-1.5">
@@ -177,11 +177,47 @@ const MODEL_SURF: Record<string, string> = { klassiek: 'walnoot', cafe: 'eiken',
 const LOOK_DEFAULT: TableLook = { model: 'klassiek', table: 'walnoot', tile: 'ivoor', back: 'w-groen', mood: 'avond' };
 const loadLook = (): TableLook => { try { return { ...LOOK_DEFAULT, ...JSON.parse(localStorage.getItem('wegi_look') || '{}') }; } catch { return { ...LOOK_DEFAULT }; } };
 
+// De regels van het gekozen spel: dichtgeklapt, open met één tik
+function Rules({ mode }: { mode: 'klassiek' | 'wega' }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const spel = mode === 'wega' ? t('wegiTafel.wegaNaam') : t('wegiTafel.klassiek');
+  return (
+    <div className="flex flex-col gap-2">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="self-start rounded-full border border-white/25 bg-black/30 px-3.5 py-1.5 text-sm font-semibold hover:bg-white/10">
+        {open ? t('wegiLobby.verbergRegels') : t('wegiLobby.toonRegels')}
+      </button>
+      {open ? (
+        <div className="rounded-lg border border-white/15 bg-black/30 p-3 text-sm">
+          <b className="block mb-1">{t('wegiLobby.regels', { spel })}</b>
+          <ul className="list-disc pl-5 flex flex-col gap-0.5 text-white/85">
+            {(t(mode === 'wega' ? 'wegiLobby.regelsWega' : 'wegiLobby.regelsKlassiek', { returnObjects: true }) as string[]).map((r, i) => <li key={i}>{r}</li>)}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// Het uiterlijk: dichtgeklapt zie je je keuze in kleine plaatjes; met Aanpassen klap je de keuzes open
 function LookPicker({ value, onChange }: { value: TableLook; onChange: (l: TableLook) => void }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  if (!open) return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/15 bg-black/25 p-3">
+      <span className="text-sm font-bold w-full sm:w-auto">{t('look.kop')}</span>
+      <div className="flex gap-1.5">
+        {LOOK_OPTS.map(o => <img key={o.k} src={`/wegi/looks/${o.k}-${value[o.k]}.jpg`} alt={t(`look.o.${o.k}.${value[o.k]}`)} title={t('look.' + o.k) + ': ' + t(`look.o.${o.k}.${value[o.k]}`)}
+          className={'h-10 w-10 rounded border border-white/20 bg-black/30 ' + (o.k === 'tile' || o.k === 'back' ? 'object-contain' : 'object-cover')} />)}
+      </div>
+      <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="ml-auto rounded-full border border-white/25 bg-black/30 px-3.5 py-1.5 text-sm font-semibold hover:bg-white/10">{t('look.aanpassen')}</button>
+    </div>
+  );
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-black/25 p-3">
-      <span className="text-sm font-bold">{t('look.kop')}</span>
+      <div className="flex items-center gap-2"><span className="text-sm font-bold">{t('look.kop')}</span>
+        <button type="button" aria-expanded onClick={() => setOpen(false)} className="ml-auto rounded-full bg-orange-500 px-3.5 py-1.5 text-sm font-semibold text-white">{t('look.klaar')}</button></div>
       {LOOK_OPTS.map(o => (
         <div key={o.k} className="flex flex-col gap-1.5">
           <span className="text-xs text-white/80">{t('look.' + o.k)}</span>
@@ -234,12 +270,7 @@ function NewTable({ c, busy, open, setOpen, onCreate }: { c: WegiCtx; busy: bool
       <label className={lab}>{t('wegiLobby.naamTafel')}<Input className="text-black h-9 w-full max-w-xs" value={name} maxLength={30} onChange={e => setName(e.target.value)} placeholder={t('wegiLobby.tafelVan', { name: c.me.name })} /></label>
       <ModeCards value={mode} wegaOn={wegaOn} onChange={setMode} />
       {!mode ? <p className="text-sm text-white/70">{t('wegiLobby.kiesEerstSpel')}</p> : <>
-      <div className="rounded-lg border border-white/15 bg-black/30 p-3 text-sm">
-        <b className="block mb-1">{t('wegiLobby.regels', { spel: mode === 'wega' ? 'Wega di sen' : t('wegiTafel.klassiek') })}</b>
-        <ul className="list-disc pl-5 flex flex-col gap-0.5 text-white/85">
-          {(t(mode === 'wega' ? 'wegiLobby.regelsWega' : 'wegiLobby.regelsKlassiek', { returnObjects: true }) as string[]).map((r, i) => <li key={i}>{r}</li>)}
-        </ul>
-      </div>
+      <Rules mode={mode} />
       {mode === 'klassiek'
         ? <NumberChips label={t('wegiTafel.spelenTot')} value={target} onChange={setTarget} options={[5, 10, 15, 20].map(n => ({ v: n, l: String(n) }))} />
         : <>

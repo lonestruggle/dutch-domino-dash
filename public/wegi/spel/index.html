@@ -131,6 +131,10 @@ body{background:#1b1430}
 .sw button{border:2px solid transparent;border-radius:14px;background:rgba(255,255,255,.07);color:#fff;font:600 12px 'Baloo 2',sans-serif;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px}
 .sw button.on{border-color:var(--gold);background:rgba(255,201,74,.16)}
 .panoAdd{display:flex;gap:8px;margin:8px 2px 2px}
+.admSec{margin-top:14px;border:1.5px dashed #FFD34A;border-radius:14px;padding:10px 10px 6px;background:rgba(255,211,74,.07)}
+.admHead{display:inline-block;font-weight:800;font-size:13px;color:#2a1c00;background:#FFD34A;border-radius:8px;padding:2px 8px}
+.admSub{display:block;opacity:.75;margin:6px 2px 4px;font-size:12px}
+.admLook{margin:6px 0 8px}.admLook>summary{cursor:pointer;font-weight:700;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.08);list-style:none}.admLook>summary::-webkit-details-marker{display:none}.admLook>summary::after{content:' ▾'}.admLook[open]>summary::after{content:' ▴'}
 .panoAdd input{flex:1;min-width:0;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:#fff;font:600 13px 'Baloo 2',sans-serif;padding:0 10px;min-height:40px}
 .panoCredit{margin:6px 2px 0;font-size:12px;color:var(--gold);font-weight:700}
 .panoHint{margin:4px 2px 8px;font-size:12px;opacity:.75;line-height:1.35}
@@ -206,7 +210,7 @@ body{background:#1b1430}
 (function () {   // laadscherm: taal en wisselende tips (draait meteen, nog voor de 3D-tafel er is)
   var lang = 'nl'; try { lang = (JSON.parse(localStorage.getItem('wegi3d_set') || '{}').lang) || ((navigator.language || '').toLowerCase().indexOf('nl') === 0 ? 'nl' : 'en'); } catch (e) {}
   var T = lang === 'en'
-    ? { msg: 'Setting up the table…', tips: ['Tip: tap a tile twice to flip its numbers.', 'Changa: your last tile fits both ends. In Wega di sen everyone then pays you again.', 'In Wega di sen, the pot is split when players tie with the fewest pips.', 'Mega slam: you get three per game. Use them well!', 'Blocked? The player with the fewest pips wins the hand.'] }
+    ? { msg: 'Setting up the table…', tips: ['Tip: tap a tile twice to flip its numbers.', 'Changa: your last tile fits both ends. In the cash game everyone then pays you again.', 'In the cash game, the pot is split when players tie with the fewest pips.', 'Mega slam: you get three per game. Use them well!', 'Blocked? The player with the fewest pips wins the hand.'] }
     : { msg: 'Tafel klaarzetten…', tips: ['Tip: tik twee keer op een steen om de getallen om te draaien.', 'Changa: je laatste steen past aan beide kanten. Bij Wega di sen betaalt iedereen je dan nog een keer.', 'Bij Wega di sen wordt de pot verdeeld als spelers gelijk eindigen met de minste ogen.', 'Mega-klap: je hebt er drie per spel. Gebruik ze goed!', 'Vast? Wie de minste ogen heeft, wint de hand.'] };
   var m = document.getElementById('ldMsg'), tip = document.getElementById('ldTip'), i = Math.floor(Math.random() * T.tips.length);
   m.textContent = T.msg; tip.textContent = T.tips[i];
@@ -275,38 +279,43 @@ body{background:#1b1430}
 <div id="setPop" class="hidden"><div class="sheet glass">
   <div class="dp-head"><b>Instellingen</b><button id="setClose" aria-label="Sluiten">✕</button></div>
   <h3>Taal</h3><div class="chips" id="swLang" style="margin:0 2px 6px"></div>
+  <div id="avatarBox"><h3>Avatars <span id="avatarAdminTag" style="font-size:11px;font-weight:800;color:#2a1c00;background:#FFD34A;border-radius:6px;padding:1px 6px">🔒 alleen beheerders</span></h3>
+  <div class="chips" id="swAvatars" style="margin:0 2px 6px"></div>
+  <button class="upload" id="openStudio" style="width:100%;border:0;color:#fff;font:inherit;font-weight:700">🧍 Avatar-studio openen (jij en de andere spelers)</button></div>
+  <h3>Passen</h3>
+  <div class="chips" id="swPass" style="margin:0 2px 6px"></div>
+  <h3>Changa-feest</h3>
+  <div class="chips" id="swChanga" style="margin:0 2px 6px"></div>
+  <h3>Geluid</h3>
+  <div class="vol"><span>🎵 Muziek</span><input type="range" id="volMusic" min="0" max="1" step="0.05"></div>
+  <div class="vol"><span>🔊 Effecten</span><input type="range" id="volSfx" min="0" max="1" step="0.05"></div>
+  <p id="lookNote" class="panoHint" hidden>Tafel, stenen en sfeer heeft de maker van deze tafel gekozen.</p>
+  <div id="botBox" hidden><h3>Niveau van de bots</h3>
+  <div class="chips" id="swBotLevel" style="margin:0 2px 6px"></div>
+  <div id="swBotPer"></div></div>
+  <div id="admSection" class="admSec" hidden>
+  <div class="admHead">🔒 Alleen voor beheerders</div>
+  <small class="admSub">Gewone spelers zien dit deel niet. Wat je hier verandert, zie alleen jij (om te testen).</small>
+  <details class="admLook"><summary>🎨 Tafel, stenen en sfeer aanpassen</summary>
   <div id="moodBox"><h3>Sfeer</h3><div class="sw" id="swMood"></div></div>
   <div id="panoBox"><div class="panoAdd"><input id="panoName" maxlength="40" placeholder="Naam, bv. Willemstad – Punda" aria-label="Naam van de achtergrond"><button id="panoBtn" class="btn small">+ 360°-foto</button><input type="file" id="panoFile" accept="image/*" hidden></div>
   <p class="panoCredit hidden" id="panoCredit"></p>
   <p class="panoHint">Eigen achtergrond: een 360°-foto (verhouding 2:1) van je stad of wijk. Maak hem met de 360°/fotosfeer-stand van je telefoon of een 360-camera. <button id="panoDel" class="linkBtn hidden">Deze achtergrond verwijderen</button></p></div>
-  <div id="avatarBox"><h3>Avatars <span id="avatarAdminTag" style="font-size:11px;font-weight:800;color:#2a1c00;background:#FFD34A;border-radius:6px;padding:1px 6px">alleen admin</span></h3>
-  <div class="chips" id="swAvatars" style="margin:0 2px 6px"></div>
-  <button class="upload" id="openStudio" style="width:100%;border:0;color:#fff;font:inherit;font-weight:700">🧍 Avatar-studio openen (jij en de andere spelers)</button></div>
-  <div id="botBox" hidden><h3>Niveau van de bots</h3>
-  <div class="chips" id="swBotLevel" style="margin:0 2px 6px"></div>
-  <div id="swBotPer"></div></div>
-  <div id="adminBox"><h3>Admin</h3>
-  <small style="display:block;opacity:.7;margin:0 2px 8px">Op de echte site alleen voor admins.</small>
+  <div id="lookBox"><h3>Tafelmodel</h3><div class="sw" id="swModel"></div>
+  <h3>Tafelblad</h3><div class="sw" id="swTable"></div>
+  <h3>Stenen (voorkant)</h3><div class="sw" id="swTile"></div>
+  <h3>Achterkant van de stenen</h3><div class="sw" id="swBack"></div></div>
+  <label class="upload"><input type="file" id="backFile" accept="image/*"> 📷 Kies je eigen plaatje voor de achterkant</label>
+  </details>
+  <button class="upload" id="runChanga" style="width:100%;border:0;color:#fff;font:inherit;font-weight:700">▶ Bekijk het Changa-feest nu (zonder te spelen)</button>
+  <div id="adminBox">
   <h3 style="font-size:14px">Gedachten van de bots</h3>
   <div class="chips" id="swThoughts" style="margin:0 2px 2px"></div>
   <small style="display:block;opacity:.7;margin:0 2px 8px">Een wolkje en het logboek laten zien waarom een bot een zet doet. Dat verraadt soms iets over zijn stenen.</small>
   <h3 style="font-size:14px">Stenen van anderen</h3>
   <div class="chips" id="swSeeAll" style="margin:0 2px 2px"></div>
   <small style="display:block;opacity:.7;margin:0 2px 8px">Spelers zien bij het rondkijken alleen de achterkant.</small></div>
-  <h3>Passen</h3>
-  <div class="chips" id="swPass" style="margin:0 2px 6px"></div>
-  <h3>Changa-feest</h3>
-  <div class="chips" id="swChanga" style="margin:0 2px 6px"></div>
-  <button class="upload adminOnly" id="runChanga" style="width:100%;border:0;color:#fff;font:inherit;font-weight:700">▶ Bekijk dit feest nu (zonder te spelen)</button>
-  <div id="lookBox"><h3>Tafelmodel</h3><div class="sw" id="swModel"></div>
-  <h3>Tafelblad</h3><div class="sw" id="swTable"></div>
-  <h3>Stenen (voorkant)</h3><div class="sw" id="swTile"></div>
-  <h3>Achterkant van de stenen</h3><div class="sw" id="swBack"></div></div>
-  <p id="lookNote" class="panoHint" hidden>Tafel, stenen en sfeer heeft de maker van deze tafel gekozen.</p>
-  <h3>Geluid</h3>
-  <div class="vol"><span>🎵 Muziek</span><input type="range" id="volMusic" min="0" max="1" step="0.05"></div>
-  <div class="vol"><span>🔊 Effecten</span><input type="range" id="volSfx" min="0" max="1" step="0.05"></div>
-  <label class="upload adminOnly"><input type="file" id="backFile" accept="image/*"> 📷 Kies je eigen plaatje voor de achterkant</label>
+  </div>
 </div></div>
 <div id="fxLayer"></div>
 <div id="drinkPop" class="hidden"><div class="sheet glass"><div class="dp-head"><b id="dpTitle">Kies je drankje</b><button id="dpClose" aria-label="Sluiten">✕</button></div><div id="dpGrid"></div><div class="dp-sub">Asbak</div><div id="dpSmoke"></div></div></div>
@@ -400,7 +409,7 @@ const I18N_DICT = {
   'Mijn laatste steen past daarna niet.': "My last tile won't fit after this.", 'Mijn laatste steen past dan aan beide kanten: kans op changa!': 'My last tile then fits on both ends: a chance for changa!',
   'Dichtgooien? Dan heeft de tegenpartij waarschijnlijk minder ogen.': 'Block the game? Then the other team probably has fewer pips.',
   'heeft de openingssteen niet': "doesn't have the opening tile",
-  'Tafel, stenen en sfeer heeft de maker van deze tafel gekozen.': 'The table, tiles and scenery were chosen by the creator of this table.',   'Admin': 'Admin', 'Op de echte site alleen voor admins.': 'On the real site for admins only.', 'Een wolkje en het logboek laten zien waarom een bot een zet doet. Dat verraadt soms iets over zijn stenen.': 'A cloud and the log show why a bot makes a move. This sometimes gives away something about its tiles.', 'Spelers zien bij het rondkijken alleen de achterkant.': 'Players only see the backs when looking around.', 'Aan': 'On',
+  'Tafel, stenen en sfeer heeft de maker van deze tafel gekozen.': 'The table, tiles and scenery were chosen by the creator of this table.',   '🔒 Alleen voor beheerders': '🔒 Admins only', '🎨 Tafel, stenen en sfeer aanpassen': '🎨 Change table, tiles and scenery', 'Gewone spelers zien dit deel niet. Wat je hier verandert, zie alleen jij (om te testen).': 'Regular players do not see this part. What you change here, only you see (for testing).', '🔒 alleen beheerders': '🔒 admins only', '▶ Bekijk het Changa-feest nu (zonder te spelen)': '▶ Watch the Changa party now (without playing)',   'Admin': 'Admin', 'Op de echte site alleen voor admins.': 'On the real site for admins only.', 'Een wolkje en het logboek laten zien waarom een bot een zet doet. Dat verraadt soms iets over zijn stenen.': 'A cloud and the log show why a bot makes a move. This sometimes gives away something about its tiles.', 'Spelers zien bij het rondkijken alleen de achterkant.': 'Players only see the backs when looking around.', 'Aan': 'On',
   'Rechtsonder zitten de emotes.': 'The emotes are at the bottom right.', 'Tik op je bekerhouder (gouden ring rechtsonder) voor een drankje.': 'Tap your cup holder (gold ring at the bottom right) for a drink.',
 };
 // Zinnen met namen of getallen. $n verwijst naar de stukken tussen haakjes; Tr() vertaalt losse woorden erin.
@@ -3084,10 +3093,8 @@ const avatarsOn = () => avatarsAllowed() && (SET.avatars ?? AV.net) === true;
 function applyAdminUi() {
   const b = document.getElementById('avatarBox'); if (b) b.hidden = !avatarsAllowed();
   const tag = document.getElementById('avatarAdminTag'); if (tag) tag.hidden = AV.all;
-  for (const id of ['panoBox', 'adminBox']) { const e = document.getElementById(id); if (e) e.hidden = !IS_ADMIN; }
-  document.querySelectorAll('.adminOnly').forEach(e => { e.hidden = !IS_ADMIN; });
+  const sec = document.getElementById('admSection'); if (sec) sec.hidden = !IS_ADMIN;
   document.querySelectorAll('#swBack button[data-id="eigen"], #swMood button[data-id^="p:"]').forEach(e => { e.hidden = !IS_ADMIN; });
-  for (const id of ['lookBox', 'moodBox']) { const e = document.getElementById(id); if (e) e.hidden = !IS_ADMIN; }
   const n = document.getElementById('lookNote'); if (n) n.hidden = IS_ADMIN;
 }
 // Zonder avatars: alleen lege stoelen rond de tafel.

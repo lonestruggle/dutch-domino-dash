@@ -36,7 +36,7 @@
     "playVsBots": "Play vs Bots",
     "offlineNote": "Also works without internet",
     "multiplayer": "Play dominoes",
-    "multiplayerDesc": "Classic in teams or Wega di sen for coins. Online with friends, or alone against bots to practise.",
+    "multiplayerDesc": "Classic in teams or cash game for coins. Online with friends, or alone against bots to practise.",
     "joinMultiplayer": "To the lobby",
     "scoreboard": "Scoreboard",
     "footer": "Create lobbies, join existing games and play real-time with others",
@@ -61,7 +61,7 @@
     "accountMaken": "Create account",
     "f1": "Classic in teams",
     "f1Sub": "Two against two.",
-    "f2": "Wega di sen",
+    "f2": "Cash game",
     "f2Sub": "Every player for themselves, for coins.",
     "f3": "Practise against bots",
     "f3Sub": "At your own pace.",
@@ -518,7 +518,7 @@
     "wachtOpHost": "Waiting for {{name}} to start the game…",
     "opheffen": "Close table",
     "bots": "bots",
-    "infoWega": "Wega di sen · pot price {{stake}} · pass fee {{pass}} · claim time {{claim}} s",
+    "infoWega": "Cash game · pot price {{stake}} · pass fee {{pass}} · claim time {{claim}} s",
     "infoKlassiek": "Classic · to {{target}} points",
     "uitlegWega": "Every player for themselves, for coins. With 2 or more players you can play without bots: free seats stay empty. Start alone and bots fill the table. With a bot at the table it is practice: you win and lose no coins.",
     "uitlegKlassiek": "Team 1: South & North · Team 2: West & East. Your partner sits across from you. Empty seats become bots.",
@@ -531,7 +531,7 @@
     "zeker": "Sure?",
     "verlaten": "Leave",
     "stoppen": "Stop game",
-    "potPill": "Wega di sen · pot {{stake}} each · pass {{pass}}",
+    "potPill": "Cash game · pot {{stake}} each · pass {{pass}}",
     "oefenen": "practice: bot at the table",
     "tot": "to {{n}}",
     "meekijken": "watching",
@@ -563,7 +563,8 @@
       "moeilijk": "Hard",
       "expert": "Expert"
     },
-    "vanTafel": "You have been removed from the table by staff."
+    "vanTafel": "You have been removed from the table by staff.",
+    "wegaNaam": "Cash game"
   },
   "wegiLobby": {
     "lobby": "Lobby",
@@ -661,7 +662,9 @@
       "Going out: you take the pot. Changa: you take the pot and everyone pays you the stake once more.",
       "Blocked: whoever has the fewest pips takes the pot; on a tie the pot is split.",
       "With a bot at the table it is practice: you do not win or lose real coins."
-    ]
+    ],
+    "toonRegels": "📖 Show rules",
+    "verbergRegels": "Hide rules"
   },
   "wegiBeheer": {
     "geenToegang": "Admins only.",
@@ -674,10 +677,10 @@
     "registration_open": "Anyone can sign up (off = invite code only)",
     "online_allowed": "Online play on",
     "bots_allowed": "Bots allowed",
-    "wega_enabled": "Wega di sen on",
+    "wega_enabled": "Cash game on",
     "start_coins": "Starting balance for new players",
     "daily_bonus": "Daily bonus",
-    "wega_stakes": "Wega pot prices (list)",
+    "wega_stakes": "Cash game pot prices (list)",
     "wega_claim_secs": "Claim times in seconds (list)",
     "invite_code": "Invite code",
     "uitlegLijst": "Lists with commas, for example 10, 25, 50. The first claim time is the default.",
@@ -825,7 +828,7 @@
     "uitgelogd": "Player has been signed out everywhere",
     "blokkeren": "Block",
     "gedaan": "Done",
-    "tafelsUitleg": "\"Remove\" (tap twice): in classic a bot takes over the seat; in Wega that player's stake stays in the pot and the pot goes to the others, without a fine.",
+    "tafelsUitleg": "\"Remove\" (tap twice): in classic a bot takes over the seat; in the cash game that player's stake stays in the pot and the pot goes to the others, without a fine.",
     "bezig": "playing",
     "wacht": "waiting for players",
     "geenKijkers": "no spectators",
@@ -847,11 +850,11 @@
     "u_invite_code": "Needed when open sign-up is off.",
     "s_bots_allowed": "Bots",
     "u_bots_allowed": "Off = classic only with 4 players.",
-    "s_wega_enabled": "Wega di sen",
+    "s_wega_enabled": "Cash game",
     "u_wega_enabled": "Playing for coins.",
     "s_watch_enabled": "Watching",
     "u_watch_enabled": "Off = only players at the table and staff see the game.",
-    "s_wega_stakes": "Wega stakes",
+    "s_wega_stakes": "Cash game stakes",
     "u_wega_stakes": "Numbers with commas, e.g. 10, 25, 50.",
     "s_wega_claim_secs": "Seconds to pick",
     "u_wega_claim_secs": "Numbers with commas (at most 30).",
@@ -903,7 +906,7 @@
     "k_chat": "Chat",
     "k_emotes": "Emotes",
     "k_create": "Creating tables",
-    "k_coins": "Playing for coins (Wega)",
+    "k_coins": "Playing for coins (cash game)",
     "k_watch": "Watching",
     "k_avatar": "Changing avatar",
     "k_slam": "Hard slam",
@@ -974,6 +977,8 @@
         "dag": "Day (beach)",
         "nacht": "Night"
       }
-    }
+    },
+    "aanpassen": "Change",
+    "klaar": "Done"
   }
 }

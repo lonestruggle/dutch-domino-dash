@@ -563,7 +563,8 @@
       "moeilijk": "Moeilijk",
       "expert": "Expert"
     },
-    "vanTafel": "Je bent door het beheer van tafel gehaald."
+    "vanTafel": "Je bent door het beheer van tafel gehaald.",
+    "wegaNaam": "Wega di sen"
   },
   "wegiLobby": {
     "lobby": "Lobby",
@@ -661,7 +662,9 @@
       "Uitgaan: je pakt de pot. Changa: je pakt de pot en iedereen betaalt je nog een keer de potprijs.",
       "Vast: wie de minste ogen heeft, pakt de pot; bij gelijkspel wordt de pot verdeeld.",
       "Zit er een bot aan tafel, dan is het oefenen: je wint en verliest geen echte coins."
-    ]
+    ],
+    "toonRegels": "📖 Regels bekijken",
+    "verbergRegels": "Regels verbergen"
   },
   "wegiBeheer": {
     "geenToegang": "Alleen voor beheerders.",
@@ -974,6 +977,8 @@
         "dag": "Dag (strand)",
         "nacht": "Nacht"
       }
-    }
+    },
+    "aanpassen": "Aanpassen",
+    "klaar": "Klaar"
   }
 }
