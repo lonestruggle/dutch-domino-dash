@@ -1368,6 +1368,7 @@ export type Database = {
           created_at: string
           host: string
           id: string
+          look: NonNullable<Json>
           mode: string
           name: string
           pass_fee: number
@@ -1387,6 +1388,7 @@ export type Database = {
           created_at?: string
           host: string
           id?: string
+          look?: NonNullable<Json>
           mode?: string
           name: string
           pass_fee?: number
@@ -1405,6 +1407,7 @@ export type Database = {
           created_at?: string
           host?: string
           id?: string
+          look?: NonNullable<Json>
           mode?: string
           name?: string
           pass_fee?: number
