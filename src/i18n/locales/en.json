@@ -892,7 +892,8 @@
     "s_mega_enabled": "Mega slam",
     "u_mega_enabled": "Off = nobody (bots too) does a Mega.",
     "s_glide_enabled": "Slide",
-    "u_glide_enabled": "Off = nobody (bots too) slides tiles."
+    "u_glide_enabled": "Off = nobody (bots too) slides tiles.",
+    "tab_ghosts": "Ghost players"
   },
   "beperking": {
     "kop": "There is a restriction on your account",

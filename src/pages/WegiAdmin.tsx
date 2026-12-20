@@ -13,13 +13,14 @@ import { WegiLayout, fmt, card, untilText, type WegiCtx } from '@/components/weg
 import { wdb, wegi, type WdPlayer, type WdTable } from '@/lib/wegi/api';
 import { activeOnly, type WdRestriction } from '@/lib/wegi/useWegiMe';
 import { useOnlineCount } from '@/lib/wegi/online';
+import { GhostAdmin } from '@/components/wegi/GhostAdmin';
 
 export default function WegiAdmin() {
   const { t } = useTranslation();
   return <WegiLayout title={t('wegiLobby.beheer')}>{c => (c.admin || c.mod) ? <Admin c={c} /> : <p>{t('wegiBeheer.geenToegang')}</p>}</WegiLayout>;
 }
 
-type Tab = 'overzicht' | 'spelers' | 'tafels' | 'instellingen' | 'log';
+type Tab = 'overzicht' | 'spelers' | 'tafels' | 'instellingen' | 'ghosts' | 'log';
 const KINDS = ['ban', 'chat', 'emotes', 'slam', 'mega', 'glide', 'create', 'coins', 'watch', 'avatar'];
 const run = async (fn: () => Promise<unknown>, ok?: string) => { try { await fn(); if (ok) toast.success(ok); return true; } catch (e) { toast.error((e as Error).message); return false; } };
 const chip = (on: boolean) => 'px-3 py-1.5 rounded-full text-sm border transition ' + (on ? 'bg-amber-400 text-black border-amber-300 font-semibold' : 'border-white/25 hover:bg-white/10');
@@ -38,7 +39,7 @@ function Admin({ c }: { c: WegiCtx }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('overzicht');
   const [focus, setFocus] = useState<string | null>(null);   // speler die je opent vanuit Overzicht of Tafels
-  const tabs: Tab[] = c.admin ? ['overzicht', 'spelers', 'tafels', 'instellingen', 'log'] : ['overzicht', 'spelers', 'tafels'];
+  const tabs: Tab[] = c.admin ? ['overzicht', 'spelers', 'tafels', 'instellingen', 'ghosts', 'log'] : ['overzicht', 'spelers', 'tafels'];
   const open = (uid: string) => { setFocus(uid); setTab('spelers'); };
   return (
     <>
@@ -50,6 +51,7 @@ function Admin({ c }: { c: WegiCtx }) {
         : tab === 'spelers' ? <Players c={c} focus={focus} setFocus={setFocus} />
         : tab === 'tafels' ? <Tables c={c} open={open} />
         : tab === 'instellingen' ? <Settings c={c} />
+        : tab === 'ghosts' ? (c.admin ? <GhostAdmin /> : null)
         : <Log />}
     </>
   );

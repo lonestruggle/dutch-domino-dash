@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { WegiLayout, fmt, card, type WegiCtx } from '@/components/wegi/WegiLayout';
 import { wdb, wegi, type WdTable, type Seat, type TableLook } from '@/lib/wegi/api';
 import { Users, Coins, Check } from 'lucide-react';
+import { ghostTables, isGhostId } from '@/lib/wegi/ghosts';
+import { useGhostCfg, useGhostList } from '@/lib/wegi/useGhosts';
 
 export default function WegiHome() {
   return <WegiLayout>{c => <Lobby c={c} />}</WegiLayout>;
@@ -42,6 +44,7 @@ function Lobby({ c }: { c: WegiCtx }) {
   const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); try { await fn(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } };
   const mineAt = (tb: WdTable) => (tb.seats || []).some(s => s && s.kind === 'human' && s.uid === c.uid);
   const join = (tb: WdTable) => run(async () => {
+    if (isGhostId(tb.id)) throw new Error(t('wegiLobby.vol'));   // ghost-tafel: er gebeurt niets
     if (!mineAt(tb)) {
       const free = (tb.seats || []).findIndex(s => !s); if (free < 0) throw new Error(t('wegiLobby.vol'));
       await wegi('sit', { table: tb.id, seat: free });
@@ -51,7 +54,7 @@ function Lobby({ c }: { c: WegiCtx }) {
 
   // Sluiten: de eigenaar stopt (zoals in de tafel), een beheerder sluit zonder boete. Twee keer tikken om te bevestigen.
   const [armed, setArmed] = useState<{ id: string; until: number } | null>(null);
-  const canClose = (tb: WdTable) => tb.host === c.uid || c.admin;
+  const canClose = (tb: WdTable) => !isGhostId(tb.id) && (tb.host === c.uid || c.admin);
   const close = (tb: WdTable) => {
     if (armed && armed.id === tb.id && Date.now() < armed.until) {
       setArmed(null);
@@ -64,7 +67,12 @@ function Lobby({ c }: { c: WegiCtx }) {
   };
   const closeProps = (tb: WdTable) => canClose(tb) ? { onClose: () => close(tb), closeArmed: !!armed && armed.id === tb.id && Date.now() < armed.until } : {};
 
-  const open = tables.filter(x => x.status === 'open'), playing = tables.filter(x => x.status === 'playing');
+  // ghost-tafels (beheer → Ghost-spelers): alleen weergave, onder de echte tafels. Een beheerder ziet er een spookje bij.
+  const ghostCfg = useGhostCfg(), ghostList = useGhostList(ghostCfg.tables_on);
+  const gh = ghostTables(ghostCfg, ghostList, c.settings?.wega_stakes?.length ? c.settings.wega_stakes : [10, 25, 50, 100], !c.settings || c.settings.wega_enabled, Date.now());
+  const allNames = { ...names, ...gh.names };
+  const all = [...tables, ...gh.tables.map(g => ({ ...g, name: (c.admin ? '👻 ' : '') + t('wegiLobby.tafelVan', { name: gh.names[g.host] }) }))];
+  const open = all.filter(x => x.status === 'open'), playing = all.filter(x => x.status === 'playing');
   const offline = c.settings && !c.settings.online_allowed;
   return (
     <>
@@ -73,14 +81,14 @@ function Lobby({ c }: { c: WegiCtx }) {
       {creating ? null : <>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-bold">{t('wegiLobby.openTafels')}</h2>
-        {open.length ? open.map(tb => <TableRow key={tb.id} tb={tb} names={names} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
+        {open.length ? open.map(tb => <TableRow key={tb.id} tb={tb} names={allNames} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
           action={mineAt(tb) ? t('wegiLobby.naarTafel') : t('wegiLobby.aanschuiven')} onAction={() => join(tb)} />)
           : <p className="text-sm text-white/60">{t('wegiTafel.geenTafels')}</p>}
       </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-bold">{t('wegiLobby.bezig')}</h2>
-        {playing.length ? playing.map(tb => <TableRow key={tb.id} tb={tb} names={names} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
-          action={mineAt(tb) ? t('wegiLobby.terug') : (tb.allow_watch !== false || c.admin) ? t('wegiLobby.meekijken') : ''} onAction={() => nav('/wegi/tafel/' + tb.id)} />)
+        {playing.length ? playing.map(tb => <TableRow key={tb.id} tb={tb} names={allNames} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
+          action={isGhostId(tb.id) ? '' : mineAt(tb) ? t('wegiLobby.terug') : (tb.allow_watch !== false || c.admin) ? t('wegiLobby.meekijken') : ''} onAction={() => nav('/wegi/tafel/' + tb.id)} />)
           : <p className="text-sm text-white/60">{t('wegiLobby.niemandSpeelt')}</p>}
       </section>
       </>}

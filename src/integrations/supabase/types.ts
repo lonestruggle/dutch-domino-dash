@@ -1160,6 +1160,40 @@ export type Database = {
           },
         ]
       }
+      wd_ghosts: {
+        Row: {
+          active: boolean
+          changas: number
+          coins: number
+          created_at: string
+          games: number
+          id: string
+          name: string
+          wins: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          changas?: number
+          coins?: number
+          created_at?: string
+          games?: number
+          id?: string
+          name: string
+          wins?: number
+        }
+        Update: {
+          active?: boolean
+          changas?: number
+          coins?: number
+          created_at?: string
+          games?: number
+          id?: string
+          name?: string
+          wins?: number
+        }
+        Relationships: []
+      }
       wd_hands: {
         Row: {
           hand_no: number

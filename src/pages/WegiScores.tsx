@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WegiLayout, fmt, card } from '@/components/wegi/WegiLayout';
 import { wdb, type WdPlayer } from '@/lib/wegi/api';
+import { ghostScoreRows } from '@/lib/wegi/ghosts';
+import { useGhostCfg, useGhostList } from '@/lib/wegi/useGhosts';
 
 type Sort = 'coins' | 'wins' | 'changas' | 'games';
 
@@ -14,7 +16,10 @@ export default function WegiScores() {
 function Scores({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const [sort, setSort] = useState<Sort>('coins');
-  const [rows, setRows] = useState<WdPlayer[]>([]);
+  const [real, setRows] = useState<WdPlayer[]>([]);
+  // ghost-namen staan er alleen tussen als de beheerder dat aan heeft gezet
+  const cfg = useGhostCfg(), ghosts = useGhostList(cfg.scores_on);
+  const rows = cfg.scores_on ? [...real, ...(ghostScoreRows(ghosts) as WdPlayer[])].sort((a, b) => b[sort] - a[sort]).slice(0, 100) : real;
   useEffect(() => {
     wdb.from('wd_players').select('user_id, name, coins, games, wins, changas, points, status').eq('status', 'actief').order(sort, { ascending: false }).limit(100)
       .then((r: { data: WdPlayer[] | null }) => setRows(r.data || []));

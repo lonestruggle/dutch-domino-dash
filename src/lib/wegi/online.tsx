@@ -1,10 +1,12 @@
 // Hoeveel mensen zijn er nu online? Elke open Wegi Domino-pagina meldt zich aan bij één realtime kanaal (Supabase presence).
 // Een ingelogde speler telt één keer (ook met meerdere tabbladen of apparaten); een bezoeker zonder account telt per apparaat.
-// Er wordt niets verzonnen: dit is precies wie er op dit moment is.
+// useOnlineCount is precies wie er op dit moment is; de badge kan een door de beheerder ingesteld aantal tonen (zie ghosts.ts).
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { ghostOnline } from './ghosts';
+import { useGhostCfg, useNow } from './useGhosts';
 
 let count = 0, curKey = '';
 let ch: ReturnType<typeof supabase.channel> | null = null;
@@ -38,10 +40,17 @@ export function useOnlineCount() {
   return n;
 }
 
+// Wat bezoekers zien: het echte aantal, of (als de beheerder de ghost-teller aan heeft gezet) het ingestelde aantal als dat hoger is
+export function useShownOnline() {
+  const real = useOnlineCount(), cfg = useGhostCfg(), now = useNow();
+  const g = ghostOnline(cfg, now);
+  return g === null ? real : Math.max(real, g);
+}
+
 // groen bolletje met het aantal; verschijnt pas als het kanaal verbonden is
 export function OnlineBadge({ className = '' }: { className?: string }) {
   const { t } = useTranslation();
-  const n = useOnlineCount();
+  const n = useShownOnline();
   if (n < 1) return null;
   return (
     <span className={'inline-flex h-8 items-center gap-1.5 rounded-full bg-black/45 px-3 text-xs font-semibold text-white ' + className} title={t('online.uitleg')} aria-label={t('online.aria', { n })}>
