@@ -71,6 +71,8 @@ function Lobby({ c }: { c: WegiCtx }) {
   const ghostCfg = useGhostCfg(), ghostList = useGhostList(ghostCfg.tables_on), ghostNow = useNow(5000);
   const gh = ghostTables(ghostCfg, ghostList, c.settings?.wega_stakes?.length ? c.settings.wega_stakes : [10, 25, 50, 100], !c.settings || c.settings.wega_enabled, ghostNow);
   const allNames = { ...names, ...gh.names };
+  // namen aan tafel: alleen voor wie er zelf zit en voor beheerders/moderators; de rest ziet alleen hoeveel stoelen bezet zijn
+  const seeNames = (tb: WdTable) => c.admin || c.mod || mineAt(tb);
   const all = [...tables, ...gh.tables.map(g => ({ ...g, name: (c.admin ? '👻 ' : '') + t('wegiLobby.tafelVan', { name: gh.names[g.host] }) }))];
   const open = all.filter(x => x.status === 'open'), playing = all.filter(x => x.status === 'playing');
   const offline = c.settings && !c.settings.online_allowed;
@@ -81,13 +83,13 @@ function Lobby({ c }: { c: WegiCtx }) {
       {creating ? null : <>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-bold">{t('wegiLobby.openTafels')}</h2>
-        {open.length ? open.map(tb => <TableRow key={tb.id} tb={tb} names={allNames} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
+        {open.length ? open.map(tb => <TableRow key={tb.id} tb={tb} names={allNames} showNames={seeNames(tb)} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
           action={mineAt(tb) ? t('wegiLobby.naarTafel') : t('wegiLobby.aanschuiven')} onAction={() => join(tb)} />)
           : <p className="text-sm text-white/60">{t('wegiTafel.geenTafels')}</p>}
       </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-bold">{t('wegiLobby.bezig')}</h2>
-        {playing.length ? playing.map(tb => <TableRow key={tb.id} tb={tb} names={allNames} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
+        {playing.length ? playing.map(tb => <TableRow key={tb.id} tb={tb} names={allNames} showNames={seeNames(tb)} mine={mineAt(tb)} busy={busy} {...closeProps(tb)}
           action={isGhostId(tb.id) ? '' : mineAt(tb) ? t('wegiLobby.terug') : (tb.allow_watch !== false || c.admin) ? t('wegiLobby.meekijken') : ''} onAction={() => nav('/wegi/tafel/' + tb.id)} />)
           : <p className="text-sm text-white/60">{t('wegiLobby.niemandSpeelt')}</p>}
       </section>
@@ -96,7 +98,7 @@ function Lobby({ c }: { c: WegiCtx }) {
   );
 }
 
-function TableRow({ tb, names, mine, busy, action, onAction, onClose, closeArmed }: { tb: WdTable; names: Record<string, string>; mine: boolean; busy: boolean; action: string; onAction: () => void; onClose?: () => void; closeArmed?: boolean }) {
+function TableRow({ tb, names, showNames, mine, busy, action, onAction, onClose, closeArmed }: { tb: WdTable; names: Record<string, string>; showNames: boolean; mine: boolean; busy: boolean; action: string; onAction: () => void; onClose?: () => void; closeArmed?: boolean }) {
   const { t } = useTranslation();
   const seats = tb.seats || [null, null, null, null];
   const who = (s: Seat) => !s ? t('wegiTafel.vrij') : s.kind === 'bot' ? `🤖 ${s.name}` : (names[s.uid] || '…');
@@ -106,9 +108,9 @@ function TableRow({ tb, names, mine, busy, action, onAction, onClose, closeArmed
         <b>{tb.name}</b>
         <span className="text-xs text-white/70">
           {tb.mode === 'wega' ? t('wegiTafel.infoWega', { stake: fmt(tb.stake), pass: fmt(tb.pass_fee), claim: tb.claim_sec }) : t('wegiTafel.infoKlassiek', { target: tb.target })}
-          {' · '}{t('wegiLobby.host', { name: names[tb.host] || '…' })}{tb.allow_watch === false ? ' · 🚫👁' : ''}
+          {showNames ? ' · ' + t('wegiLobby.host', { name: names[tb.host] || '…' }) : ''}{tb.allow_watch === false ? ' · 🚫👁' : ''}
         </span>
-        <span className="text-xs text-white/80 mt-1">{seats.map(who).join(' · ')}</span>
+        {showNames ? <span className="text-xs text-white/80 mt-1">{seats.map(who).join(' · ')}</span> : null}
       </div>
       <div className="flex items-center gap-2">
         <span className="text-sm text-white/70">{seats.filter(Boolean).length}/4</span>
