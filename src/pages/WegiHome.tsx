@@ -9,7 +9,7 @@ import { WegiLayout, fmt, card, type WegiCtx } from '@/components/wegi/WegiLayou
 import { wdb, wegi, type WdTable, type Seat, type TableLook } from '@/lib/wegi/api';
 import { Users, Coins, Check } from 'lucide-react';
 import { ghostTables, isGhostId } from '@/lib/wegi/ghosts';
-import { useGhostCfg, useGhostList } from '@/lib/wegi/useGhosts';
+import { useGhostCfg, useGhostList, useNow } from '@/lib/wegi/useGhosts';
 
 export default function WegiHome() {
   return <WegiLayout>{c => <Lobby c={c} />}</WegiLayout>;
@@ -68,8 +68,8 @@ function Lobby({ c }: { c: WegiCtx }) {
   const closeProps = (tb: WdTable) => canClose(tb) ? { onClose: () => close(tb), closeArmed: !!armed && armed.id === tb.id && Date.now() < armed.until } : {};
 
   // ghost-tafels (beheer → Ghost-spelers): alleen weergave, onder de echte tafels. Een beheerder ziet er een spookje bij.
-  const ghostCfg = useGhostCfg(), ghostList = useGhostList(ghostCfg.tables_on);
-  const gh = ghostTables(ghostCfg, ghostList, c.settings?.wega_stakes?.length ? c.settings.wega_stakes : [10, 25, 50, 100], !c.settings || c.settings.wega_enabled, Date.now());
+  const ghostCfg = useGhostCfg(), ghostList = useGhostList(ghostCfg.tables_on), ghostNow = useNow(5000);
+  const gh = ghostTables(ghostCfg, ghostList, c.settings?.wega_stakes?.length ? c.settings.wega_stakes : [10, 25, 50, 100], !c.settings || c.settings.wega_enabled, ghostNow);
   const allNames = { ...names, ...gh.names };
   const all = [...tables, ...gh.tables.map(g => ({ ...g, name: (c.admin ? '👻 ' : '') + t('wegiLobby.tafelVan', { name: gh.names[g.host] }) }))];
   const open = all.filter(x => x.status === 'open'), playing = all.filter(x => x.status === 'playing');

@@ -86,8 +86,8 @@ export function GhostAdmin() {
 
         <section className={card + ' flex flex-col gap-3'}>
           {sw('tables_on', 'Tafels in de lobby')}
-          <p className="text-xs text-white/60">Tafels die bezig zijn staan altijd op “geen kijkers”. Wachtende tafels zijn om en om “één speler tegen bots” en een tafel met ghosts die niet start. Wie op aanschuiven tikt, krijgt de melding dat de tafel vol is. Om de zoveel tijd wisselen de spelers.</p>
-          <div className="flex flex-wrap gap-3">{num('tables_playing', 'Tafels bezig (0–8)')}{num('tables_open', 'Tafels wachten (0–6)')}</div>
+          <p className="text-xs text-white/60">Tafels die bezig zijn staan altijd op “geen kijkers”. Wachtende tafels zijn om en om “één speler tegen bots” en een tafel met ghosts die niet start. Wie op aanschuiven tikt, krijgt de melding dat de tafel vol is. Het is wisselvallig: een tafel blijft 2 tot 5 minuten staan en verdwijnt dan of maakt plaats voor een andere. De aantallen hieronder zijn het hoogste aantal; vaak staan er minder en soms staat er geen enkele.</p>
+          <div className="flex flex-wrap gap-3">{num('tables_playing', 'Hoogstens bezig (0–8)')}{num('tables_open', 'Hoogstens wachten (0–6)')}</div>
           <p className="text-sm text-white/80">Actieve namen: <b>{activeN}</b>. Elke naam zit aan hooguit één tafel; zijn er te weinig namen, dan komen er minder tafels.</p>
         </section>
 

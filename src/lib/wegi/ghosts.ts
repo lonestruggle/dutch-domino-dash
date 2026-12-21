@@ -64,34 +64,50 @@ export function ghostOnline(cfg: GhostCfg, now: number): number | null {
 }
 
 const BOTS = ['Domi', 'Seis', 'Robi'];
-const MIN = 60000;
-// De ghost-tafels voor de lobby. 'Bezig' = altijd zonder meekijken; 'open' = vol of bijna vol en wordt niet gestart.
-// Een tafel blijft een tijd staan en wisselt dan van spelers, zodat de lobby leeft.
+const DAY = 86400000, QUIET = 12 * 60000;
+// Hoe druk het is, per blok van 12 minuten: 0 = stil (er komen geen nieuwe tafels bij), anders de kans dat een plek bezet is.
+function busy(day: number, at: number) {
+  const l = rnd(day * 13 + 5, Math.floor(at / QUIET));
+  return l < 0.16 ? 0 : 0.3 + l * 0.6;
+}
+// De ghost-tafels voor de lobby. De ingestelde aantallen zijn het hoogste aantal; hoeveel er echt staan wisselt steeds
+// en soms staat er geen enkele. Een tafel blijft 2 tot 5 minuten staan en verdwijnt dan of maakt plaats voor een andere.
+// 'Bezig' = altijd zonder meekijken en begint kort als wachtende tafel; 'open' = één speler tegen bots, of ghosts die niet starten.
 export function ghostTables(cfg: GhostCfg, ghosts: Ghost[], stakes: number[], wegaOn: boolean, now: number): { tables: WdTable[]; names: Record<string, string> } {
   const names: Record<string, string> = {};
   if (!cfg.tables_on) return { tables: [], names };
   const pool = ghosts.filter(g => g.active).slice().sort((a, b) => a.id < b.id ? -1 : 1);
   const used = new Set<string>(), tables: WdTable[] = [];
   const total = cfg.tables_playing + cfg.tables_open;
+  const day = Math.floor(now / DAY), end = now - day * DAY;
   for (let i = 0; i < total; i++) {
-    const playing = i < cfg.tables_playing;
-    const period = (playing ? 9 + (i * 5) % 11 : 22 + (i * 7) % 15) * MIN;
-    const epoch = Math.floor((now + i * 137000) / period), seed = i * 7919 + 13;
-    const r = (k: number) => rnd(epoch * 31 + seed, k);
+    const playing = i < cfg.tables_playing, slot = day * 97 + i * 7919 + 13;
+    // zoek het stukje tijd (2 tot 5 minuten) waar deze plek nu in zit
+    let seg = 0, start = 0, len = 0;
+    for (; ; seg++) {
+      len = 120000 + Math.floor(rnd(slot, seg * 100003 + 1) * 180001);
+      if (start + len > end) break;
+      start += len;
+    }
+    const r = (k: number) => rnd(slot, seg * 100003 + k);
+    if (r(2) >= busy(day, start)) continue;   // deze plek is nu leeg
     const free = pool.filter(g => !used.has(g.id));
     if (!free.length) break;
     const order = free.map((g, k) => ({ g, o: r(100 + k) })).sort((a, b) => a.o - b.o).map(x => x.g);
     // hoeveel ghosts aan tafel; de rest is een bot of (bij open) een lege stoel
-    const want = playing ? (r(1) < 0.5 ? 4 : r(1) < 0.8 ? 3 : 2) : (i - cfg.tables_playing) % 2 === 0 ? 1 : (r(1) < 0.5 ? 4 : 3);
+    const solo = !playing && (i - cfg.tables_playing) % 2 === 0;   // 'één speler tegen bots'
+    const want = playing ? (r(3) < 0.5 ? 4 : r(3) < 0.8 ? 3 : 2) : solo ? 1 : (r(3) < 0.5 ? 4 : 3);
     const sit = order.slice(0, want); sit.forEach(g => { used.add(g.id); names[GHOST_UID + g.id] = g.name; });
-    const botFill = playing || (i - cfg.tables_playing) % 2 === 0;   // 'één speler tegen bots' of een lopend spel
+    const botFill = playing || solo;
     const seats: Seat[] = [0, 1, 2, 3].map(s => s < sit.length ? { kind: 'human', uid: GHOST_UID + sit[s].id } as Seat : botFill ? { kind: 'bot', name: BOTS[(s - sit.length) % BOTS.length] } as Seat : null);
-    const wega = wegaOn && stakes.length > 0 && sit.length >= 2 && r(2) < 0.35;
-    const stake = wega ? stakes[Math.floor(r(3) * stakes.length)] : 0;
+    const wega = wegaOn && stakes.length > 0 && sit.length >= 2 && r(4) < 0.35;
+    const stake = wega ? stakes[Math.floor(r(5) * stakes.length)] : 0;
+    // een spel begint als wachtende tafel en gaat na 15 tot 40 seconden spelen
+    const waiting = playing && end - start < 15000 + Math.floor(r(6) * 25001);
     tables.push({
-      id: GHOST_UID + i + '-' + epoch, name: '', host: GHOST_UID + sit[0].id, mode: wega ? 'wega' : 'klassiek',
-      target: [5, 10, 10, 15, 20][Math.floor(r(4) * 5)], stake, pass_fee: Math.round(stake * 0.25), claim_sec: 5, ready_all: true, bot_level: 'normaal',
-      seats, status: playing ? 'playing' : 'open', allow_watch: false,
+      id: GHOST_UID + i + '-' + day + '-' + seg, name: '', host: GHOST_UID + sit[0].id, mode: wega ? 'wega' : 'klassiek',
+      target: [5, 10, 10, 15, 20][Math.floor(r(7) * 5)], stake, pass_fee: Math.round(stake * 0.25), claim_sec: 5, ready_all: true, bot_level: 'normaal',
+      seats, status: playing && !waiting ? 'playing' : 'open', allow_watch: false,
     });
   }
   return { tables, names };

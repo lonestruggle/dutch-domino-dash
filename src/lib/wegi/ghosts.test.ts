@@ -33,21 +33,53 @@ describe('online teller', () => {
 
 describe('ghost-tafels', () => {
   const cfg = cleanCfg({ tables_on: true, tables_playing: 3, tables_open: 2 });
+  const at = (now: number) => ghostTables(cfg, ghosts, [10, 25], true, now);
+  const slot = (id: string) => Number(id.split('-')[1]);
   it('staat uit: geen tafels', () => {
     expect(ghostTables({ ...cfg, tables_on: false }, ghosts, [10], true, T0).tables).toEqual([]);
   });
-  it('bezig = zonder meekijken, open = wachtend; alleen actieve namen, niemand dubbel', () => {
-    const { tables, names } = ghostTables(cfg, ghosts, [10, 25], true, T0);
-    expect(tables.filter(t => t.status === 'playing')).toHaveLength(3);
-    expect(tables.filter(t => t.status === 'open')).toHaveLength(2);
-    expect(tables.every(t => t.allow_watch === false)).toBe(true);
-    const uids = tables.flatMap(t => t.seats.filter(s => s && s.kind === 'human').map(s => (s as { uid: string }).uid));
-    expect(new Set(uids).size).toBe(uids.length);
-    expect(uids).not.toContain('ghost-d');   // de uitgezette naam
-    expect(Object.values(names)).not.toContain('G3');
-    // eerste open tafel: één speler tegen bots
-    const solo = tables[3];
-    expect(solo.seats.filter(s => s && s.kind === 'human')).toHaveLength(1);
-    expect(solo.seats.filter(s => s && s.kind === 'bot')).toHaveLength(3);
+  it('wisselvallig: nooit meer dan ingesteld, soms geen enkele tafel, en niet steeds hetzelfde aantal', () => {
+    const counts = new Set<number>();
+    for (let s = 0; s <= 6 * 3600; s += 10) {
+      const { tables } = at(T0 + s * 1000);
+      expect(tables.filter(t => slot(t.id) < 3).length).toBeLessThanOrEqual(3);
+      expect(tables.filter(t => slot(t.id) >= 3).length).toBeLessThanOrEqual(2);
+      counts.add(tables.length);
+    }
+    expect(counts.has(0)).toBe(true);
+    expect(counts.size).toBeGreaterThanOrEqual(4);
+  });
+  it('een tafel blijft 2 tot 5 minuten staan', () => {
+    const first = new Map<string, number>(), last = new Map<string, number>();
+    const from = 600, to = 3 * 3600;
+    for (let s = 0; s <= to + 600; s++) for (const t of at(T0 + s * 1000).tables) { if (!first.has(t.id)) first.set(t.id, s); last.set(t.id, s); }
+    let n = 0;
+    for (const [id, a] of first) {
+      if (a < from || a > to) continue;   // alleen tafels die we van begin tot eind zagen
+      const dur = last.get(id)! - a + 1; n++;
+      expect(dur).toBeGreaterThanOrEqual(119); expect(dur).toBeLessThanOrEqual(301);
+    }
+    expect(n).toBeGreaterThan(20);
+  });
+  it('altijd zonder meekijken; alleen actieve namen, niemand dubbel; soort tafel klopt', () => {
+    let solos = 0, playing = 0;
+    for (let m = 0; m < 600; m++) {
+      const { tables, names } = at(T0 + m * 60000);
+      expect(tables.every(t => t.allow_watch === false)).toBe(true);
+      const uids = tables.flatMap(t => t.seats.filter(s => s && s.kind === 'human').map(s => (s as { uid: string }).uid));
+      expect(new Set(uids).size).toBe(uids.length);
+      expect(uids).not.toContain('ghost-d');   // de uitgezette naam
+      expect(Object.values(names)).not.toContain('G3');
+      for (const t of tables) {
+        const humans = t.seats.filter(s => s && s.kind === 'human').length, bots = t.seats.filter(s => s && s.kind === 'bot').length;
+        if (t.status === 'playing') { playing++; expect(slot(t.id)).toBeLessThan(3); expect(humans + bots).toBe(4); }
+        if (slot(t.id) === 3) { solos++; expect(t.status).toBe('open'); expect(humans).toBe(1); expect(bots).toBe(3); }   // één speler tegen bots
+        if (slot(t.id) === 4) { expect(t.status).toBe('open'); expect(bots).toBe(0); expect(humans).toBeGreaterThanOrEqual(1); }   // ghosts die niet starten (minder als de namen op zijn)
+      }
+    }
+    expect(solos).toBeGreaterThan(0); expect(playing).toBeGreaterThan(0);
+  });
+  it('is voor iedereen op hetzelfde moment gelijk', () => {
+    expect(at(T0 + 123456)).toEqual(at(T0 + 123456));
   });
 });
