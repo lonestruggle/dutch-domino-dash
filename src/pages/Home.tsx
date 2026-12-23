@@ -137,7 +137,7 @@ export default function Home() {
             </section>
 
             <div className="flex flex-wrap gap-4">
-              <section className="wcard flex min-w-0 flex-[999_1_480px] flex-col gap-3 self-start rounded-[18px] border border-white/15 bg-w-card/50 p-5 sm:p-7">
+              <section className="wcard wfeature flex min-w-0 flex-[999_1_480px] flex-col gap-3 self-start rounded-[18px] border border-white/15 bg-w-card/50 p-5 sm:p-7">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-w-accent/20">
                     <DominoIcon className="h-6 w-6 text-w-light" size={24} />
