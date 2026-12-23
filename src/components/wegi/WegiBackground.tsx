@@ -26,7 +26,7 @@ export function WegiBackground() {
     <>
       <div className="pointer-events-none fixed inset-0 -z-10 bg-neutral-950" aria-hidden="true" />
       {url ? <div className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center" style={{ backgroundImage: `url('${url}')` }} aria-hidden="true" /> : null}
-      <div className="pointer-events-none fixed inset-0 -z-10" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.55) 100%)' }} aria-hidden="true" />
+      <div className="pointer-events-none fixed inset-0 -z-10" style={{ background: 'linear-gradient(180deg, rgb(var(--w-tint) / 0.38) 0%, rgb(var(--w-tint) / 0.68) 100%)' }} aria-hidden="true" />
     </>
   );
 }

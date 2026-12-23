@@ -77,7 +77,7 @@ export function WegiLayout({ children, title }: { children: (c: WegiCtx) => Reac
   return (
     <div className="relative isolate min-h-screen text-white">
       <WegiBackground />
-      <header className="border-b border-white/15 bg-black/25 backdrop-blur">
+      <header className="border-b border-white/15 bg-w-card/55 backdrop-blur">
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-2"><DominoIcon className="h-7 w-7 text-white" size={28} /><b className="text-lg">Wegi Domino</b></span>
@@ -112,7 +112,7 @@ function Register({ needCode, busy, onSubmit }: { needCode: boolean | null; busy
   if (needCode !== true) {
     // lukt het aanmelden niet (bijvoorbeeld omdat je naam al bezet is), dan staat de reden in de melding
     if (tried && !busy) return (
-      <div className="flex flex-col gap-3 items-start rounded-xl bg-black/30 p-5 max-w-sm">
+      <div className="flex flex-col gap-3 items-start rounded-xl bg-w-card/45 p-5 max-w-sm">
         <p>{t('wegiLobby.aanmeldenMislukt')}</p>
         <Button onClick={() => onSubmit('')}>{t('wegiLobby.opnieuw')}</Button>
       </div>
@@ -120,7 +120,7 @@ function Register({ needCode, busy, onSubmit }: { needCode: boolean | null; busy
     return <p className="text-white/70">{t('wegiTafel.laden')}</p>;
   }
   return (
-    <form className="flex flex-col gap-3 w-full max-w-sm rounded-xl bg-black/30 p-5" onSubmit={e => { e.preventDefault(); onSubmit(code); }}>
+    <form className="flex flex-col gap-3 w-full max-w-sm rounded-xl bg-w-card/45 p-5" onSubmit={e => { e.preventDefault(); onSubmit(code); }}>
       <h2 className="text-xl font-bold">{t('wegiLobby.codeNodig')}</h2>
       <p className="text-sm text-white/70">{t('wegiLobby.codeUitleg')}</p>
       <Input className="text-black" value={code} onChange={e => setCode(e.target.value)} placeholder={t('wegiTafel.code')} required />
@@ -129,4 +129,4 @@ function Register({ needCode, busy, onSubmit }: { needCode: boolean | null; busy
   );
 }
 
-export const card = 'rounded-xl border border-white/15 bg-black/30 p-4';
+export const card = 'rounded-xl border border-white/15 bg-w-card/45 p-4';

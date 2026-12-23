@@ -13,6 +13,7 @@ import { WegiLayout, fmt, card, untilText, type WegiCtx } from '@/components/weg
 import { wdb, wegi, type WdPlayer, type WdTable } from '@/lib/wegi/api';
 import { activeOnly, type WdRestriction } from '@/lib/wegi/useWegiMe';
 import { useOnlineCount } from '@/lib/wegi/online';
+import { THEMES, applyTheme, loadTheme, saveTheme, themeById, useTheme } from '@/lib/wegi/theme';
 import { GhostAdmin } from '@/components/wegi/GhostAdmin';
 
 export default function WegiAdmin() {
@@ -23,7 +24,7 @@ export default function WegiAdmin() {
 type Tab = 'overzicht' | 'spelers' | 'tafels' | 'instellingen' | 'ghosts' | 'log';
 const KINDS = ['ban', 'chat', 'emotes', 'slam', 'mega', 'glide', 'create', 'coins', 'watch', 'avatar'];
 const run = async (fn: () => Promise<unknown>, ok?: string) => { try { await fn(); if (ok) toast.success(ok); return true; } catch (e) { toast.error((e as Error).message); return false; } };
-const chip = (on: boolean) => 'px-3 py-1.5 rounded-full text-sm border transition ' + (on ? 'bg-amber-400 text-black border-amber-300 font-semibold' : 'border-white/25 hover:bg-white/10');
+const chip = (on: boolean) => 'px-3 py-1.5 rounded-full text-sm border transition ' + (on ? 'bg-w-accent text-w-ink border-w-accent font-semibold' : 'border-white/25 hover:bg-white/10');
 type Names = Record<string, string>;
 
 // twee keer tikken = doen (binnen 5 s)
@@ -202,7 +203,7 @@ function PlayerDetail({ c, p, role, limits, adm, reload }: { c: WegiCtx; p: WdPl
             {c.admin || adm[r.created_by || ''] !== 'admin' ? <Button size="sm" variant="secondary" className="h-7" onClick={() => run(async () => { await wegi('modLift', { id: r.id }); await reload(); }, t('bh.opgeheven'))}>{t('bh.opheffen')}</Button> : <span className="text-xs text-white/50">{t('bh.alleenBeheerderOpheffen')}</span>}
           </div>)) : <p className="text-sm text-white/60">{t('bh.geenBeperkingenSpeler')}</p>}
         {self ? <p className="text-xs text-white/60">{t('bh.nietJezelf')}</p> : shielded ? <p className="text-xs text-white/60">{t('bh.beschermd')}</p> : (
-          <div className="flex flex-col gap-2 rounded-lg bg-black/20 p-3">
+          <div className="flex flex-col gap-2 rounded-lg bg-w-card/35 p-3">
             <span className="text-xs text-white/70">{t('bh.watUit')}</span>
             <div className="flex flex-wrap gap-1.5">{KINDS.map(k => <button key={k} type="button" aria-pressed={kinds.includes(k)} className={chip(kinds.includes(k))} onClick={() => toggle(k)}>{kinds.includes(k) ? '✓ ' : ''}{t('beperking.k_' + k)}</button>)}</div>
             <span className="text-xs text-white/70">{t('bh.hoeLang')}</span>
@@ -347,8 +348,47 @@ function Settings({ c }: { c: WegiCtx }) {
         </div>
         <div className="sticky bottom-3 flex justify-end"><Button type="submit" disabled={busy} className="shadow-lg">{t('bh.opslaanInstellingen')}</Button></div>
       </form>
+      <ThemeSetting />
       <div className="grid md:grid-cols-2 gap-4"><BackgroundSetting /><DownloadLinks /></div>
     </div>
+  );
+}
+
+// Thema van de hele site en de 3D-tafel: tik er één aan, je ziet het meteen; Opslaan zet het voor iedereen
+function ThemeSetting() {
+  const { t, i18n } = useTranslation();
+  const cur = useTheme();
+  const [saved, setSaved] = useState(cur.id);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { /* bij verlaten zonder opslaan: terug naar het opgeslagen thema */ return () => { loadTheme(); }; }, []);
+  const en = i18n.language?.startsWith('en');
+  return (
+    <section className={card + ' flex flex-col gap-3'}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-bold">{t('bh.thema')}</h3>
+        <span className="text-xs text-white/60">{t('bh.themaUitleg')}</span>
+      </div>
+      <div role="radiogroup" aria-label={t('bh.thema')} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {THEMES.map(th => {
+          const on = cur.id === th.id;
+          return (
+            <button key={th.id} type="button" role="radio" aria-checked={on} onClick={() => applyTheme(th)}
+              className={'flex flex-col gap-1.5 rounded-xl border-2 p-2 text-left transition ' + (on ? 'border-white' : 'border-transparent hover:border-white/40')}
+              style={{ background: th.card }}>
+              <span className="flex h-10 overflow-hidden rounded-lg" style={{ background: th.tint }}>
+                <span className="flex-1" style={{ background: th.accent }} /><span className="w-1/4" style={{ background: th.gold }} /><span className="w-1/4" style={{ background: th.light }} />
+              </span>
+              <span className="flex items-center justify-between gap-1 text-sm font-semibold text-white">{en ? th.en : th.nl}
+                {th.id === saved ? <span className="rounded px-1.5 text-[10px]" style={{ background: th.accent, color: th.ink }}>{t('bh.themaActief')}</span> : null}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={busy || cur.id === saved} onClick={() => { setBusy(true); run(async () => { await saveTheme(cur.id); setSaved(cur.id); }, t('bh.opgeslagen')).finally(() => setBusy(false)); }}>{t('bh.themaOpslaan')}</Button>
+        {cur.id !== saved ? <Button variant="secondary" onClick={() => applyTheme(themeById(saved))}>{t('bh.themaTerug')}</Button> : null}
+      </div>
+    </section>
   );
 }
 

@@ -19,6 +19,11 @@ export default {
 		},
 		extend: {
 			colors: {
+				// Wegi-thema (src/lib/wegi/theme.ts)
+				w: {
+					accent: 'rgb(var(--w-accent) / <alpha-value>)', ink: 'rgb(var(--w-ink) / <alpha-value>)', light: 'rgb(var(--w-light) / <alpha-value>)',
+					gold: 'rgb(var(--w-gold) / <alpha-value>)', card: 'rgb(var(--w-card) / <alpha-value>)', tint: 'rgb(var(--w-tint) / <alpha-value>)',
+				},
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

@@ -52,11 +52,11 @@ body{background:#1b1430}
 #seats{position:fixed;inset:0;z-index:4;pointer-events:none}
 .seat{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;padding:3px 12px 3px 3px;border-radius:999px;background:rgba(14,18,30,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:2px solid rgba(255,211,74,.55);transition:box-shadow .3s,border-color .3s;will-change:transform}
 .seat.t1{border-color:rgba(108,170,255,.6)}
-.seat.active{box-shadow:0 0 0 3px rgba(255,211,74,.35),0 0 24px rgba(255,190,60,.55);border-color:#ffd34a}
+.seat.active{box-shadow:0 0 0 3px rgba(255,211,74,.35),0 0 24px rgba(255,190,60,.55);border-color:var(--gold)}
 .seat .av{position:relative;width:42px;height:42px;flex:none}
 .seat .av svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .seat .av .bg{fill:rgba(255,255,255,.12);stroke:none}
-.seat .av .tm{fill:none;stroke:#ffd34a;stroke-width:4;stroke-dasharray:138.2;stroke-linecap:round;transition:opacity .2s}
+.seat .av .tm{fill:none;stroke:var(--gold);stroke-width:4;stroke-dasharray:138.2;stroke-linecap:round;transition:opacity .2s}
 .seat .av span{position:absolute;inset:0;display:grid;place-items:center;font-size:25px}
 .seat .nm{display:flex;flex-direction:column;line-height:1.05}
 .seat .nm b{font-size:15px}.seat .nm small{font-size:11.5px;opacity:.8;white-space:nowrap}
@@ -141,7 +141,7 @@ body{background:#1b1430}
 .linkBtn{background:none;border:0;color:var(--gold);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
 .sw i{display:block;width:100%;aspect-ratio:1.6;border-radius:9px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
 .sw.tiles i{aspect-ratio:.5;width:46%;margin:0 auto}
-.vol{display:flex;align-items:center;gap:12px;padding:6px 4px}.vol span{width:96px;font-weight:700;font-size:14px}.vol input{flex:1;accent-color:#ffc94a;height:32px}
+.vol{display:flex;align-items:center;gap:12px;padding:6px 4px}.vol span{width:96px;font-weight:700;font-size:14px}.vol input{flex:1;accent-color:var(--gold);height:32px}
 .tabs{display:flex;gap:6px;margin:0 2px 8px}.tabs button{flex:1;min-height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.08);color:#fff;font:700 14px 'Baloo 2',sans-serif;cursor:pointer}.tabs button.on{background:linear-gradient(#ffd866,#f0a51c);color:#3a2300}
 .prow{display:flex;align-items:center;gap:8px;margin:6px 2px;flex-wrap:wrap}.prow>span{width:84px;font-size:13px;font-weight:700;opacity:.9}
 .chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}.chips button{min-width:34px;min-height:34px;border-radius:999px;border:2px solid rgba(255,255,255,.25);cursor:pointer;font:700 12px 'Baloo 2',sans-serif;color:#fff;background:rgba(255,255,255,.08);padding:0 10px}
@@ -5458,9 +5458,11 @@ addEventListener('message', e => {
     $('start').hidden = true; $('hint').classList.add('hidden'); if (SET.music) setMusic(true);
     if (m.bgs) setSharedBgs(m.bgs);
     if (m.limits) applyLimits(m.limits);
+    if (m.theme) applySiteTheme(m.theme);
     if (m.look) applyTableLook(m.look);
     if (m.st) netState(m.st);
   } else if (m.type === 'limits') applyLimits(m.limits);
+  else if (m.type === 'theme') applySiteTheme(m.theme);
   else if (m.type === 'look') applyTableLook(m.look);
   else if (m.type === 'bgs') setSharedBgs(m.bgs);
   else if (m.type === 'coins') { NET.coins = +m.n || 0; const h0 = HOLDERS.find(h => h.seat === 0); if (h0 && h0.type === 'munten') setDrink(h0, 'munten', true); }
@@ -5532,6 +5534,14 @@ renderer.domElement.addEventListener('pointermove', e => {
   hovered = t;
 });
 
+// het thema van de site (Beheer → Instellingen): accentkleur en de kleur van de panelen
+function applySiteTheme(t) {
+  if (!t || !/^#[0-9a-f]{6}$/i.test(t.accent || '') || !/^#[0-9a-f]{6}$/i.test(t.card || '')) return;
+  const n = parseInt(t.card.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const glass = t.id === 'klassiek' ? 'rgba(16,22,34,.62)' : `rgba(${Math.round(r * .8 + 6)},${Math.round(g * .8 + 6)},${Math.round(b * .8 + 10)},.7)`;
+  document.documentElement.style.setProperty('--gold', t.id === 'klassiek' ? '#ffc94a' : t.accent);
+  document.documentElement.style.setProperty('--glass', glass);
+}
 function applyTableLook(look) {
   if (!look || typeof look !== 'object' || !Object.keys(look).length) return;
   if (!OWN_LOOK) { OWN_LOOK = {}; for (const k of Object.values(LOOK_KEYS)) OWN_LOOK[k] = SET[k]; }

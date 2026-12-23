@@ -6,6 +6,8 @@
 
 @layer base {
   :root {
+    /* Wegi-thema 'Klassiek'; src/lib/wegi/theme.ts zet de gekozen kleuren */
+    --w-accent: 234 88 12; --w-ink: 255 255 255; --w-light: 253 186 116; --w-gold: 251 191 36; --w-card: 0 0 0; --w-tint: 0 0 0;
     /* Main colors */
     --background: 42 39% 96%;
     --foreground: 220 13% 18%;

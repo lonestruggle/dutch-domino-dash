@@ -103,7 +103,7 @@ function TableRow({ tb, names, showNames, mine, busy, action, onAction, onClose,
   const seats = tb.seats || [null, null, null, null];
   const who = (s: Seat) => !s ? t('wegiTafel.vrij') : s.kind === 'bot' ? `🤖 ${s.name}` : (names[s.uid] || '…');
   return (
-    <div className={card + ' flex flex-wrap items-center justify-between gap-3' + (mine ? ' border-yellow-400/60' : '')}>
+    <div className={card + ' flex flex-wrap items-center justify-between gap-3' + (mine ? ' border-w-accent/70' : '')}>
       <div className="flex flex-col">
         <b>{tb.name}</b>
         <span className="text-xs text-white/70">
@@ -131,7 +131,7 @@ function Chips<T extends string | number>({ label, value, options, onChange }: {
           const on = o.v === value;
           return (
             <button key={String(o.v)} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.v)}
-              className={'min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ' + (on ? 'border-orange-400 bg-orange-500 text-white' : 'border-white/20 bg-black/40 text-white/85 hover:bg-white/10')}>
+              className={'min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ' + (on ? 'border-w-accent bg-w-accent text-w-ink' : 'border-white/20 bg-w-card/50 text-white/85 hover:bg-white/10')}>
               {o.l}
             </button>
           );
@@ -156,13 +156,13 @@ function ModeCards({ value, wegaOn, onChange }: { value: 'klassiek' | 'wega' | n
           const on = it.v === value, Icon = it.icon;
           return (
             <button key={it.v} type="button" role="radio" aria-checked={on} onClick={() => onChange(it.v)}
-              className={'relative flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ' + (on ? 'border-orange-400 bg-orange-500/20' : 'border-white/15 bg-black/35 hover:bg-white/10')}>
-              <span className={'grid h-10 w-10 shrink-0 place-items-center rounded-lg ' + (on ? 'bg-orange-500 text-white' : 'bg-white/10 text-white/85')}><Icon className="h-5 w-5" /></span>
+              className={'relative flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ' + (on ? 'border-w-accent bg-w-accent/20' : 'border-white/15 bg-w-card/45 hover:bg-white/10')}>
+              <span className={'grid h-10 w-10 shrink-0 place-items-center rounded-lg ' + (on ? 'bg-w-accent text-w-ink' : 'bg-white/10 text-white/85')}><Icon className="h-5 w-5" /></span>
               <span className="flex flex-col">
                 <span className="font-bold">{it.title}</span>
                 <span className="text-xs text-white/70">{it.text}</span>
               </span>
-              {on ? <Check className="absolute right-3 top-3 h-4 w-4 text-orange-300" aria-hidden="true" /> : null}
+              {on ? <Check className="absolute right-3 top-3 h-4 w-4 text-w-light" aria-hidden="true" /> : null}
             </button>
           );
         })}
@@ -195,11 +195,11 @@ function Rules({ mode }: { mode: 'klassiek' | 'wega' }) {
   return (
     <div className="flex flex-col gap-2">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-        className="self-start rounded-full border border-white/25 bg-black/30 px-3.5 py-1.5 text-sm font-semibold hover:bg-white/10">
+        className="self-start rounded-full border border-white/25 bg-w-card/45 px-3.5 py-1.5 text-sm font-semibold hover:bg-white/10">
         {open ? t('wegiLobby.verbergRegels') : t('wegiLobby.toonRegels')}
       </button>
       {open ? (
-        <div className="rounded-lg border border-white/15 bg-black/30 p-3 text-sm">
+        <div className="rounded-lg border border-white/15 bg-w-card/45 p-3 text-sm">
           <b className="block mb-1">{t('wegiLobby.regels', { spel })}</b>
           <ul className="list-disc pl-5 flex flex-col gap-0.5 text-white/85">
             {(t(mode === 'wega' ? 'wegiLobby.regelsWega' : 'wegiLobby.regelsKlassiek', { returnObjects: true }) as string[]).map((r, i) => <li key={i}>{r}</li>)}
@@ -215,19 +215,19 @@ function LookPicker({ value, onChange }: { value: TableLook; onChange: (l: Table
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   if (!open) return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/15 bg-black/25 p-3">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/15 bg-w-card/40 p-3">
       <span className="text-sm font-bold w-full sm:w-auto">{t('look.kop')}</span>
       <div className="flex gap-1.5">
         {LOOK_OPTS.map(o => <img key={o.k} src={`/wegi/looks/${o.k}-${value[o.k]}.jpg`} alt={t(`look.o.${o.k}.${value[o.k]}`)} title={t('look.' + o.k) + ': ' + t(`look.o.${o.k}.${value[o.k]}`)}
-          className={'h-10 w-10 rounded border border-white/20 bg-black/30 ' + (o.k === 'tile' || o.k === 'back' ? 'object-contain' : 'object-cover')} />)}
+          className={'h-10 w-10 rounded border border-white/20 bg-w-card/45 ' + (o.k === 'tile' || o.k === 'back' ? 'object-contain' : 'object-cover')} />)}
       </div>
-      <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="ml-auto rounded-full border border-white/25 bg-black/30 px-3.5 py-1.5 text-sm font-semibold hover:bg-white/10">{t('look.aanpassen')}</button>
+      <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="ml-auto rounded-full border border-white/25 bg-w-card/45 px-3.5 py-1.5 text-sm font-semibold hover:bg-white/10">{t('look.aanpassen')}</button>
     </div>
   );
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-black/25 p-3">
+    <div className="flex flex-col gap-3 rounded-xl border border-white/15 bg-w-card/40 p-3">
       <div className="flex items-center gap-2"><span className="text-sm font-bold">{t('look.kop')}</span>
-        <button type="button" aria-expanded onClick={() => setOpen(false)} className="ml-auto rounded-full bg-orange-500 px-3.5 py-1.5 text-sm font-semibold text-white">{t('look.klaar')}</button></div>
+        <button type="button" aria-expanded onClick={() => setOpen(false)} className="ml-auto rounded-full bg-w-accent px-3.5 py-1.5 text-sm font-semibold text-w-ink">{t('look.klaar')}</button></div>
       {LOOK_OPTS.map(o => (
         <div key={o.k} className="flex flex-col gap-1.5">
           <span className="text-xs text-white/80">{t('look.' + o.k)}</span>
@@ -236,7 +236,7 @@ function LookPicker({ value, onChange }: { value: TableLook; onChange: (l: Table
               const on = value[o.k] === id;
               return (
                 <button key={id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.k === 'model' ? { ...value, model: id, table: MODEL_SURF[id] || value.table } : { ...value, [o.k]: id })}
-                  className={'flex w-[70px] shrink-0 flex-col items-center gap-1 rounded-lg border p-1 text-[11px] leading-tight transition-colors ' + (on ? 'border-orange-400 bg-orange-500/25' : 'border-white/15 bg-black/30 hover:bg-white/10')}>
+                  className={'flex w-[70px] shrink-0 flex-col items-center gap-1 rounded-lg border p-1 text-[11px] leading-tight transition-colors ' + (on ? 'border-w-accent bg-w-accent/25' : 'border-white/15 bg-w-card/45 hover:bg-white/10')}>
                   <img src={`/wegi/looks/${o.k}-${id}.jpg`} alt="" loading="lazy" className={'h-12 w-full rounded ' + (o.k === 'tile' || o.k === 'back' ? 'object-contain' : 'object-cover')} />
                   <span className="text-center">{t(`look.o.${o.k}.${id}`)}</span>
                 </button>

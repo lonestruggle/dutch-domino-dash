@@ -10,6 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWegiTable } from '@/lib/wegi/useWegiTable';
 import { WegiBackground } from '@/components/wegi/WegiBackground';
 import { wegi, seatName, type PublicState, type MyHand, type Seat } from '@/lib/wegi/api';
+import { useTheme, tableTheme } from '@/lib/wegi/theme';
 
 const SPEL_URL = '/wegi/spel/index.html?net=1';
 const fmt = (n: number) => Number(n || 0).toLocaleString('nl-NL');
@@ -112,10 +113,10 @@ function WaitingRoom({ v, uid, admin, eye, onGone }: { v: V; uid: string; admin:
           </div>
           <div className="flex items-center gap-2"><EyeBadge eye={eye} />{v.me ? <span className="rounded-full bg-white/10 px-3 py-1 text-sm">🪙 {fmt(v.me.coins)}</span> : null}</div>
         </div>
-        <p className="rounded-lg border border-white/15 bg-black/30 p-3 text-sm">{tb.mode === 'wega' ? t('wegiTafel.uitlegWega') : t('wegiTafel.uitlegKlassiek')}</p>
+        <p className="rounded-lg border border-white/15 bg-w-card/45 p-3 text-sm">{tb.mode === 'wega' ? t('wegiTafel.uitlegWega') : t('wegiTafel.uitlegKlassiek')}</p>
         <div className="grid sm:grid-cols-2 gap-2">
           {seats.map((s, i) => (
-            <div key={i} className="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 flex items-center justify-between gap-2">
+            <div key={i} className="rounded-lg border border-white/15 bg-w-card/45 px-3 py-1.5 flex items-center justify-between gap-2">
               <div className="flex flex-col">
                 <b className="text-sm">{s ? seatName(s, v.names) + (s.kind === 'bot' ? ' 🤖' : '') : t('wegiTafel.vrij')}</b>
                 <span className="text-[11px] text-white/60">{label[i]}{tb.mode === 'wega' ? '' : ` · ${t('wegiTafel.team')} ${i % 2 + 1}`}</span>
@@ -133,7 +134,7 @@ function WaitingRoom({ v, uid, admin, eye, onGone }: { v: V; uid: string; admin:
         <div className="flex gap-2 flex-wrap">
           {isHost
             ? <Button className="flex-1" disabled={busy} onClick={() => run('start', {})}>{t('wegiTafel.start')}</Button>
-            : <div className="flex-1 rounded-lg border border-white/15 bg-black/30 p-3 text-sm text-white/70">{t('wegiTafel.wachtOpHost', { name: v.names[tb.host] || '…' })}</div>}
+            : <div className="flex-1 rounded-lg border border-white/15 bg-w-card/45 p-3 text-sm text-white/70">{t('wegiTafel.wachtOpHost', { name: v.names[tb.host] || '…' })}</div>}
           {isHost || admin ? <Button variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20" disabled={busy} onClick={async () => { await run(isHost ? 'stop' : 'adminClose', {}); onGone(); }}>{t('wegiTafel.opheffen')}</Button> : null}
         </div>
       </div>
@@ -209,7 +210,7 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
         const f = frameState(s, cur.mySeat, cur.hand, cur.allHands);
         post({ type: 'init', lang, admin, blind: !(cur.mySeat < 0 && cur.allHands), mySeat: cur.mySeat, ...avatarMsg(s, cur),
           names: s.seats.map(x => seatName(x, cur.names)), empty: s.seats.map(x => !x),
-          target: s.target, mode: s.mode, stake: s.stake || 0, coins: cur.me ? cur.me.coins : 0, limits: cur.limits, look: cur.table?.look || undefined, st: f || undefined });
+          target: s.target, mode: s.mode, stake: s.stake || 0, coins: cur.me ? cur.me.coins : 0, limits: cur.limits, look: cur.table?.look || undefined, theme: tableTheme(themeNow.current), st: f || undefined });
         return;
       }
       if (m.type === 'avatar' && cur.mySeat >= 0) {   // je eigen avatar bewaren, zodat iedereen hem ziet
@@ -246,6 +247,10 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
     }).subscribe();
     return () => { supabase.removeChannel(c); };
   }, [tb.id, post]);
+  // het thema van de site naar de 3D-tafel
+  const theme = useTheme();
+  const themeNow = useRef(theme); themeNow.current = theme;
+  useEffect(() => { post({ type: 'theme', theme: tableTheme(theme) }); }, [theme, post]);
   // het uiterlijk dat de maker van de tafel koos
   const lookKey = JSON.stringify(v.table?.look || {});
   useEffect(() => { if (lookKey !== '{}') post({ type: 'look', look: JSON.parse(lookKey) }); }, [lookKey, post]);
@@ -286,10 +291,10 @@ function Table3D({ v, uid, admin, eye, lang }: { v: V; uid: string; admin: boole
         <div className="flex items-center gap-2 flex-wrap text-sm">
           <EyeBadge eye={eye} />
           {st.mode === 'wega'
-            ? <><span className="rounded-full bg-yellow-600/30 px-3 py-1">{t('wegiTafel.potPill', { stake: fmt(st.stake), pass: fmt(st.passFee || 0) })}</span>
+            ? <><span className="rounded-full bg-w-gold/30 px-3 py-1">{t('wegiTafel.potPill', { stake: fmt(st.stake), pass: fmt(st.passFee || 0) })}</span>
                 {v.me ? <span className="rounded-full bg-white/10 px-3 py-1">🪙 {fmt(v.me.coins)}</span> : null}
                 {st.official === false ? <span className="rounded-full bg-white/10 px-3 py-1">{t('wegiTafel.oefenen')}</span> : null}</>
-            : <><span className="rounded-full bg-orange-600/30 px-3 py-1">{t('wegiTafel.team')} 1 ({names[0]} & {names[2]}): {st.score?.[0] ?? 0}</span>
+            : <><span className="rounded-full bg-w-accent/30 px-3 py-1">{t('wegiTafel.team')} 1 ({names[0]} & {names[2]}): {st.score?.[0] ?? 0}</span>
                 <span className="rounded-full bg-teal-600/30 px-3 py-1">{t('wegiTafel.team')} 2 ({names[1]} & {names[3]}): {st.score?.[1] ?? 0}</span>
                 <span className="rounded-full bg-white/10 px-3 py-1">{t('wegiTafel.tot', { n: st.target })}</span></>}
           {me < 0 ? <span className="rounded-full bg-white/10 px-3 py-1">{t('wegiTafel.meekijken')}</span> : null}
@@ -324,7 +329,7 @@ function ClaimBar({ st, canClaim, onClaim }: { st: PublicState; canClaim: boolea
         {canClaim ? <Button size="sm" onClick={onClaim}>{t('wegiTafel.claim')}</Button> : null}
       </div>
       <div className="h-1 bg-white/20 rounded overflow-hidden">
-        <i key={shownKey} className="block h-full bg-yellow-400" style={{ animation: `wegiClaim ${st.claimMs || 5000}ms linear forwards` }} />
+        <i key={shownKey} className="block h-full bg-w-accent" style={{ animation: `wegiClaim ${st.claimMs || 5000}ms linear forwards` }} />
       </div>
       <style>{'@keyframes wegiClaim{from{width:100%}to{width:0%}}'}</style>
     </div>

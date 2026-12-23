@@ -893,7 +893,12 @@
     "u_mega_enabled": "Uit = niemand (ook bots) doet een Mega.",
     "s_glide_enabled": "Glijden/schuiven",
     "u_glide_enabled": "Uit = niemand (ook bots) laat stenen glijden.",
-    "tab_ghosts": "Ghost-spelers"
+    "tab_ghosts": "Ghost-spelers",
+    "thema": "Thema (kleuren van de site en de tafel)",
+    "themaUitleg": "Tik een thema aan om het meteen te zien; met Opslaan geldt het voor iedereen.",
+    "themaActief": "actief",
+    "themaOpslaan": "Thema opslaan voor iedereen",
+    "themaTerug": "Terug naar het actieve thema"
   },
   "beperking": {
     "kop": "Er staat een beperking op je account",

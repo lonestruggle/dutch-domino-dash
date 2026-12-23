@@ -14,13 +14,13 @@ import { detectPlatform, detectBrowser, isInstalledApp, useInstallPrompt, type P
 export const DL_KEYS = { windows: 'download_windows_url', mac: 'download_mac_url' } as const;
 
 type Kind = 'app' | 'windows' | 'mac';
-const card = 'flex flex-col gap-3 rounded-[18px] border border-white/15 bg-black/55 p-5';
-const btn = 'flex h-[52px] items-center justify-center gap-2 rounded-2xl bg-orange-600 px-5 text-[16px] font-extrabold hover:bg-orange-500 disabled:opacity-60';
+const card = 'flex flex-col gap-3 rounded-[18px] border border-white/15 bg-w-card/55 p-5';
+const btn = 'flex h-[52px] items-center justify-center gap-2 rounded-2xl bg-w-accent text-w-ink px-5 text-[16px] font-extrabold hover:bg-w-accent/90 disabled:opacity-60';
 const btn2 = 'flex h-11 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-bold hover:bg-white/20';
 
 function Steps({ items }: { items: React.ReactNode[] }) {
   return <ol className="flex flex-col gap-2 text-[15px] text-white/90">{items.map((x, i) => (
-    <li key={i} className="flex items-start gap-2.5"><span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-orange-500/25 text-xs font-bold text-orange-200">{i + 1}</span><span className="leading-relaxed">{x}</span></li>
+    <li key={i} className="flex items-start gap-2.5"><span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-w-accent/25 text-xs font-bold text-w-light">{i + 1}</span><span className="leading-relaxed">{x}</span></li>
   ))}</ol>;
 }
 
@@ -67,7 +67,7 @@ export default function DownloadPage() {
   const AppCard = (
     <section key="app" className={card}>
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500/20"><Smartphone className="h-6 w-6 text-orange-300" aria-hidden /></div>
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-w-accent/20"><Smartphone className="h-6 w-6 text-w-light" aria-hidden /></div>
         <div><h2 className="text-xl font-extrabold">{t('download.appTitel')}</h2><p className="text-sm text-white/70">{t('download.appSub')}</p></div>
       </div>
       <p className="text-[15px] leading-relaxed text-white/85">{t('download.appUitleg')}</p>

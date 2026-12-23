@@ -13,7 +13,7 @@ import { useOnlineCount } from '@/lib/wegi/online';
 import { GHOST_KEY, cleanCfg, ghostOnline, newGhostStats, onlineRange, type Ghost, type GhostCfg } from '@/lib/wegi/ghosts';
 import { GHOST_CFG_Q, GHOST_LIST_Q, useGhostCfg, useGhostList, useNow } from '@/lib/wegi/useGhosts';
 
-const chip = (on: boolean) => 'px-3 py-1.5 rounded-full text-sm border transition ' + (on ? 'bg-amber-400 text-black border-amber-300 font-semibold' : 'border-white/25 hover:bg-white/10');
+const chip = (on: boolean) => 'px-3 py-1.5 rounded-full text-sm border transition ' + (on ? 'bg-w-accent text-w-ink border-w-accent font-semibold' : 'border-white/25 hover:bg-white/10');
 
 export function GhostAdmin() {
   const qc = useQueryClient();

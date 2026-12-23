@@ -893,7 +893,12 @@
     "u_mega_enabled": "Off = nobody (bots too) does a Mega.",
     "s_glide_enabled": "Slide",
     "u_glide_enabled": "Off = nobody (bots too) slides tiles.",
-    "tab_ghosts": "Ghost players"
+    "tab_ghosts": "Ghost players",
+    "thema": "Theme (colours of the site and the table)",
+    "themaUitleg": "Tap a theme to preview it; Save applies it for everyone.",
+    "themaActief": "active",
+    "themaOpslaan": "Save theme for everyone",
+    "themaTerug": "Back to the active theme"
   },
   "beperking": {
     "kop": "There is a restriction on your account",
