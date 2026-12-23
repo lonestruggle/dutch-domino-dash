@@ -900,7 +900,10 @@
     "themaOpslaan": "Save theme for everyone",
     "themaTerug": "Back to the active theme",
     "themaSub_klassiek": "dark glass, orange buttons",
-    "themaSub_cafe": "green felt, gold edges, menu as a list"
+    "themaSub_cafe": "green felt, gold edges, menu as a list",
+    "themaSub_punda": "colourful facades, round buttons, each tile its own colour",
+    "themaSub_krijtbord": "chalkboard with a wooden frame, handwriting",
+    "themaSub_dominosteen": "ivory with black edges, like a tile"
   },
   "beperking": {
     "kop": "There is a restriction on your account",

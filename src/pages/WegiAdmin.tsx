@@ -370,16 +370,16 @@ function ThemeSetting() {
       </div>
       <div role="radiogroup" aria-label={t('bh.thema')} className="grid sm:grid-cols-2 gap-3">
         {THEMES.map(th => {
-          const on = cur.id === th.id, cafe = th.id === 'cafe';
+          const on = cur.id === th.id, pv = th.preview;
           return (
             <button key={th.id} type="button" role="radio" aria-checked={on} onClick={() => applyTheme(th)}
               className={'flex flex-col gap-2 rounded-xl border-2 p-2 text-left transition ' + (on ? 'border-white' : 'border-transparent hover:border-white/40')}>
               {/* klein voorbeeld van de stijl */}
-              <span className="flex flex-col gap-1.5 p-2.5" style={cafe ? { background: '#183A25', border: '1px solid #D9A93A', borderRadius: 6 } : { background: 'rgba(0,0,0,.55)', border: '1px solid rgba(255,255,255,.15)', borderRadius: 12 }}>
-                <span className="text-sm font-bold text-white" style={cafe ? { fontFamily: "'Playfair Display', Georgia, serif" } : undefined}>Domino spelen</span>
+              <span className="flex flex-col gap-1.5 p-2.5" style={{ background: pv.bg, border: pv.border, borderRadius: pv.radius, color: pv.text, boxShadow: pv.shadow, fontFamily: pv.font }}>
+                <span className="text-sm font-bold">Domino spelen</span>
                 <span className="flex gap-1.5">
-                  <span className="px-3 py-1 text-xs font-bold" style={cafe ? { border: '1.5px solid #D9A93A', color: '#F1D58A', borderRadius: 4 } : { background: '#EA580C', color: '#fff', borderRadius: 10 }}>Naar de lobby</span>
-                  <span className="px-2 py-1 text-xs" style={cafe ? { border: '1px solid rgba(217,169,58,.5)', color: '#F1E4C4', borderRadius: 4 } : { background: '#F6F1E7', color: '#2A2118', borderRadius: 8 }}>10</span>
+                  <span className="px-3 py-1 text-xs font-bold" style={{ background: pv.btnBg, color: pv.btnText, border: pv.btnBorder, borderRadius: pv.btnRadius }}>Naar de lobby</span>
+                  <span className="px-2 py-1 text-xs" style={{ background: pv.chipBg, color: pv.chipText, border: pv.chipBorder, borderRadius: Math.min(pv.btnRadius, 999) }}>10</span>
                 </span>
               </span>
               <span className="flex items-center justify-between gap-1 px-1 text-sm font-semibold text-white">

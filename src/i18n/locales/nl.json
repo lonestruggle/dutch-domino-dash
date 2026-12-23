@@ -900,7 +900,10 @@
     "themaOpslaan": "Thema opslaan voor iedereen",
     "themaTerug": "Terug naar het actieve thema",
     "themaSub_klassiek": "donker glas, oranje knoppen",
-    "themaSub_cafe": "groen vilt, gouden randen, menu als lijst"
+    "themaSub_cafe": "groen vilt, gouden randen, menu als lijst",
+    "themaSub_punda": "kleurige gevels, ronde knoppen, elke tegel een eigen kleur",
+    "themaSub_krijtbord": "krijtbord met houten lijst, handschrift",
+    "themaSub_dominosteen": "ivoor met zwarte rand, zoals een steen"
   },
   "beperking": {
     "kop": "Er staat een beperking op je account",
