@@ -47,6 +47,15 @@ export const THEMES: Theme[] = [
   { id: 'leer', nl: 'Leer', en: 'Leather', accent: '#C9A46A', ink: '#1F140B', light: '#E2C694', gold: '#C9A46A', card: '#2B1B10', tint: '#000000', soft: '#EFE2CC', softInk: '#1F140B',
     table: { glass: 'rgba(48,30,18,.93)', border: '1.5px dashed rgba(201,164,106,.8)', radius: '14px', font: "'Bitter',Georgia,serif", gold: '#C9A46A' },
     preview: { bg: '#3A2416', border: '1.5px dashed rgba(201,164,106,.85)', radius: 14, text: '#EFE2CC', font: "'Bitter', Georgia, serif", btnBg: '#C9A46A', btnText: '#1F140B', btnBorder: 'none', btnRadius: 10, chipBg: '#2B1B10', chipText: '#EFE2CC', chipBorder: '1.5px dashed rgba(201,164,106,.7)', shadow: '0 0 0 3px #2B1B10' } },
+  { id: 'cognac', nl: 'Cognac', en: 'Cognac', accent: '#C9A227', ink: '#140A03', light: '#E6C766', gold: '#C9A227', card: '#2A1306', tint: '#000000', soft: '#F2E6C9', softInk: '#140A03',
+    table: { glass: 'rgba(36,16,5,.93)', border: '1px solid #C9A227', radius: '4px', font: "'Cormorant Garamond',Georgia,serif", gold: '#E6C766' },
+    preview: { bg: 'linear-gradient(160deg,#5C2A0B 0%,#2A1306 70%)', border: '1px solid #C9A227', radius: 4, text: '#F2E6C9', font: "'Cormorant Garamond', Georgia, serif", btnBg: '#0E0904', btnText: '#E6C766', btnBorder: '1px solid #C9A227', btnRadius: 2, chipBg: 'transparent', chipText: '#F2E6C9', chipBorder: '1px solid rgba(201,162,39,.6)', shadow: 'inset 0 0 0 3px #2A1306, inset 0 0 0 4px rgba(201,162,39,.55)' } },
+  { id: 'whisky', nl: 'Whisky', en: 'Whisky', accent: '#E3A23B', ink: '#1E1206', light: '#F2C47A', gold: '#E3A23B', card: '#2E1C0F', tint: '#000000', soft: '#F4E7CE', softInk: '#1E1206',
+    table: { glass: 'rgba(40,25,13,.93)', border: '2px solid #1A120B', radius: '8px', font: "'Alfa Slab One',Georgia,serif", gold: '#F2C47A' },
+    preview: { bg: 'repeating-linear-gradient(90deg,#6B4023 0 22px,#5A351C 22px 24px,#74472A 24px 46px,#5A351C 46px 48px)', border: '2px solid #1A120B', radius: 8, text: '#F4E7CE', font: "'Alfa Slab One', Georgia, serif", btnBg: 'linear-gradient(180deg,#F0B24C,#B8651D)', btnText: '#1E1206', btnBorder: '1px solid #1A120B', btnRadius: 8, chipBg: '#F4E7CE', chipText: '#1E1206', chipBorder: '1px solid #1A120B', shadow: 'inset 0 6px 0 #2B2B2B, inset 0 -6px 0 #2B2B2B' } },
+  { id: 'rum', nl: 'Rum', en: 'Rum', accent: '#D98A3D', ink: '#1A0C04', light: '#F0B46E', gold: '#D98A3D', card: '#1C0F08', tint: '#000000', soft: '#F6E3C8', softInk: '#1A0C04',
+    table: { glass: 'rgba(28,15,8,.93)', border: '3px dashed #A77B4F', radius: '12px', font: "'Abril Fatface',Georgia,serif", gold: '#F0B46E' },
+    preview: { bg: 'linear-gradient(180deg,#3A1D0C 0%,#1C0F08 100%)', border: '3px dashed #A77B4F', radius: 12, text: '#F6E3C8', font: "'Abril Fatface', Georgia, serif", btnBg: '#D98A3D', btnText: '#1A0C04', btnBorder: 'none', btnRadius: 999, chipBg: 'transparent', chipText: '#F6E3C8', chipBorder: '2px solid #A77B4F' } },
 ];
 export const DEFAULT_THEME = 'klassiek';
 export const themeById = (id: string | null | undefined) => THEMES.find(t => t.id === id) || THEMES[0];

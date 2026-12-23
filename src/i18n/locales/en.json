@@ -905,7 +905,10 @@
     "themaSub_dominosteen": "ivory with black edges, like a tile",
     "themaSub_mahonie": "dark wood, copper edges and plaques",
     "themaSub_marmer": "white marble with gold lines",
-    "themaSub_leer": "brown leather with stitched seams, menu as a list"
+    "themaSub_leer": "brown leather with stitched seams, menu as a list",
+    "themaSub_cognac": "amber glass, black and gold leaf, like a label",
+    "themaSub_whisky": "oak barrel with iron bands, amber buttons",
+    "themaSub_rum": "dark rum, rope edge, caramel buttons"
   },
   "beperking": {
     "kop": "There is a restriction on your account",
