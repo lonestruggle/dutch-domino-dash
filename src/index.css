@@ -634,38 +634,12 @@
 [data-wegi-theme="cafe"] .wtile::after { content: '›'; margin-left: auto; font-size: 22px; line-height: 1; color: #D9A93A; }
 [data-wegi-theme="cafe"] .wtile > span:nth-of-type(2) + *::after, [data-wegi-theme="cafe"] .wtile:has(> span:nth-of-type(2))::after { margin-left: 10px; }
 
-/* ---------- Lichte thema's (Punda, Dominosteen): donkere tekst op lichte kaarten ---------- */
+/* ---------- Lichte thema's (Dominosteen, Marmer): donkere tekst op lichte kaarten ---------- */
 [data-wegi-light] .wcard, [data-wegi-light] .wtile { color: var(--t-text) !important; }
 [data-wegi-light] .wcard [class*="text-white"], [data-wegi-light] .wtile [class*="text-white"] { color: var(--t-muted) !important; }
 [data-wegi-light] .wcard [class*="border-white"], [data-wegi-light] .wtile [class*="border-white"] { border-color: var(--t-line) !important; }
 [data-wegi-light] .wcard .wchip:not(.bg-w-accent), [data-wegi-light] .wcard .wmode:not([class*="bg-w-accent"]) { background: #fff !important; }
 [data-wegi-light] .wcard .wmode[class*="bg-w-accent"] { background: var(--t-pick) !important; }
-
-/* ---------- Punda: de kleurige gevels van Willemstad ---------- */
-[data-wegi-theme="punda"] { --t-text: #2B1D12; --t-muted: rgba(43,29,18,.72); --t-line: rgba(43,29,18,.35); --t-pick: #FFE1EA; --t-font: 'Baloo 2', 'Trebuchet MS', sans-serif; }
-[data-wegi-theme="punda"] h1, [data-wegi-theme="punda"] h2, [data-wegi-theme="punda"] h3, [data-wegi-theme="punda"] .wbrand,
-[data-wegi-theme="punda"] .wbtn, [data-wegi-theme="punda"] button.bg-primary, [data-wegi-theme="punda"] .wtile { font-family: var(--t-font); font-weight: 800; }
-[data-wegi-theme="punda"] .wcard { background: #FFF3D6 !important; border: 2px solid #2B1D12 !important; border-radius: 18px !important; box-shadow: 4px 4px 0 #2B1D12; }
-[data-wegi-theme="punda"] .whead { background: #F6C945 !important; border-bottom: 3px solid #2B1D12 !important; color: #2B1D12; }
-[data-wegi-theme="punda"] .whead [class*="text-white"], [data-wegi-theme="punda"] .whead svg { color: #2B1D12 !important; }
-[data-wegi-theme="punda"] button.bg-primary, [data-wegi-theme="punda"] a.bg-primary, [data-wegi-theme="punda"] .wbtn {
-  background: #E94F7A !important; color: #fff !important; border: 2px solid #2B1D12 !important; border-radius: 999px !important; box-shadow: 3px 3px 0 #2B1D12 !important; }
-[data-wegi-theme="punda"] button.bg-primary:active, [data-wegi-theme="punda"] .wbtn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #2B1D12 !important; }
-[data-wegi-theme="punda"] button.bg-secondary, [data-wegi-theme="punda"] a.bg-secondary, [data-wegi-theme="punda"] .wsec {
-  background: #fff !important; color: #2B1D12 !important; border: 2px solid #2B1D12 !important; border-radius: 999px !important; }
-[data-wegi-theme="punda"] .wchip { border: 2px solid #2B1D12 !important; color: #2B1D12; }
-[data-wegi-theme="punda"] .wchip.bg-w-accent { color: #fff !important; }
-[data-wegi-theme="punda"] .wmode { border: 2px solid #2B1D12 !important; border-radius: 16px !important; }
-[data-wegi-theme="punda"] .wpill { background: #F6C945 !important; color: #2B1D12 !important; border: 2px solid #2B1D12; }
-[data-wegi-theme="punda"] .wpill svg { color: #2B1D12 !important; }
-/* elke tegel een eigen gevelkleur */
-[data-wegi-theme="punda"] .wtile { border: 2px solid #2B1D12 !important; border-radius: 18px !important; box-shadow: 3px 3px 0 #2B1D12; color: #2B1D12 !important; }
-[data-wegi-theme="punda"] .wtile:nth-child(5n+1) { background: #4CC3C9 !important; }
-[data-wegi-theme="punda"] .wtile:nth-child(5n+2) { background: #F6C945 !important; }
-[data-wegi-theme="punda"] .wtile:nth-child(5n+3) { background: #EE8AA6 !important; }
-[data-wegi-theme="punda"] .wtile:nth-child(5n+4) { background: #8DB8EC !important; }
-[data-wegi-theme="punda"] .wtile:nth-child(5n+5) { background: #F39A3C !important; }
-[data-wegi-theme="punda"] .wtile svg { color: #2B1D12 !important; }
 
 /* ---------- Krijtbord: het krijtbord van de domino-club, met houten lijst ---------- */
 [data-wegi-theme="krijtbord"] { --t-font: 'Patrick Hand', 'Comic Sans MS', cursive; }
@@ -706,3 +680,65 @@
   background-image: radial-gradient(circle, #1D1A16 3.5px, transparent 4px), radial-gradient(circle, #1D1A16 3.5px, transparent 4px) !important;
   background-size: 12px 12px, 12px 12px !important; background-repeat: no-repeat !important; background-position: calc(100% - 12px) 12px, calc(100% - 28px) 12px !important; }
 [data-wegi-theme="dominosteen"] .wtile svg { color: #1D1A16 !important; }
+
+/* ---------- Mahonie: donker gewreven hout, koperen randen, Romeinse letters, menu als koperen plaatjes ---------- */
+[data-wegi-theme="mahonie"] { --t-font: 'Cinzel', Georgia, serif;
+  --t-wood: repeating-linear-gradient(100deg, rgba(0,0,0,.10) 0 2px, transparent 2px 9px), linear-gradient(160deg, #5A2D1A 0%, #3B1E12 55%, #4A2516 100%); }
+[data-wegi-theme="mahonie"] h1, [data-wegi-theme="mahonie"] h2, [data-wegi-theme="mahonie"] h3, [data-wegi-theme="mahonie"] .wbrand,
+[data-wegi-theme="mahonie"] .wbtn, [data-wegi-theme="mahonie"] button.bg-primary, [data-wegi-theme="mahonie"] .wtile > span:first-of-type { font-family: var(--t-font); letter-spacing: .04em; }
+[data-wegi-theme="mahonie"] .wcard { background: var(--t-wood) !important; border: 1.5px solid #B8763F !important; border-radius: 6px !important; box-shadow: inset 0 0 0 3px rgba(0,0,0,.25), 0 8px 20px rgba(0,0,0,.35); color: #F3E3CF; }
+[data-wegi-theme="mahonie"] .whead { background: #2A140A !important; border-bottom: 2px solid #B8763F !important; }
+[data-wegi-theme="mahonie"] button.bg-primary, [data-wegi-theme="mahonie"] a.bg-primary, [data-wegi-theme="mahonie"] .wbtn {
+  background: linear-gradient(180deg, #E0A367 0%, #B8763F 100%) !important; color: #1E0F07 !important; border: 1px solid #E7B887 !important; border-radius: 3px !important; box-shadow: 0 2px 0 #6E3F1C !important; }
+[data-wegi-theme="mahonie"] button.bg-secondary, [data-wegi-theme="mahonie"] a.bg-secondary, [data-wegi-theme="mahonie"] .wsec {
+  background: rgba(0,0,0,.22) !important; color: #F3E3CF !important; border: 1px solid #B8763F !important; border-radius: 3px !important; }
+[data-wegi-theme="mahonie"] .wchip, [data-wegi-theme="mahonie"] .wmode { border-radius: 3px !important; }
+[data-wegi-theme="mahonie"] .wchip:not(.bg-w-accent) { border-color: rgba(184,118,63,.7) !important; }
+[data-wegi-theme="mahonie"] .wpill { background: rgba(0,0,0,.35) !important; border: 1px solid #B8763F; color: #E7B887; border-radius: 3px !important; }
+[data-wegi-theme="mahonie"] .wtile { background: var(--t-wood) !important; border: 1.5px solid #B8763F !important; border-radius: 6px !important; color: #F3E3CF !important; box-shadow: inset 0 0 0 3px rgba(0,0,0,.25); }
+[data-wegi-theme="mahonie"] .wtile svg { color: #E0A367 !important; }
+[data-wegi-theme="mahonie"] .wtile > span:first-of-type { display: inline-block; align-self: flex-start; padding: 2px 8px; border-radius: 2px; color: #1E0F07;
+  background: linear-gradient(180deg, #E8B47C 0%, #B8763F 100%); box-shadow: 0 1px 0 #6E3F1C; font-size: 13px !important; }
+
+/* ---------- Marmer: wit marmer met gouden lijnen, elegante letter ---------- */
+[data-wegi-theme="marmer"] { --t-text: #2A2620; --t-muted: rgba(42,38,32,.7); --t-line: rgba(184,137,43,.45); --t-pick: #F3E9D2; --t-font: 'Cormorant Garamond', Georgia, serif;
+  --t-marble: radial-gradient(ellipse at 20% 15%, rgba(255,255,255,.9), transparent 45%), linear-gradient(125deg, transparent 0 38%, rgba(150,140,125,.18) 39%, transparent 41% 62%, rgba(150,140,125,.12) 63%, transparent 66%),
+    linear-gradient(135deg, #F8F6F2 0%, #ECE8E1 50%, #F6F3EE 100%); }
+[data-wegi-theme="marmer"] h1, [data-wegi-theme="marmer"] h2, [data-wegi-theme="marmer"] h3, [data-wegi-theme="marmer"] .wbrand, [data-wegi-theme="marmer"] .wtile > span:first-of-type { font-family: var(--t-font); font-weight: 700 !important; letter-spacing: .02em; }
+[data-wegi-theme="marmer"] .wcard h2, [data-wegi-theme="marmer"] .wtile > span:first-of-type { font-size: 1.15em; }
+[data-wegi-theme="marmer"] .wcard { background: var(--t-marble) !important; border: 1.5px solid #C9A04A !important; border-radius: 10px !important; box-shadow: inset 0 0 0 4px rgba(255,255,255,.6), inset 0 0 0 5px rgba(201,160,74,.45), 0 10px 24px rgba(0,0,0,.25); }
+[data-wegi-theme="marmer"] .whead { background: #1E1C1A !important; border-bottom: 1.5px solid #C9A04A !important; }
+[data-wegi-theme="marmer"] button.bg-primary, [data-wegi-theme="marmer"] a.bg-primary, [data-wegi-theme="marmer"] .wbtn {
+  background: linear-gradient(180deg, #D8B25A 0%, #B8892B 100%) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; letter-spacing: .03em; }
+[data-wegi-theme="marmer"] button.bg-secondary, [data-wegi-theme="marmer"] a.bg-secondary, [data-wegi-theme="marmer"] .wsec {
+  background: #fff !important; color: #2A2620 !important; border: 1px solid #C9A04A !important; border-radius: 999px !important; }
+[data-wegi-theme="marmer"] .wchip { border: 1px solid #C9A04A !important; }
+[data-wegi-theme="marmer"] .wmode { border: 1px solid #C9A04A !important; border-radius: 10px !important; }
+[data-wegi-theme="marmer"] .wpill { background: #fff !important; color: #2A2620 !important; border: 1px solid #C9A04A; }
+[data-wegi-theme="marmer"] .wtile { background: var(--t-marble) !important; color: #2A2620 !important; border: 1.5px solid #C9A04A !important; border-radius: 10px !important;
+  box-shadow: inset 0 0 0 4px rgba(255,255,255,.6), inset 0 0 0 5px rgba(201,160,74,.4); }
+[data-wegi-theme="marmer"] .wtile svg { color: #B8892B !important; }
+
+/* ---------- Leer: bruin leer met gestikte naden (zoals de rand van een pro-tafel), menu als lijst ---------- */
+[data-wegi-theme="leer"] { --t-font: 'Bitter', Georgia, serif;
+  --t-leather: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.06), transparent 55%), radial-gradient(rgba(0,0,0,.18) 1px, transparent 1.2px) 0 0 / 5px 5px, linear-gradient(160deg, #46291A 0%, #2B1B10 100%); }
+[data-wegi-theme="leer"] h1, [data-wegi-theme="leer"] h2, [data-wegi-theme="leer"] h3, [data-wegi-theme="leer"] .wbrand, [data-wegi-theme="leer"] .wbtn, [data-wegi-theme="leer"] button { font-family: var(--t-font); }
+[data-wegi-theme="leer"] .wcard { background: var(--t-leather) !important; border: 0 !important; border-radius: 14px !important; outline: 1.5px dashed rgba(201,164,106,.8); outline-offset: -7px;
+  box-shadow: 0 0 0 1px #1A0F08, 0 10px 22px rgba(0,0,0,.4); padding: 1.4rem !important; color: #EFE2CC; }
+[data-wegi-theme="leer"] .whead { background: #1F140B !important; border-bottom: 1.5px dashed rgba(201,164,106,.7) !important; }
+[data-wegi-theme="leer"] button.bg-primary, [data-wegi-theme="leer"] a.bg-primary, [data-wegi-theme="leer"] .wbtn {
+  background: #C9A46A !important; color: #1F140B !important; border: 0 !important; border-radius: 10px !important; outline: 1px dashed rgba(31,20,11,.55); outline-offset: -4px; }
+[data-wegi-theme="leer"] button.bg-secondary, [data-wegi-theme="leer"] a.bg-secondary, [data-wegi-theme="leer"] .wsec {
+  background: #2B1B10 !important; color: #EFE2CC !important; border: 1.5px dashed rgba(201,164,106,.7) !important; border-radius: 10px !important; }
+[data-wegi-theme="leer"] .wchip, [data-wegi-theme="leer"] .wmode { border-radius: 10px !important; }
+[data-wegi-theme="leer"] .wchip:not(.bg-w-accent) { border-style: dashed !important; border-color: rgba(201,164,106,.6) !important; }
+[data-wegi-theme="leer"] .wpill { background: #2B1B10 !important; border: 1.5px dashed rgba(201,164,106,.7); color: #E2C694; border-radius: 10px !important; }
+[data-wegi-theme="leer"] .wtiles { display: flex !important; flex-direction: column; gap: 0 !important; align-self: flex-start; background: var(--t-leather);
+  border-radius: 14px; outline: 1.5px dashed rgba(201,164,106,.8); outline-offset: -7px; box-shadow: 0 0 0 1px #1A0F08; padding: 8px; overflow: hidden; }
+[data-wegi-theme="leer"] .wtile { flex-direction: row !important; align-items: center !important; gap: 12px !important; min-height: 0 !important; padding: 12px 14px !important;
+  border: 0 !important; border-bottom: 1px dashed rgba(201,164,106,.35) !important; border-radius: 0 !important; background: transparent !important; color: #EFE2CC !important; }
+[data-wegi-theme="leer"] .wtile:last-child { border-bottom: 0 !important; }
+[data-wegi-theme="leer"] .wtile svg { color: #C9A46A; flex: none; }
+[data-wegi-theme="leer"] .wtile > span:nth-of-type(2) { margin-left: auto; font-size: 12px; opacity: .7; text-align: right; }
+[data-wegi-theme="leer"] .wtile::after { content: '›'; margin-left: auto; font-size: 22px; line-height: 1; color: #C9A46A; }
+[data-wegi-theme="leer"] .wtile:has(> span:nth-of-type(2))::after { margin-left: 10px; }
