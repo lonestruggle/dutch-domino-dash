@@ -131,7 +131,7 @@ function Chips<T extends string | number>({ label, value, options, onChange }: {
           const on = o.v === value;
           return (
             <button key={String(o.v)} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.v)}
-              className={'min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ' + (on ? 'border-w-accent bg-w-accent text-w-ink' : 'border-white/20 bg-w-card/50 text-white/85 hover:bg-white/10')}>
+              className={'wchip min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ' + (on ? 'border-w-accent bg-w-accent text-w-ink' : 'border-white/20 bg-w-card/50 text-white/85 hover:bg-white/10')}>
               {o.l}
             </button>
           );
@@ -156,7 +156,7 @@ function ModeCards({ value, wegaOn, onChange }: { value: 'klassiek' | 'wega' | n
           const on = it.v === value, Icon = it.icon;
           return (
             <button key={it.v} type="button" role="radio" aria-checked={on} onClick={() => onChange(it.v)}
-              className={'relative flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ' + (on ? 'border-w-accent bg-w-accent/20' : 'border-white/15 bg-w-card/45 hover:bg-white/10')}>
+              className={'wmode relative flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ' + (on ? 'border-w-accent bg-w-accent/20' : 'border-white/15 bg-w-card/45 hover:bg-white/10')}>
               <span className={'grid h-10 w-10 shrink-0 place-items-center rounded-lg ' + (on ? 'bg-w-accent text-w-ink' : 'bg-white/10 text-white/85')}><Icon className="h-5 w-5" /></span>
               <span className="flex flex-col">
                 <span className="font-bold">{it.title}</span>

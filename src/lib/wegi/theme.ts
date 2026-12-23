@@ -20,15 +20,11 @@ export interface Theme {
   softInk: string;
 }
 
+// Een thema is een stijl: kleuren én de vorm van kaarten, knoppen en menu's (zie de regels voor [data-wegi-theme] in
+// src/index.css en op de 3D-tafel). Klassiek = donker glas; Café = groen vilt, gouden randen, sierletter, menu als lijst.
 export const THEMES: Theme[] = [
   { id: 'klassiek', nl: 'Klassiek', en: 'Classic', accent: '#EA580C', ink: '#FFFFFF', light: '#FDBA74', gold: '#FBBF24', card: '#000000', tint: '#000000', soft: '#F6F1E7', softInk: '#2A2118' },
-  { id: 'curacao', nl: 'Curaçao', en: 'Curaçao', accent: '#F9D71C', ink: '#2B2300', light: '#FDE68A', gold: '#2DD4E8', card: '#0A1C4A', tint: '#0A2A6B', soft: '#DCE8FF', softInk: '#0A1C4A' },
-  { id: 'caribisch', nl: 'Caribisch', en: 'Caribbean', accent: '#FF6B4A', ink: '#FFFFFF', light: '#FFB4A2', gold: '#FFC857', card: '#0C3A41', tint: '#0B5560', soft: '#FFE9D6', softInk: '#4A2412' },
-  { id: 'cafe', nl: 'Café', en: 'Café', accent: '#E8B33A', ink: '#2E2000', light: '#F3D58A', gold: '#E8B33A', card: '#16261A', tint: '#17361F', soft: '#F1E4C4', softInk: '#2E2000' },
-  { id: 'zonsondergang', nl: 'Zonsondergang', en: 'Sunset', accent: '#F43F5E', ink: '#FFFFFF', light: '#FDA4AF', gold: '#FB923C', card: '#2A1035', tint: '#4A1450', soft: '#FFE4E6', softInk: '#4C0519' },
-  { id: 'carnaval', nl: 'Carnaval', en: 'Carnival', accent: '#D946EF', ink: '#FFFFFF', light: '#F0ABFC', gold: '#A3E635', card: '#1C0F33', tint: '#3B0F6B', soft: '#F5E1FF', softInk: '#3B0764' },
-  { id: 'oceaan', nl: 'Oceaan', en: 'Ocean', accent: '#06B6D4', ink: '#04252C', light: '#67E8F9', gold: '#FDE047', card: '#0A2230', tint: '#083344', soft: '#DDF7FC', softInk: '#083344' },
-  { id: 'feestdagen', nl: 'Feestdagen', en: 'Holidays', accent: '#DC2626', ink: '#FFFFFF', light: '#FCA5A5', gold: '#FACC15', card: '#0E2416', tint: '#14532D', soft: '#FDECEC', softInk: '#5B0E0E' },
+  { id: 'cafe', nl: 'Café', en: 'Café', accent: '#D9A93A', ink: '#1A1405', light: '#F1D58A', gold: '#D9A93A', card: '#183A25', tint: '#000000', soft: '#F1E4C4', softInk: '#1A1405' },
 ];
 export const DEFAULT_THEME = 'klassiek';
 export const themeById = (id: string | null | undefined) => THEMES.find(t => t.id === id) || THEMES[0];

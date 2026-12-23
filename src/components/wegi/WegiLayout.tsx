@@ -77,7 +77,7 @@ export function WegiLayout({ children, title }: { children: (c: WegiCtx) => Reac
   return (
     <div className="relative isolate min-h-screen text-white">
       <WegiBackground />
-      <header className="border-b border-white/15 bg-w-card/55 backdrop-blur">
+      <header className="whead border-b border-white/15 bg-w-card/55 backdrop-blur">
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-2"><DominoIcon className="h-7 w-7 text-white" size={28} /><b className="text-lg">Wegi Domino</b></span>
@@ -129,4 +129,4 @@ function Register({ needCode, busy, onSubmit }: { needCode: boolean | null; busy
   );
 }
 
-export const card = 'rounded-xl border border-white/15 bg-w-card/45 p-4';
+export const card = 'wcard rounded-xl border border-white/15 bg-w-card/45 p-4';

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Wegi Domino 3D prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warme Caribische avond aan een houten dominotafel
    IDEA: een echte tafel op een terras aan het water, gekleurde huizen erachter
@@ -131,6 +131,10 @@ body{background:#1b1430}
 .sw button{border:2px solid transparent;border-radius:14px;background:rgba(255,255,255,.07);color:#fff;font:600 12px 'Baloo 2',sans-serif;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px}
 .sw button.on{border-color:var(--gold);background:rgba(255,201,74,.16)}
 .panoAdd{display:flex;gap:8px;margin:8px 2px 2px}
+html[data-theme=cafe] .glass{background:rgba(18,50,31,.9);border:1px solid rgba(217,169,58,.7);border-radius:8px}
+html[data-theme=cafe] .dp-head b,html[data-theme=cafe] .sheet h3{font-family:'Playfair Display',Georgia,serif;letter-spacing:.01em}
+html[data-theme=cafe] .chips button,html[data-theme=cafe] .sw button,html[data-theme=cafe] #hud button{border-radius:5px}
+html[data-theme=cafe] .chips button.on{background:rgba(217,169,58,.22)}
 .admSec{margin-top:14px;border:1.5px dashed #FFD34A;border-radius:14px;padding:10px 10px 6px;background:rgba(255,211,74,.07)}
 .admHead{display:inline-block;font-weight:800;font-size:13px;color:#2a1c00;background:#FFD34A;border-radius:8px;padding:2px 8px}
 .admSub{display:block;opacity:.75;margin:6px 2px 4px;font-size:12px}
@@ -5536,11 +5540,9 @@ renderer.domElement.addEventListener('pointermove', e => {
 
 // het thema van de site (Beheer → Instellingen): accentkleur en de kleur van de panelen
 function applySiteTheme(t) {
-  if (!t || !/^#[0-9a-f]{6}$/i.test(t.accent || '') || !/^#[0-9a-f]{6}$/i.test(t.card || '')) return;
-  const n = parseInt(t.card.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-  const glass = t.id === 'klassiek' ? 'rgba(16,22,34,.62)' : `rgba(${Math.round(r * .8 + 6)},${Math.round(g * .8 + 6)},${Math.round(b * .8 + 10)},.7)`;
-  document.documentElement.style.setProperty('--gold', t.id === 'klassiek' ? '#ffc94a' : t.accent);
-  document.documentElement.style.setProperty('--glass', glass);
+  if (!t || !/^[a-z]{2,20}$/.test(t.id || '')) return;
+  document.documentElement.dataset.theme = t.id;   // de stijl zelf staat in de CSS (html[data-theme=…])
+  document.documentElement.style.setProperty('--gold', t.id === 'cafe' ? '#d9a93a' : '#ffc94a');
 }
 function applyTableLook(look) {
   if (!look || typeof look !== 'object' || !Object.keys(look).length) return;

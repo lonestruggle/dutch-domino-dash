@@ -24,7 +24,7 @@ export default function WegiAdmin() {
 type Tab = 'overzicht' | 'spelers' | 'tafels' | 'instellingen' | 'ghosts' | 'log';
 const KINDS = ['ban', 'chat', 'emotes', 'slam', 'mega', 'glide', 'create', 'coins', 'watch', 'avatar'];
 const run = async (fn: () => Promise<unknown>, ok?: string) => { try { await fn(); if (ok) toast.success(ok); return true; } catch (e) { toast.error((e as Error).message); return false; } };
-const chip = (on: boolean) => 'px-3 py-1.5 rounded-full text-sm border transition ' + (on ? 'bg-w-accent text-w-ink border-w-accent font-semibold' : 'border-white/25 hover:bg-white/10');
+const chip = (on: boolean) => 'wchip px-3 py-1.5 rounded-full text-sm border transition ' + (on ? 'bg-w-accent text-w-ink border-w-accent font-semibold' : 'border-white/25 hover:bg-white/10');
 type Names = Record<string, string>;
 
 // twee keer tikken = doen (binnen 5 s)
@@ -368,17 +368,22 @@ function ThemeSetting() {
         <h3 className="font-bold">{t('bh.thema')}</h3>
         <span className="text-xs text-white/60">{t('bh.themaUitleg')}</span>
       </div>
-      <div role="radiogroup" aria-label={t('bh.thema')} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div role="radiogroup" aria-label={t('bh.thema')} className="grid sm:grid-cols-2 gap-3">
         {THEMES.map(th => {
-          const on = cur.id === th.id;
+          const on = cur.id === th.id, cafe = th.id === 'cafe';
           return (
             <button key={th.id} type="button" role="radio" aria-checked={on} onClick={() => applyTheme(th)}
-              className={'flex flex-col gap-1.5 rounded-xl border-2 p-2 text-left transition ' + (on ? 'border-white' : 'border-transparent hover:border-white/40')}
-              style={{ background: th.card }}>
-              <span className="flex h-10 overflow-hidden rounded-lg" style={{ background: th.tint }}>
-                <span className="flex-1" style={{ background: th.accent }} /><span className="w-1/4" style={{ background: th.gold }} /><span className="w-1/4" style={{ background: th.light }} />
+              className={'flex flex-col gap-2 rounded-xl border-2 p-2 text-left transition ' + (on ? 'border-white' : 'border-transparent hover:border-white/40')}>
+              {/* klein voorbeeld van de stijl */}
+              <span className="flex flex-col gap-1.5 p-2.5" style={cafe ? { background: '#183A25', border: '1px solid #D9A93A', borderRadius: 6 } : { background: 'rgba(0,0,0,.55)', border: '1px solid rgba(255,255,255,.15)', borderRadius: 12 }}>
+                <span className="text-sm font-bold text-white" style={cafe ? { fontFamily: "'Playfair Display', Georgia, serif" } : undefined}>Domino spelen</span>
+                <span className="flex gap-1.5">
+                  <span className="px-3 py-1 text-xs font-bold" style={cafe ? { border: '1.5px solid #D9A93A', color: '#F1D58A', borderRadius: 4 } : { background: '#EA580C', color: '#fff', borderRadius: 10 }}>Naar de lobby</span>
+                  <span className="px-2 py-1 text-xs" style={cafe ? { border: '1px solid rgba(217,169,58,.5)', color: '#F1E4C4', borderRadius: 4 } : { background: '#F6F1E7', color: '#2A2118', borderRadius: 8 }}>10</span>
+                </span>
               </span>
-              <span className="flex items-center justify-between gap-1 text-sm font-semibold text-white">{en ? th.en : th.nl}
+              <span className="flex items-center justify-between gap-1 px-1 text-sm font-semibold text-white">
+                <span>{en ? th.en : th.nl} <span className="font-normal text-white/60">· {t('bh.themaSub_' + th.id)}</span></span>
                 {th.id === saved ? <span className="rounded px-1.5 text-[10px]" style={{ background: th.accent, color: th.ink }}>{t('bh.themaActief')}</span> : null}</span>
             </button>
           );

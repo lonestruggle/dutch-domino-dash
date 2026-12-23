@@ -20,7 +20,7 @@ import { OnlineBadge } from '@/lib/wegi/online';
 const nlDay = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
 const fmt = (n: number) => new Intl.NumberFormat('nl-NL').format(n);
 
-const tile = 'flex flex-col gap-2 rounded-2xl border border-white/15 bg-w-card/45 p-4 min-h-[108px] text-white hover:bg-w-card/55 transition-colors';
+const tile = 'wtile flex flex-col gap-2 rounded-2xl border border-white/15 bg-w-card/45 p-4 min-h-[108px] text-white hover:bg-w-card/55 transition-colors';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -80,7 +80,7 @@ export default function Home() {
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <DominoIcon className="h-8 w-8 text-white" size={32} />
-            <span className="text-xl font-extrabold">{t('home.brand')}</span>
+            <span className="wbrand text-xl font-extrabold">{t('home.brand')}</span>
             <OnlineBadge className="ml-1" />
           </div>
           <div className="relative" ref={menuRef}>
@@ -123,13 +123,13 @@ export default function Home() {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <h1 className="text-3xl font-extrabold tracking-tight [text-shadow:0_1px_10px_rgba(0,0,0,0.75)]">{name || '…'}</h1>
                 {me ? (
-                  <div className="flex h-9 items-center gap-1.5 rounded-full bg-w-card/50 px-3 text-[15px] font-bold" aria-label={t('home.coins', { n: fmt(me.coins) })}>
+                  <div className="wpill flex h-9 items-center gap-1.5 rounded-full bg-w-card/50 px-3 text-[15px] font-bold" aria-label={t('home.coins', { n: fmt(me.coins) })}>
                     <Coins className="h-4 w-4 text-w-gold" aria-hidden />
                     {fmt(me.coins)}
                   </div>
                 ) : null}
                 {me && bonusOpen ? (
-                  <button type="button" disabled={busy} onClick={claimBonus} className="flex h-9 items-center gap-1.5 rounded-full bg-[#f4efe6] px-3.5 text-sm font-bold text-neutral-900 hover:bg-white disabled:opacity-60">
+                  <button type="button" disabled={busy} onClick={claimBonus} className="wsec flex h-9 items-center gap-1.5 rounded-full bg-[#f4efe6] px-3.5 text-sm font-bold text-neutral-900 hover:bg-white disabled:opacity-60">
                     {t('home.dagbonusPlus', { n: fmt(settings?.daily_bonus ?? 0) })}
                   </button>
                 ) : null}
@@ -137,7 +137,7 @@ export default function Home() {
             </section>
 
             <div className="flex flex-wrap gap-4">
-              <section className="flex min-w-0 flex-[999_1_480px] flex-col gap-3 self-start rounded-[18px] border border-white/15 bg-w-card/50 p-5 sm:p-7">
+              <section className="wcard flex min-w-0 flex-[999_1_480px] flex-col gap-3 self-start rounded-[18px] border border-white/15 bg-w-card/50 p-5 sm:p-7">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-w-accent/20">
                     <DominoIcon className="h-6 w-6 text-w-light" size={24} />
@@ -145,12 +145,12 @@ export default function Home() {
                   <h2 className="text-2xl font-extrabold">{t('home.multiplayer')}</h2>
                 </div>
                 <p className="text-[15px] leading-relaxed text-white/85">{t('home.multiplayerDesc')}</p>
-                <Link to="/wegi" className="flex h-11 w-full items-center justify-center rounded-xl bg-w-accent text-w-ink px-6 text-base font-extrabold hover:bg-w-accent/90 sm:w-fit">
+                <Link to="/wegi" className="wbtn flex h-11 w-full items-center justify-center rounded-xl bg-w-accent text-w-ink px-6 text-base font-extrabold hover:bg-w-accent/90 sm:w-fit">
                   {t('home.joinMultiplayer')}
                 </Link>
               </section>
 
-              <div className="grid min-w-0 flex-[1_1_300px] grid-cols-2 gap-3">
+              <div className="wtiles grid min-w-0 flex-[1_1_300px] grid-cols-2 gap-3">
                 <Link to="/mens" className={tile}>
                   <Dices className="h-6 w-6" aria-hidden />
                   <span className="text-[15px] font-bold leading-tight">{t('home.mensTitle')}</span>
@@ -172,7 +172,7 @@ export default function Home() {
                   <span className="text-[13px] text-white/70">{t('home.profielSub')}</span>
                 </Link>
                 {admin || mod ? (
-                  <Link to="/wegi/beheer" className="flex min-h-[108px] flex-col gap-2 rounded-2xl border border-w-accent/50 bg-w-accent/15 p-4 text-white hover:bg-w-accent/90/25">
+                  <Link to="/wegi/beheer" className="wtile flex min-h-[108px] flex-col gap-2 rounded-2xl border border-w-accent/50 bg-w-accent/15 p-4 text-white hover:bg-w-accent/25">
                     <Shield className="h-6 w-6 text-w-light" aria-hidden />
                     <span className="text-[15px] font-bold">{t('home.beheer')}</span>
                     <span className="text-[13px] text-w-light">{t('home.beheerSub')}</span>
@@ -188,10 +188,10 @@ export default function Home() {
               <p className="text-base leading-relaxed text-white/90 [text-shadow:0_1px_10px_rgba(0,0,0,0.75)]">{t('home.gastTekst')}</p>
             </section>
             <section className="flex max-w-xl flex-col gap-2.5 sm:flex-row">
-              <Link to="/auth" className="flex h-[54px] w-full flex-none sm:flex-1 items-center justify-center rounded-2xl bg-w-accent text-w-ink text-[17px] font-extrabold hover:bg-w-accent/90">{t('home.inloggen')}</Link>
+              <Link to="/auth" className="wbtn flex h-[54px] w-full flex-none sm:flex-1 items-center justify-center rounded-2xl bg-w-accent text-w-ink text-[17px] font-extrabold hover:bg-w-accent/90">{t('home.inloggen')}</Link>
               <Link to="/auth?tab=signup" className="flex h-[54px] w-full flex-none sm:flex-1 items-center justify-center rounded-2xl border border-white/35 bg-white/10 text-[17px] font-bold hover:bg-white/20">{t('home.accountMaken')}</Link>
             </section>
-            <section className="flex max-w-xl flex-col gap-3 rounded-[18px] border border-white/15 bg-w-card/50 p-4">
+            <section className="wcard flex max-w-xl flex-col gap-3 rounded-[18px] border border-white/15 bg-w-card/50 p-4">
               {[
                 { icon: Users, title: t('home.f1'), sub: t('home.f1Sub') },
                 { icon: Coins, title: t('home.f2'), sub: t('home.f2Sub') },
@@ -204,13 +204,13 @@ export default function Home() {
               ))}
             </section>
             {!isInstalledApp() ? (
-              <Link to="/download" className="flex max-w-xl items-center gap-3.5 rounded-2xl border border-white/15 bg-w-card/45 p-4 hover:bg-w-card/55">
+              <Link to="/download" className="wcard flex max-w-xl items-center gap-3.5 rounded-2xl border border-white/15 bg-w-card/45 p-4 hover:bg-w-card/55">
                 <Download className="h-6 w-6" aria-hidden />
                 <div className="flex-1"><div className="text-[15px] font-bold">{t('home.download')}</div><div className="mt-0.5 text-[13px] text-white/70">{t('home.downloadSub')}</div></div>
                 <ChevronRight className="h-5 w-5" aria-hidden />
               </Link>
             ) : null}
-            <Link to="/mens" className="flex max-w-xl items-center gap-3.5 rounded-2xl border border-white/15 bg-w-card/45 p-4 hover:bg-w-card/55">
+            <Link to="/mens" className="wcard flex max-w-xl items-center gap-3.5 rounded-2xl border border-white/15 bg-w-card/45 p-4 hover:bg-w-card/55">
               <Dices className="h-6 w-6" aria-hidden />
               <div className="flex-1"><div className="text-[15px] font-bold">{t('home.mensTitle')}</div><div className="mt-0.5 text-[13px] text-white/70">{t('home.mensSub')}</div></div>
               <ChevronRight className="h-5 w-5" aria-hidden />
