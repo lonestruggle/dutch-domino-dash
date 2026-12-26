@@ -84,6 +84,11 @@ export function act(st0, seat, a, now = Date.now()) {
     case 'pass': n = G.pass(st0, seat); if (!n) fail('Passen mag alleen als je niets kunt leggen.'); break;
     case 'claim': if (!wega) fail('Dat kan alleen bij Wega di sen.'); n = Wega.claim(st0, seat); if (!n) fail('Je hebt die steen niet, of je bent te laat.'); break;
     case 'picked': if (!wega) return null; n = Wega.markPicked(st0, seat); break;
+    case 'choose': {   // alleen voor beheerders (dat controleert handlers.act); de steen die je wilt, en welke je ervoor teruggeeft
+      if (!wega) fail('Dat kan alleen bij Wega di sen.');
+      const take = Array.isArray(a.take) ? a.take.map(Number) : [], give = Array.isArray(a.give) ? a.give.map(Number) : [];
+      const r = Wega.choose(st0, seat, take, give); if (!r.st) fail(r.why); n = r.st; break;
+    }
     case 'ready': if (!wega) fail('Dat kan alleen bij Wega di sen.'); n = Wega.markReady(st0, seat); break;
     case 'next':   // Klassiek: volgende hand
       if (wega) { n = st0.readyAll ? Wega.markReady(st0, seat) : Wega.nextHand(st0); break; }
@@ -142,6 +147,7 @@ export function effects(prev, st) {
       if (b) book.push({ uid: b, amount: p.real, reason: p.why || 'betaling', hand: st.handNo });
     });
   }
+  if (st.shut) return { book, stats };   // gesloten tafel: alleen de inleg terug, telt niet mee
   const ended = st.result && (!prev || prev.phase !== st.phase || prev.handNo !== st.handNo) && (st.phase === 'handEnd' || st.phase === 'gameEnd');
   if (ended) {
     const r = st.result, seats = st.seats.map((x, s) => uidOf(s) ? s : -1).filter(s => s >= 0);

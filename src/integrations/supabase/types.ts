@@ -1022,6 +1022,39 @@ export type Database = {
         }
         Relationships: []
       }
+      wd_chat: {
+        Row: {
+          at: string
+          id: number
+          seat: number
+          table_id: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          id?: number
+          seat: number
+          table_id: string
+          text: string
+        }
+        Update: {
+          at?: string
+          id?: number
+          seat?: number
+          table_id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wd_chat_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "wd_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wd_coin_ledger: {
         Row: {
           amount: number
@@ -1127,6 +1160,40 @@ export type Database = {
           },
         ]
       }
+      wd_ghosts: {
+        Row: {
+          active: boolean
+          changas: number
+          coins: number
+          created_at: string
+          games: number
+          id: string
+          name: string
+          wins: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          changas?: number
+          coins?: number
+          created_at?: string
+          games?: number
+          id?: string
+          name: string
+          wins?: number
+        }
+        Update: {
+          active?: boolean
+          changas?: number
+          coins?: number
+          created_at?: string
+          games?: number
+          id?: string
+          name?: string
+          wins?: number
+        }
+        Relationships: []
+      }
       wd_hands: {
         Row: {
           hand_no: number
@@ -1165,6 +1232,7 @@ export type Database = {
       }
       wd_players: {
         Row: {
+          avatar: Json | null
           bonus_day: string | null
           changas: number
           coins: number
@@ -1179,6 +1247,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatar?: Json | null
           bonus_day?: string | null
           changas?: number
           coins?: number
@@ -1192,6 +1261,7 @@ export type Database = {
           wins?: number
         }
         Update: {
+          avatar?: Json | null
           bonus_day?: string | null
           changas?: number
           coins?: number
@@ -1206,40 +1276,101 @@ export type Database = {
         }
         Relationships: []
       }
+      wd_restrictions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: number
+          kind: string
+          lifted_at: string | null
+          lifted_by: string | null
+          reason: string | null
+          until: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: number
+          kind: string
+          lifted_at?: string | null
+          lifted_by?: string | null
+          reason?: string | null
+          until?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: number
+          kind?: string
+          lifted_at?: string | null
+          lifted_by?: string | null
+          reason?: string | null
+          until?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       wd_settings: {
         Row: {
+          avatars_for_all: boolean
           bots_allowed: boolean
+          chat_enabled: boolean
           daily_bonus: number
+          emotes_enabled: boolean
+          glide_enabled: boolean
           id: number
+          maintenance: boolean
+          mega_enabled: boolean
           online_allowed: boolean
           registration_open: boolean
+          slam_enabled: boolean
           start_coins: number
           updated_at: string
+          watch_enabled: boolean
           wega_claim_secs: number[]
           wega_enabled: boolean
           wega_stakes: number[]
         }
         ComputedFields: never
         Insert: {
+          avatars_for_all?: boolean
           bots_allowed?: boolean
+          chat_enabled?: boolean
           daily_bonus?: number
+          emotes_enabled?: boolean
+          glide_enabled?: boolean
           id?: number
+          maintenance?: boolean
+          mega_enabled?: boolean
           online_allowed?: boolean
           registration_open?: boolean
+          slam_enabled?: boolean
           start_coins?: number
           updated_at?: string
+          watch_enabled?: boolean
           wega_claim_secs?: number[]
           wega_enabled?: boolean
           wega_stakes?: number[]
         }
         Update: {
+          avatars_for_all?: boolean
           bots_allowed?: boolean
+          chat_enabled?: boolean
           daily_bonus?: number
+          emotes_enabled?: boolean
+          glide_enabled?: boolean
           id?: number
+          maintenance?: boolean
+          mega_enabled?: boolean
           online_allowed?: boolean
           registration_open?: boolean
+          slam_enabled?: boolean
           start_coins?: number
           updated_at?: string
+          watch_enabled?: boolean
           wega_claim_secs?: number[]
           wega_enabled?: boolean
           wega_stakes?: number[]
@@ -1265,11 +1396,13 @@ export type Database = {
       wd_tables: {
         Row: {
           active_at: string
+          allow_watch: boolean
           bot_level: string
           claim_sec: number
           created_at: string
           host: string
           id: string
+          look: NonNullable<Json>
           mode: string
           name: string
           pass_fee: number
@@ -1283,11 +1416,13 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active_at?: string
+          allow_watch?: boolean
           bot_level?: string
           claim_sec?: number
           created_at?: string
           host: string
           id?: string
+          look?: NonNullable<Json>
           mode?: string
           name: string
           pass_fee?: number
@@ -1300,11 +1435,13 @@ export type Database = {
         }
         Update: {
           active_at?: string
+          allow_watch?: boolean
           bot_level?: string
           claim_sec?: number
           created_at?: string
           host?: string
           id?: string
+          look?: NonNullable<Json>
           mode?: string
           name?: string
           pass_fee?: number
@@ -1316,6 +1453,36 @@ export type Database = {
           target?: number
         }
         Relationships: []
+      }
+      wd_watchers: {
+        Row: {
+          hidden: boolean
+          seen_at: string
+          table_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          hidden?: boolean
+          seen_at?: string
+          table_id: string
+          user_id: string
+        }
+        Update: {
+          hidden?: boolean
+          seen_at?: string
+          table_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wd_watchers_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "wd_tables"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -1599,8 +1766,12 @@ export type Database = {
         }
         Returns: number
       }
+      wd_is_mod: { Args: { _uid: string }; Returns: boolean }
       wd_is_staff: { Args: { _uid: string }; Returns: boolean }
+      wd_may_watch: { Args: { _table: string; _uid: string }; Returns: boolean }
       wd_plays_at: { Args: { _table: string; _uid: string }; Returns: boolean }
+      wd_restricted: { Args: { _kind: string; _uid: string }; Returns: boolean }
+      wd_seated: { Args: { _table: string; _uid: string }; Returns: boolean }
       wd_set_seats: {
         Args: { _expected: Json; _seats: Json; _table: string }
         Returns: boolean
