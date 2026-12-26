@@ -68,6 +68,10 @@ describe('ghost-tafels', () => {
       expect(tables.every(t => t.allow_watch === false)).toBe(true);
       const uids = tables.flatMap(t => t.seats.filter(s => s && s.kind === 'human').map(s => (s as { uid: string }).uid));
       expect(new Set(uids).size).toBe(uids.length);
+      // dezelfde bot zit niet aan twee tafels, zolang er genoeg botnamen zijn (5)
+      const bots = tables.flatMap(t => t.seats.filter(s => s && s.kind === 'bot').map(s => (s as { name: string }).name));
+      for (const t of tables) { const b = t.seats.filter(s => s && s.kind === 'bot').map(s => (s as { name: string }).name); expect(new Set(b).size).toBe(b.length); }
+      if (bots.length <= 5) expect(new Set(bots).size).toBe(bots.length);
       expect(uids).not.toContain('ghost-d');   // de uitgezette naam
       expect(Object.values(names)).not.toContain('G3');
       for (const t of tables) {

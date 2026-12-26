@@ -63,7 +63,7 @@ export function ghostOnline(cfg: GhostCfg, now: number): number | null {
   return v;
 }
 
-const BOTS = ['Domi', 'Seis', 'Robi'];
+const BOTS = ['Domi', 'Seis', 'Robi', 'Changa', 'Wega'];   // dezelfde botnamen als in het echte spel
 const DAY = 86400000, QUIET = 12 * 60000;
 // Hoe druk het is, per blok van 12 minuten: 0 = stil (er komen geen nieuwe tafels bij), anders de kans dat een plek bezet is.
 function busy(day: number, at: number) {
@@ -77,7 +77,7 @@ export function ghostTables(cfg: GhostCfg, ghosts: Ghost[], stakes: number[], we
   const names: Record<string, string> = {};
   if (!cfg.tables_on) return { tables: [], names };
   const pool = ghosts.filter(g => g.active).slice().sort((a, b) => a.id < b.id ? -1 : 1);
-  const used = new Set<string>(), tables: WdTable[] = [];
+  const used = new Set<string>(), usedBots = new Set<string>(), tables: WdTable[] = [];
   const total = cfg.tables_playing + cfg.tables_open;
   const day = Math.floor(now / DAY), end = now - day * DAY;
   for (let i = 0; i < total; i++) {
@@ -99,7 +99,10 @@ export function ghostTables(cfg: GhostCfg, ghosts: Ghost[], stakes: number[], we
     const want = playing ? (r(3) < 0.5 ? 4 : r(3) < 0.8 ? 3 : 2) : solo ? 1 : (r(3) < 0.5 ? 4 : 3);
     const sit = order.slice(0, want); sit.forEach(g => { used.add(g.id); names[GHOST_UID + g.id] = g.name; });
     const botFill = playing || solo;
-    const seats: Seat[] = [0, 1, 2, 3].map(s => s < sit.length ? { kind: 'human', uid: GHOST_UID + sit[s].id } as Seat : botFill ? { kind: 'bot', name: BOTS[(s - sit.length) % BOTS.length] } as Seat : null);
+    // botnamen: eerst namen die nog aan geen andere ghost-tafel zitten, zodat dezelfde bot niet aan twee tafels tegelijk lijkt te zitten
+    const botOrder = BOTS.map((n, k) => ({ n, o: (usedBots.has(n) ? 1 : 0) + r(200 + k) })).sort((x, y) => x.o - y.o).map(x => x.n);
+    const seats: Seat[] = [0, 1, 2, 3].map(s => s < sit.length ? { kind: 'human', uid: GHOST_UID + sit[s].id } as Seat : botFill ? { kind: 'bot', name: botOrder[s - sit.length] } as Seat : null);
+    seats.forEach(x => { if (x && x.kind === 'bot') usedBots.add((x as { name: string }).name); });
     const wega = wegaOn && stakes.length > 0 && sit.length >= 2 && r(4) < 0.35;
     const stake = wega ? stakes[Math.floor(r(5) * stakes.length)] : 0;
     // een spel begint als wachtende tafel en gaat na 15 tot 40 seconden spelen
